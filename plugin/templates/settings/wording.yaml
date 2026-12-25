@@ -1,0 +1,18 @@
+# The wording review of documents and questions (rules/wording-review.md).
+# Copy to .kiro/settings/wording.yaml. A missing file or key means the value shown here.
+version: 1
+
+review:
+  # Reviews of one document before the writer may settle it without another.
+  max_reviews: 2
+  # Documents directly under the spec's folder that are reviewed before the user is told about them.
+  # Open questions (qa/Q-NN.yaml) are always reviewed.
+  documents: [brief.md, requirements.md, design.md, tasks.md, research.md]
+
+# Words that read unnaturally. The list grows with the findings of the kind "word" and with what the user points out.
+# allow: phrases that contain the word and are fine.
+words: []
+# - word: <the word to avoid>
+#   instead: <what to write>
+#   why: <the reason>
+#   allow: []

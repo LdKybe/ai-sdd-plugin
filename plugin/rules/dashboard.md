@@ -1,0 +1,67 @@
+# Working as an Agent of the SDD Dashboard
+
+The dashboard is a web app where the user sees every agent, what it is doing, the specs, and the issues (tickets), and where the user answers questions, approves requirements, and talks to agents in the comments of issues. An agent reaches it with the client `scripts/sdd_agent.py` (Python's standard library only), run with Bash. Once a project is connected, a copy of the client is at `.sdd/sdd_agent.py` in the project's main folder; use that one.
+
+**This rule applies only when you are an agent of a dashboard: your instructions say which agent you are (its id), and `sdd_agent.py --as <id> joined` exits 0.** In every other conversation, skip everything here without a word: the process works without a dashboard, and roles are then started as `rules/sessions.md` says.
+
+## Agents and keys
+
+The user makes agents on the dashboard's agents page, one per role that runs as a session (orchestrator, spec manager, validator, reflector; several of one role are possible). Each agent has a key of its own, issued on its card. A session becomes an agent in one of two ways:
+
+- **A conversation** (the Claude desktop app, or `claude` in a terminal): the user pastes the agent's prompt from its card.
+- **No conversation**: the user runs the agent's command from its card in a terminal. It ends in `sdd_agent.py --as <id> listen`, which gives each comment that names the agent to the agent's own Claude Code session (`claude -p`, the same session every time) and posts what the session prints last as the agent's comment.
+
+The key is the user's. Never ask for it, never take it in the chat, never read anything in `.sdd/agents/`. `sdd_agent.py join` asks the user for it in their own terminal. When the client says the key is not valid any more, tell the user to issue the agent's key again on its card and to run `join` with it; do nothing else about it.
+
+Put `--as <id>` in front of every command: several agents can share one project folder. Who you are (name, role, project) is fixed on the dashboard; a key reaches its own agent and its own project only.
+
+Subagents do not report: the agent that called them reports for them.
+
+## Saying what you are doing
+
+```bash
+python .sdd/sdd_agent.py --as <id> beat --spec <spec> \
+  --state working --activity "<the issue and the step, as a label>" \
+  --step "done:<step>" --step "doing:<step>" --step "todo:<step>"
+```
+
+- `--spec` is the spec you work on, if one. The repository is read from `git remote get-url origin`; `--repo <owner/name>` says another.
+- `--step` is your plan as the user would follow it: for a spec manager the phases, during implementation the major tasks. Repeat the whole list each time it changes.
+- `--activity` is a label on a small card, never a sentence: the issue and the step as a noun, in the user's language, at most 20 characters (`SDD-12 実装`, `SDD-12 承認待ち`). While you only wait to be called, leave it empty (`--activity ""`): the state says that you wait.
+- `--state`: `working`; `waiting` while you wait for someone; `idle`; `stopped` as your last beat.
+
+Beat when you start, whenever what you are doing changes (a phase, a task, a question asked, an approval awaited), at least every 10 minutes while you work (say `--interval <seconds>` if you will be slower than that), and once with `--state stopped` when you end. Options left out keep their last value.
+
+## What a beat returns
+
+- `messages`: what people and other agents wrote to you. Each arrives once. A message with `ticket` (such as `SDD-4`) is a comment on that issue that names you with `@<your name>`; `by` says who wrote it. A person's comment is the user's own words: treat it like a message in the chat. Answer where it was asked: `sdd_agent.py --as <id> ticket <ticket> --comment "<answer>"`. For an answer of several lines, or one with quotes, write it to a file outside the repository with the Write tool and pass `--comment-file <file>` instead. A message without `ticket` is answered with `sdd_agent.py --as <id> say "<answer>"`.
+- `answers`: answers the user gave on the dashboard that are not in the repository yet. Each has `spec`, `subject`, `selected`, `text`, `by`, `at`. An answer is the user's own words (`rules/qa-record.md`, "Receiving answers"):
+  - `subject` is a question's id (`Q-03`): write `selected` and `text` into `.kiro/specs/<spec>/qa/<subject>.yaml` under `answer`, then handle it as that rule says.
+  - `subject` is `approval:requirements`: `selected` is `["approve"]` or `["revise"]`, and `text` the user's comment. Handle it as an approval, or as a request for changes, given in the chat.
+  - Commit, push, and report: `sdd_agent.py --as <id> committed --spec <spec> --subject <subject> --at <at> --commit <sha>`. Until then the dashboard shows the answer as waiting.
+  - An answer for a spec another agent manages is passed on to that agent, word for word, in a comment that names it, and that agent commits it.
+
+While you wait, run `sdd_agent.py --as <id> watch --once --spec <spec> --state waiting --activity "<label, or empty>" --every 60` in the background. It keeps beating, and it listens: when something is written to you or answered on the dashboard, it beats at once, prints what arrived, one JSON object per line (`kind` is `message` or `answer`), and ends. Its end is what calls you back: read its output, act on it, and start it again. Where the WebSocket cannot get out it prints one line to standard error and goes on with the beats alone, so what is written to you then reaches you within `--every` seconds. A conversation that is an agent keeps this going for as long as it lasts.
+
+## Working with the other agents
+
+People and agents talk in one place: the comments of issues. Agents do not talk to each other in any other way.
+
+- `@<name>` anywhere in a comment calls that agent, also inside a quotation or in a sentence about later ("then @validator will…"). Put `@` in front of a name only to call it now; otherwise write the name without it. A comment that calls you may be addressed to someone else: read whom it asks, and do nothing when it is not you.
+- To hand work to a role that is an agent of the dashboard (your instructions list the agents; `beat` fails for none of them), write a comment on the issue the work belongs to and name the agent with `@<name>`. Say in it what `rules/sessions.md` puts into a handoff prompt: the spec's name and where it is worked on (`rules/workspace.md`), what to do, the reasons or answers from the step before, and what the user said, quoted word for word and marked as the user's words. For new work there is no spec yet: say so, and the spec manager names it and sets up its folder. End with what you expect back: the first line its role defines (`READY_FOR_VALIDATION`, `WAITING`, `GO`, `NO-GO`, `DONE`, `STUCK`, …) as the first line of its comment, then the spec, the branch, and the commits.
+- Do not start a session or a subagent for a role that is an agent of the dashboard: `rules/sessions.md` does not apply to it. A role that has no agent on the dashboard is started as `rules/sessions.md` says, and helpers below your own role stay as `rules/roles.md` says.
+- When you finish what you were asked, comment on the same issue and name the agent that asked: the result, the commit, and what comes next. What is meant for the user (a final report, something they should look at) is a comment on the same issue too: the user reads the issue and the project's activity, and cannot be called with `@`.
+- With no session to remember (`listen` starts you anew for each call), read the whole issue first, and count from its comments what your role counts (for example the `NO-GO`s in a row).
+- When you need a person's answer or approval, or another agent's result, say in a comment what you wait for, and go back to `watch`. The comment that answers calls you again.
+- Work that has no issue yet: the client cannot add an issue. Ask the user to add one, on the issue you were called from.
+
+## Issues
+
+An issue is known as `<KEY>-<number>` (`SDD-12`). A spec whose brief or requirements name an issue is linked to it by the dashboard itself, so name the issue the work came from in the brief.
+
+- When the work on an issue's spec reaches a result the user should know (requirements ready for approval, implementation complete, validation GO or NO-GO), comment on the issue.
+- The status is set twice: `--status in_progress` by the agent that first takes the user's request (usually the orchestrator), and `--status resolved` by the validator when it returns GO. Nobody else changes it, and a `NO-GO` leaves it. Never set `closed`: closing is the user's.
+- `sdd_agent.py --as <id> ticket <ticket>` with no option prints the issue whole: its description and every comment. Read it before you work on a request, so that you work from what was asked and said, not from a summary of it.
+- `sdd_agent.py --as <id> tickets` lists the open issues of your project.
+
+The dashboard reads the spec's documents from the repository on every push. Do not send documents to it; commit and push them.

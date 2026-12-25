@@ -1,0 +1,86 @@
+# ai-sdd-plugin
+
+A person and AI develop software together, driven by specs. This is the Claude Code plugin `sdd`: the skills and roles of the process. No hooks, no MCP servers.
+
+The agents run wherever Claude Code runs. They use the plugin's skills and commit the spec to the repository. With an SDD dashboard (a separate web app), they also report to it and talk with you in the comments of its issues.
+
+## Use the plugin
+
+```
+/plugin marketplace add LdKybe/ai-sdd-plugin
+/plugin install sdd@ai-sdd-plugin
+```
+
+Then, in your project:
+
+```
+/sdd:kiro-orchestration <what you want done>
+```
+
+The conversation becomes the orchestrator. It stops only to ask you questions and to have you approve the requirements. Answer in the same conversation, or on the dashboard.
+
+In the project, add `"worktree": { "bgIsolation": "none" }` to `.claude/settings.json` (all roles work in the same folder) and `.kiro/handoff/` to `.gitignore`.
+
+### Connect the agents to the dashboard
+
+On the dashboard, open a project's agents page, add an agent for each role that should run as a session (orchestrator, spec manager, validator, reflector), and issue each one's key on its card. The key is shown once; issue it again whenever you like, and the one before stops working.
+
+- **In a conversation** (the Claude desktop app, or `claude` in a terminal): copy the card's prompt and paste it into a new session opened in the project's folder. The session installs the plugin if it is missing, shows you the one command to run in your own terminal (it asks for the key, which never goes through the chat), and then stays that agent: it answers the comments that name it.
+- **Without a conversation**: copy the card's command and run it in a terminal in the project's folder. It installs the plugin, asks for the key, and then answers each comment that names the agent with the agent's own `claude -p` session.
+
+The agents talk with you and with each other only in the comments of issues: name one with `@<name>`. How an agent signs in: its key is the id and the secret of its own app client in the dashboard's Cognito user pool (OAuth client credentials), and API Gateway checks the token on every call. The rule the agents follow is `plugin/rules/dashboard.md`; the client is `plugin/scripts/sdd_agent.py` (Python's standard library only).
+
+Without a dashboard nothing changes: the conversation that runs `/sdd:kiro-orchestration` starts the other roles itself.
+
+## Sessions
+
+Sessions are started with `claude --agent <role> --bg`. See them with `claude agents`, and open one with `claude attach <id>`.
+
+- Run `claude` once in the folder and accept the trust prompt first; background sessions need it.
+- A session asks for permissions like any other. To be asked less, set `permissions.defaultMode` in your Claude Code settings.
+- No subagent starts another one, so nested subagents may be turned off (`CLAUDE_CODE_MAX_SUBAGENT_SPAWN_DEPTH=1`).
+- Where sessions cannot be started, the orchestrator says so and does the spec manager's part itself, with the other roles as subagents.
+
+## Skills
+
+| Step | Skill |
+|---|---|
+| Everything, start to end | `/sdd:kiro-orchestration` |
+| Interview and split the work | `/sdd:kiro-discovery` (uses `grilling`) |
+| Write a spec | `/sdd:kiro-spec-init`, `/sdd:kiro-spec-requirements`, `/sdd:kiro-spec-design`, `/sdd:kiro-spec-tasks` |
+| Write it in one go, or for a whole roadmap | `/sdd:kiro-spec-quick`, `/sdd:kiro-spec-batch` |
+| Optional checks | `/sdd:kiro-validate-gap`, `/sdd:kiro-validate-design` |
+| Build | `/sdd:kiro-impl` (uses `/sdd:kiro-review`, `/sdd:kiro-debug`, `/sdd:kiro-verify-completion`) |
+| Final check | `/sdd:kiro-validate-impl` |
+| Update the current requirements | `/sdd:kiro-reflect` |
+| See progress | `/sdd:kiro-spec-status` |
+| Project knowledge | `/sdd:kiro-steering`, `/sdd:kiro-steering-custom` |
+
+## Where things are
+
+| Place | Content |
+|---|---|
+| `.kiro/settings/` | how this project is worked on (optional, see below) |
+| `.kiro/specs/<name>/` | one spec: `brief.md`, `requirements.md`, `design.md`, `tasks.md`, `qa/` |
+| `.kiro/baseline/<feature>/` | what each feature is now |
+| `.kiro/steering/` | project knowledge and the roadmap |
+
+## Settings
+
+Copy the file you need from `plugin/templates/settings/` to `.kiro/settings/`, or tell the orchestrator what you want, such as "review after every task from now on". Names, keys, and defaults are those of the original plugin.
+
+| File | Setting | Default |
+|---|---|---|
+| `impl-flow.yaml` | who implements: `main`, or a fresh `subagent` per task | `main` |
+| | when to review: each `task`, each `major` task, or `none` | `major` |
+| `quality.yaml` | coverage, at each review and at the end | `none`, `all` files, 90 % |
+| | mutation testing, at each review and at the end | `none`, `diff` |
+| | function size: complexity, statements, arguments, nesting | 10, 50, 5, 5 |
+| `lean.yaml` | model and prove rules in Lean 4 (about 3 GB to install) | `true` |
+| `wording.yaml` | wording review: rounds, documents, words to avoid | 2 rounds, all documents |
+| `behavior.yaml` | how old versions of rewritten tests are run | the project's test command |
+| `rules/qa-style.yaml` | headings, lengths, and words of questions | see the file |
+
+## Origin
+
+Ported from [LdKybe/sdd-orchestrator](https://github.com/LdKybe/sdd-orchestrator). Left out: the hooks, the plugin's own MCP tools and commands (`kiro-quality`, `kiro-lean`, and so on), and the parts for the web chat. The checks those commands made are written as rules here, and are carried out with the project's own tools, git, and independent subagents. See [`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md).

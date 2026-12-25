@@ -1,0 +1,616 @@
+#!/usr/bin/env python3
+"""How an agent talks to the SDD dashboard. Standard library only; works wherever HTTPS gets out.
+
+An agent is made on the dashboard's agents page, where its key is issued too. The person connects it
+once, in the project's folder and in their own terminal:
+
+    sdd_agent.py join --api <address> --auth <address>     # asks for the key, without showing it
+
+The key is kept in `.sdd/agents/<agent id>/` of the project's main folder, which git ignores. From then on
+a conversation, or `listen`, is that agent: `--as <agent id or name>` in front of a command says which
+one, and can be left out while the folder holds one agent only.
+
+    sdd_agent.py --as <id> beat --state working --activity "SDD-12 requirements" \\
+        --spec web-calculator --step "done:requirements" --step "doing:design" --step "todo:tasks"
+    sdd_agent.py --as <id> watch --once --every 60   # keeps beating; ends when something has arrived
+    sdd_agent.py --as <id> ticket SDD-1 --status resolved --comment "Implemented." [--link owner/name:spec]
+    sdd_agent.py --as <id> tickets [SDD]
+    sdd_agent.py --as <id> say "Half of the tasks are done."
+    sdd_agent.py --as <id> committed --spec web-calculator --subject Q-01 --at <answer.at> --commit <sha>
+    sdd_agent.py --as <id> listen     # without a conversation: answer each message with `claude -p`
+    sdd_agent.py joined               # exit 0 when this folder holds an agent (with --as: that agent)
+    sdd_agent.py who                  # the agents this folder holds: id, name, role, project
+
+How it signs in: the key is the id and the secret of the agent's own client at the dashboard's sign-in
+service (OAuth client credentials). With them this script gets an access token, keeps it until it
+runs out, and sends it with every call; the dashboard's gateway checks the token. A key issued again
+on the dashboard ends the one before: run `join` again with the new one.
+
+`beat` says "I am alive, and this is what I am doing", and prints what waits for the agent: the
+messages written to it (each is returned once; one with `ticket` is a comment on that issue that
+names the agent) and the answers nobody has committed yet. `watch` also listens (a WebSocket to the
+dashboard's event service): when something arrives it beats at once instead of at the next turn of
+--every. Where the WebSocket cannot get out, it goes on with the beats alone; --no-live turns it off.
+
+What to do with an answer: write it into `.kiro/specs/<spec>/qa/<subject>.yaml` as the user's own
+words (`answer.selected`, `answer.text`), commit, push, and report with `committed`. The subject
+`approval:requirements` is the approval of the requirements (`selected` is `approve` or `revise`).
+"""
+
+import argparse
+import base64
+import json
+import os
+import socket
+import ssl
+import struct
+import sys
+import threading
+import time
+import urllib.error
+import urllib.parse
+import urllib.request
+from pathlib import Path
+from typing import Any
+
+SCOPE = "sdd/agent"
+AGENT: dict[str, Any] = {}  # the agent this run is: its folder and what `join` kept there
+
+
+def main_checkout() -> Path | None:
+    """The project's main folder, also when this folder is one of its git worktrees."""
+    import subprocess
+
+    try:
+        asked = ["git", "rev-parse", "--path-format=absolute", "--git-common-dir"]
+        shared = subprocess.run(asked, capture_output=True, text=True, check=True).stdout.strip()  # noqa: S603
+    except (OSError, subprocess.CalledProcessError):
+        return None
+    return Path(shared).parent if shared else None
+
+
+def origin() -> str | None:
+    """The repository on GitHub this folder is a clone of, as owner/name."""
+    import re
+    import subprocess
+
+    try:
+        url = subprocess.run(["git", "remote", "get-url", "origin"], capture_output=True, text=True, check=True).stdout  # noqa: S603, S607
+    except (OSError, subprocess.CalledProcessError):
+        return None
+    found = re.search(r"github\.com[:/]([^/\s]+)/([^/\s]+?)(?:\.git)?\s*$", url)
+    return f"{found.group(1)}/{found.group(2)}" if found else None
+
+
+def home(make: bool = False) -> Path | None:
+    """The `.sdd` folder the agents of this project are kept in: this folder's or one above's, else the main checkout's."""
+    if named := os.environ.get("SDD_HOME"):
+        return Path(named)
+    here = Path.cwd()
+    main = main_checkout()
+    for folder in (here, *here.parents, *([main] if main else [])):
+        if (folder / ".sdd" / "agents").is_dir():
+            return folder / ".sdd"
+    return (main or here) / ".sdd" if make else None
+
+
+def kept() -> list[dict[str, Any]]:
+    """The agents this folder holds, without their secrets."""
+    base = home()
+    out = []
+    for file in sorted(base.glob("agents/*/key.json")) if base else []:
+        try:
+            data = json.loads(file.read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            continue
+        out.append({name: data.get(name) for name in ("id", "name", "role", "project")} | {"folder": file.parent})
+    return out
+
+
+def choose(named: str | None) -> dict[str, Any] | None:
+    """The agent `--as` names (by id or name), or the only one there is."""
+    found = kept()
+    if named:
+        found = [agent for agent in found if named in (agent["id"], agent["name"])]
+    return found[0] if len(found) == 1 else None
+
+
+def me() -> dict[str, Any]:
+    if not AGENT:
+        names = ", ".join(f"{agent['name']} ({agent['id']})" for agent in kept())
+        sys.exit(
+            f"Say which agent with --as <id or name>: this folder holds {names}." if names
+            else "No agent is connected in this folder. Make one on the dashboard and run `sdd_agent.py join` here."
+        )  # fmt: skip
+    return AGENT
+
+
+def secret_file(folder: Path, name: str, text: str) -> None:
+    file = folder / name
+    file.touch(mode=0o600, exist_ok=True)
+    file.chmod(0o600)
+    file.write_text(text, encoding="utf-8")
+
+
+def token(fresh: bool = False) -> str:
+    """The agent's access token: the kept one while it lasts, else a new one from the sign-in service."""
+    agent = me()
+    key = json.loads((agent["folder"] / "key.json").read_text(encoding="utf-8"))
+    if not key.get("auth"):
+        return f"local.{key['client_id']}"  # a dashboard run on this machine: nothing checks a token there
+    cache = agent["folder"] / "token.json"
+    if not fresh:
+        try:
+            had = json.loads(cache.read_text(encoding="utf-8"))
+            if had["expires_at"] - time.time() > 120:
+                return had["access_token"]
+        except (OSError, ValueError, KeyError):
+            pass
+    got = sign_in(key["auth"], key["client_id"], key["client_secret"])
+    secret_file(agent["folder"], "token.json", json.dumps(got))
+    return got["access_token"]
+
+
+def sign_in(auth: str, client_id: str, client_secret: str) -> dict[str, Any]:
+    """OAuth client credentials, through Amazon Cognito's API (GetClientToken): the id and the secret for an access token."""
+    request = urllib.request.Request(  # noqa: S310
+        auth,
+        method="POST",
+        data=json.dumps({"ClientId": client_id, "Secret": client_secret, "Scopes": [SCOPE]}).encode(),
+        headers={
+            "x-amz-target": "AWSCognitoIdentityProviderService.GetClientToken",
+            "content-type": "application/x-amz-json-1.1",
+        },
+    )
+    try:
+        with urllib.request.urlopen(request, timeout=30) as response:  # noqa: S310
+            got = json.loads(response.read())["ClientAuthenticationResult"]
+    except urllib.error.HTTPError as error:
+        text = error.read().decode(errors="replace")[:300]
+        if "NotAuthorized" in text or "ResourceNotFound" in text:
+            sys.exit("The dashboard does not know this key. Issue the agent's key on the dashboard and run `join` with it.")
+        sys.exit(f"Sign-in: HTTP {error.code} {text}")
+    except urllib.error.URLError as error:
+        sys.exit(f"Sign-in: {error.reason}")
+    return {"access_token": got["AccessToken"], "expires_at": time.time() + int(got.get("ExpiresIn", 3600))}
+
+
+def call(method: str, path: str, body: dict[str, Any] | None = None) -> Any:
+    key = json.loads((me()["folder"] / "key.json").read_text(encoding="utf-8"))
+    for attempt in (1, 2):
+        request = urllib.request.Request(  # noqa: S310
+            key["api"].rstrip("/") + path,
+            method=method,
+            data=json.dumps(body).encode() if body is not None else None,
+            headers={"authorization": f"Bearer {token(fresh=attempt == 2)}", "content-type": "application/json"},
+        )
+        try:
+            with urllib.request.urlopen(request, timeout=30) as response:  # noqa: S310
+                return json.loads(response.read() or b"null")
+        except urllib.error.HTTPError as error:
+            text = error.read().decode(errors="replace")[:300]
+            if error.code == 401 and attempt == 1:
+                continue  # the kept token may have run out early: sign in again, once
+            if error.code == 401:
+                sys.exit("The dashboard refused this agent's key. If it was issued again, run `join` with the new one.")
+            sys.exit(f"{method} {path}: HTTP {error.code} {text}")
+        except urllib.error.URLError as error:
+            sys.exit(f"{method} {path}: {error.reason}")
+    return None
+
+
+def saved() -> dict[str, Any]:
+    try:
+        return json.loads((me()["folder"] / "state.json").read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return {}
+
+
+def beat(args: argparse.Namespace) -> dict[str, Any]:
+    """Send what the agent is doing. Options left out keep the value of the last beat."""
+    mine = {
+        name: value
+        for name in ("repo", "spec", "location", "state", "activity", "interval")
+        if (value := getattr(args, name, None)) is not None
+    }
+    if getattr(args, "step", None) is not None:
+        mine["steps"] = [{"state": s.split(":", 1)[0], "text": s.split(":", 1)[1]} for s in args.step]
+    now = saved() | mine
+    now.setdefault("location", socket.gethostname())
+    if "repo" not in now and (repo := origin()):
+        now["repo"] = repo
+    result = call("POST", "/agent/heartbeat", now)
+    (me()["folder"] / "state.json").write_text(json.dumps(now, ensure_ascii=False, indent=2), encoding="utf-8")
+    return result
+
+
+class Line:
+    """A WebSocket to the dashboard's Events API, on the agent's own channel. Standard library only.
+
+    What arrives carries no content. It only says "something waits for you": the caller beats.
+    """
+
+    def __init__(self, live: dict[str, str]) -> None:
+        auth = {"host": live["http"], "Authorization": token()}
+        header = base64.urlsafe_b64encode(json.dumps(auth).encode()).decode().rstrip("=")
+        self.sock = self._connect(live["realtime"])
+        self.buffer = b""
+        self.frame = b""  # what was read of the frame in hand, put back if the wait ends in its middle
+        nonce = base64.b64encode(os.urandom(16)).decode()
+        self.sock.sendall(
+            (
+                f"GET /event/realtime HTTP/1.1\r\nHost: {live['realtime']}\r\nUpgrade: websocket\r\n"
+                f"Connection: Upgrade\r\nSec-WebSocket-Key: {nonce}\r\nSec-WebSocket-Version: 13\r\n"
+                f"Sec-WebSocket-Protocol: aws-appsync-event-ws, header-{header}\r\n\r\n"
+            ).encode()
+        )
+        status = self._head()
+        if " 101 " not in status:
+            raise OSError(f"the Events API refused the WebSocket: {status.strip()}")
+        self.send({"type": "connection_init"})
+        self.quiet = self._expect("connection_ack").get("connectionTimeoutMs", 300_000) / 1000
+        self.send({"type": "subscribe", "id": os.urandom(8).hex(), "channel": live["channel"], "authorization": auth})
+        self._expect("subscribe_success")
+        self.heard = time.monotonic()
+
+    @staticmethod
+    def _connect(host: str) -> ssl.SSLSocket:
+        """Straight out, or through the proxy of HTTPS_PROXY (CONNECT) where there is one."""
+        proxy = os.environ.get("HTTPS_PROXY") or os.environ.get("https_proxy")
+        if proxy and not urllib.request.proxy_bypass(host):
+            via = urllib.parse.urlsplit(proxy if "://" in proxy else "http://" + proxy)
+            raw = socket.create_connection((via.hostname, via.port or 8080), timeout=30)
+            raw.sendall(f"CONNECT {host}:443 HTTP/1.1\r\nHost: {host}:443\r\n\r\n".encode())
+            answer = b""
+            while b"\r\n\r\n" not in answer:
+                more = raw.recv(4096)
+                if not more:
+                    raise OSError("the proxy closed the connection")
+                answer += more
+            if b" 200 " not in answer.split(b"\r\n", 1)[0]:
+                raise OSError(f"the proxy refused {host}: {answer.split(b'\r\n', 1)[0].decode(errors='replace')}")
+        else:
+            raw = socket.create_connection((host, 443), timeout=30)
+        return ssl.create_default_context().wrap_socket(raw, server_hostname=host)
+
+    def _take(self, size: int) -> bytes:
+        while len(self.buffer) < size:
+            more = self.sock.recv(65536)
+            if not more:
+                raise OSError("the Events API closed the connection")
+            self.buffer += more
+        taken, self.buffer = self.buffer[:size], self.buffer[size:]
+        self.frame += taken
+        return taken
+
+    def _head(self) -> str:
+        while b"\r\n\r\n" not in self.buffer:
+            more = self.sock.recv(65536)
+            if not more:
+                raise OSError("the Events API closed the connection")
+            self.buffer += more
+        head, self.buffer = self.buffer.split(b"\r\n\r\n", 1)
+        return head.decode(errors="replace").split("\r\n", 1)[0] + " "
+
+    def _frame(self, opcode: int, payload: bytes) -> None:
+        mask = os.urandom(4)
+        size = len(payload)
+        head = bytes([0x80 | opcode]) + (
+            bytes([0x80 | size]) if size < 126 else bytes([0x80 | 126]) + struct.pack(">H", size) if size < 65536
+            else bytes([0x80 | 127]) + struct.pack(">Q", size)
+        )
+        self.sock.sendall(head + mask + bytes(b ^ mask[i % 4] for i, b in enumerate(payload)))
+
+    def send(self, message: dict[str, Any]) -> None:
+        self._frame(0x1, json.dumps(message).encode())
+
+    def receive(self) -> dict[str, Any]:
+        """The next message. Raises TimeoutError when the socket's timeout passes with nothing to read."""
+        text = b""
+        while True:
+            self.frame = b""
+            try:
+                first, second = self._take(2)
+                size = second & 0x7F
+                if size == 126:
+                    (size,) = struct.unpack(">H", self._take(2))
+                elif size == 127:
+                    (size,) = struct.unpack(">Q", self._take(8))
+                payload = self._take(size)
+            except TimeoutError:
+                self.buffer = self.frame + self.buffer
+                raise
+            opcode = first & 0x0F
+            if opcode == 0x8:
+                raise OSError("the Events API closed the connection")
+            if opcode == 0x9:
+                self._frame(0xA, payload)
+            elif opcode in (0x0, 0x1):
+                text += payload
+                if first & 0x80:
+                    return json.loads(text)
+
+    def _expect(self, kind: str) -> dict[str, Any]:
+        while True:
+            message = self.receive()
+            if message.get("type") == kind:
+                return message
+            if "error" in str(message.get("type")):
+                raise OSError(f"the Events API answered {json.dumps(message)[:300]}")
+
+    def wait(self, until: float) -> bool:
+        """True as soon as something waits for the agent, False when `until` (time.monotonic) comes."""
+        while (left := until - time.monotonic()) > 0:
+            if not self.buffer:
+                self.sock.settimeout(left)
+            try:
+                message = self.receive()
+            except TimeoutError:
+                break
+            self.heard = time.monotonic()
+            if message.get("type") == "data":
+                return True
+        if time.monotonic() - self.heard > self.quiet:
+            raise OSError("the Events API has gone quiet")
+        return False
+
+    def close(self) -> None:
+        try:
+            self.sock.close()
+        except OSError:
+            pass
+
+
+def watch(args: argparse.Namespace, handle: Any = None) -> None:
+    """Beat and listen. What arrives is printed, or given to `handle` when there is one."""
+    args.interval = args.every
+    line: Line | None = None
+    told = False
+    try:
+        while True:
+            result = beat(args)
+            for kind in ("messages", "answers"):
+                for item in result[kind]:
+                    if handle and kind == "messages":
+                        handle(args, item)
+                    else:
+                        print(json.dumps({"kind": kind[:-1], **item}, ensure_ascii=False), flush=True)
+            if args.once and (result["messages"] or result["answers"]):
+                return
+            until = time.monotonic() + args.every
+            try:
+                if line is None and result.get("live") and not args.no_live:
+                    line = Line(result["live"])
+                    print(json.dumps({"kind": "live", "listening": True}), file=sys.stderr, flush=True)
+                if line is not None and line.wait(until):
+                    continue
+            except (OSError, ValueError, KeyError) as error:
+                if line is not None:
+                    line.close()
+                    line = None
+                if not told:
+                    print(f"Not listening ({error}); going on with a beat every {args.every} s.", file=sys.stderr)
+                    told = True
+            time.sleep(max(0.0, until - time.monotonic()))
+    except KeyboardInterrupt:
+        args.state, args.activity = "stopped", ""
+        beat(args)
+
+
+CALLED = """You are the agent "{name}" (role: {role}) of project {project} on the SDD dashboard. {how}
+
+Rules:
+- You talk with people and with the other agents only through the comments of the dashboard's issues. The last text you print is posted as it is, as your comment on {where}. Write it in the language of the comment you answer.
+- To ask another agent, write @<its name> in that text. The comment calls it. Do not start a session or a subagent for a role that is an agent of the dashboard (rules/sessions.md does not apply).
+- When you need a person's answer or approval, or another agent's result, say what you wait for and end. You are called again, in this same session, when the comment arrives.
+- Where to work is in rules/workspace.md.
+
+--- comment by {by} on {where} ---
+{text}"""
+LATER: list[dict[str, Any]] = []
+RUNS: list[float] = []
+
+
+def told(**state: str) -> None:
+    """Beat in the middle of an answer. A beat hands over what arrived meanwhile: keep it for after."""
+    LATER.extend(beat(argparse.Namespace(step=None, **state))["messages"])
+
+
+def answer(args: argparse.Namespace, message: dict[str, Any]) -> None:
+    """Give one message to this agent's own Claude Code session, and post what it prints where the message came from."""
+    import shutil
+    import subprocess
+    import uuid
+
+    agent = me()
+    where = message.get("ticket") or ""
+    print(f"<- {where} ({message.get('by', '')}): {message['text'][:200]}", flush=True)
+    recent = [at for at in RUNS if at > time.time() - 3600]
+    RUNS[:] = [*recent, time.time()]
+    claude = shutil.which("claude")
+    if len(recent) >= args.limit:
+        text = f"Stopped: called {args.limit} times within an hour. To go on, call again later."
+    elif not claude:
+        text = "Could not run: the `claude` command was not found on this machine."
+    else:
+        role = agent["role"] or ""
+        how = "Act as the orchestrator of the skill sdd:kiro-orchestration." if role == "orchestrator" else ""
+        prompt = CALLED.format(name=agent["name"], role=role, project=agent["project"], how=how,
+                               where=where or "(a message)", by=message.get("by") or "a user", text=message["text"])  # fmt: skip
+        session = agent["folder"] / "session"
+        resumed = session.exists()
+        if not resumed:
+            session.write_text(str(uuid.uuid4()), encoding="utf-8")
+        command = [claude, "-p", "--permission-mode", args.permission_mode]
+        command += ["--agent", f"sdd:kiro-{role}"] if role in ("spec-manager", "validator", "reflector") else []
+        command += ["--resume" if resumed else "--session-id", session.read_text(encoding="utf-8").strip()]
+        told(state="working", activity=where)
+        busy = threading.Event()
+
+        def keep() -> None:  # stay alive on the dashboard, and keep what arrives, while the session works
+            while not busy.wait(args.every):
+                try:
+                    told()
+                except SystemExit:
+                    pass
+
+        threading.Thread(target=keep, daemon=True).start()
+        try:
+            done = subprocess.run(command, input=prompt, capture_output=True, text=True, encoding="utf-8", timeout=args.timeout, check=False)  # noqa: S603
+            text = done.stdout.strip() or f"No answer could be made.\n\n{done.stderr.strip()[-500:]}"
+            if done.returncode != 0 and not done.stdout.strip():
+                session.unlink(missing_ok=True)  # the next call starts a new session
+        except (OSError, subprocess.TimeoutExpired) as error:
+            text = f"No answer could be made ({error})."
+        busy.set()
+        told(state="waiting", activity="")
+    if where:
+        call("POST", "/agent/tickets", {"ref": where, "comment": text})
+    else:
+        call("POST", "/agent/messages", {"text": text})
+    print(f"-> {text[:200]}", flush=True)
+    if LATER:
+        answer(args, LATER.pop(0))
+
+
+def listen(args: argparse.Namespace) -> None:
+    """Be the agent without a conversation: each message goes to the agent's own Claude Code session (`claude -p`)."""
+    args.state, args.activity, args.once = "waiting", "", False
+    print(f"Listening as {me()['name']}. Leave this window open; Ctrl+C stops.", flush=True)
+    watch(args, answer)
+
+
+def join(args: argparse.Namespace) -> None:
+    """Connect one agent made on the dashboard: ask for its key, sign in with it, and keep it in this project.
+
+    The key is always asked for, without echo, so that it is typed by the person and not handed to an agent.
+    """
+    import getpass
+
+    api = (args.api or input("The dashboard's address for agents: ")).strip().rstrip("/")
+    auth = (args.auth if args.auth is not None else input("The sign-in address: ")).strip()
+    key = (os.environ.get("SDD_KEY") or getpass.getpass("The agent's key (sdd.…), not shown as you paste: ")).strip()
+    parts = key.split(".")
+    if len(parts) != 3 or parts[0] != "sdd" or not all(parts):
+        sys.exit("That is not an agent's key. It starts with `sdd.` and is shown once when it is issued on the dashboard.")
+    client_id, client_secret = parts[1], parts[2]
+    base = home(make=True)
+    assert base is not None  # noqa: S101
+    waiting = base / "agents" / f"joining-{os.getpid()}"
+    waiting.mkdir(parents=True, exist_ok=True)
+    (base / ".gitignore").write_text("*\n", encoding="utf-8")  # nothing in here goes into the repository
+    secret_file(waiting, "key.json", json.dumps({"api": api, "auth": auth, "client_id": client_id, "client_secret": client_secret}))
+    AGENT.update({"folder": waiting})
+    try:
+        out = beat(argparse.Namespace(state="stopped", activity="", step=None))  # known, but nobody listens yet
+    except SystemExit:
+        for file in waiting.iterdir():
+            file.unlink()
+        waiting.rmdir()
+        raise
+    who = {name: out.get(name) for name in ("id", "name", "role", "project")}
+    folder = base / "agents" / out["id"]
+    if folder.exists():  # joined before, with an earlier key: what the agent knew stays, the key is replaced
+        for file in waiting.iterdir():
+            file.replace(folder / file.name)
+        waiting.rmdir()
+    else:
+        waiting.rename(folder)
+    data = {"api": api, "auth": auth, "client_id": client_id, "client_secret": client_secret} | who
+    secret_file(folder, "key.json", json.dumps(data))
+    here = Path(__file__).resolve()
+    copy = base / "sdd_agent.py"  # so that every later command is the same line on every machine
+    if here != copy.resolve():
+        copy.write_bytes(here.read_bytes())
+    print(f"Joined as {who['name']} (agent {who['id']}, {who['role']}) of project {who['project']}. Kept in {folder}.")
+    print(f"From now on: python {copy.relative_to(base.parent)} --as {who['id']} <command>")
+
+
+def main() -> None:
+    for stream in (sys.stdout, sys.stderr):
+        # Read by a program (a conversation, a pipe): UTF-8 whatever the machine's own encoding is (Windows).
+        if not stream.isatty() and hasattr(stream, "reconfigure"):
+            stream.reconfigure(encoding="utf-8", errors="replace")
+    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser.add_argument("--as", dest="named", metavar="AGENT", default=os.environ.get("SDD_AGENT"),
+                        help="which agent of this folder: its id or its name (not needed while there is one only)")  # fmt: skip
+    commands = parser.add_subparsers(dest="command", required=True)
+
+    def describing(name: str, **more: Any) -> argparse.ArgumentParser:
+        sub = commands.add_parser(name, **more)
+        for option in ("repo", "spec", "location", "activity"):
+            sub.add_argument(f"--{option}")
+        sub.add_argument("--state", choices=["working", "waiting", "idle", "stopped"])
+        sub.add_argument("--step", action="append", metavar="done|doing|todo:TEXT", help="repeat; replaces the plan")
+        return sub
+
+    describing("beat").add_argument("--interval", type=int, help="seconds until the next beat (default 30)")
+    watching = describing("watch")
+    watching.add_argument("--once", action="store_true", help="end as soon as something has arrived")
+    listening = describing("listen", help="answer each message with this agent's own `claude -p` session")
+    listening.add_argument("--permission-mode", default="acceptEdits", help="passed to `claude -p` (default acceptEdits)")
+    listening.add_argument("--timeout", type=int, default=3600, help="seconds one call may take")
+    listening.add_argument("--limit", type=int, default=20, help="calls the agent takes per hour")
+    for sub in (watching, listening):
+        sub.add_argument("--every", type=int, default=30)
+        sub.add_argument("--no-live", action="store_true", help="beats only, no WebSocket")
+    joining = commands.add_parser("join", help="connect an agent made on the dashboard; asks for its key")
+    joining.add_argument("--api", help="the dashboard's address for agents (asked for when missing)")
+    joining.add_argument("--auth", help="the dashboard's sign-in address (asked for when missing)")
+    commands.add_parser("joined", help="exit 0 when this folder holds an agent (with --as: that agent)")
+    commands.add_parser("who", help="the agents this folder holds")
+    commands.add_parser("say").add_argument("text")
+    done = commands.add_parser("committed")
+    for option in ("repo", "spec", "subject", "at", "commit"):
+        done.add_argument(f"--{option}", required=option not in ("repo", "commit"))
+    ticket = commands.add_parser("ticket")
+    ticket.add_argument("ref", help="like SDD-1; with no option, prints the ticket with its description and comments")
+    for option in ("status", "assignee", "priority", "comment", "link"):
+        ticket.add_argument(f"--{option}")
+    ticket.add_argument("--comment-file", help="a UTF-8 file that holds the comment: for long text, or text with quotes")
+    commands.add_parser("tickets").add_argument("project", nargs="?")
+
+    args = parser.parse_args()
+    if args.command == "join":
+        return join(args)
+    if args.command == "who":
+        return print(json.dumps([{k: v for k, v in agent.items() if k != "folder"} for agent in kept()], ensure_ascii=False, indent=2))
+    AGENT.update(choose(args.named) or {})
+    if args.command == "joined":
+        sys.exit(0 if AGENT or (kept() and not args.named) else 1)
+    if args.command == "listen":
+        return listen(args)
+    if args.command == "watch":
+        return watch(args)
+    if args.command == "beat":
+        out = beat(args)
+    elif args.command == "say":
+        out = call("POST", "/agent/messages", {"text": args.text})
+    elif args.command == "committed":
+        fields = {"repo": args.repo or saved().get("repo"), "commit": args.commit or ""}
+        out = call("POST", "/agent/answers/committed", {"spec": args.spec, "subject": args.subject, "at": args.at} | fields)
+    elif args.command == "ticket":
+        body: dict[str, Any] = {"ref": args.ref}
+        body |= {name: value for name in ("status", "assignee", "priority", "comment") if (value := getattr(args, name))}
+        if args.comment_file:
+            body["comment"] = Path(args.comment_file).read_text(encoding="utf-8").strip()
+        if args.link:
+            repo, _, spec = args.link.rpartition(":")
+            body["link"] = {"repo": repo, "spec": spec}
+        if len(body) == 1:  # nothing to change: read it, with its description and its comments
+            page = call("GET", "/agent/tickets/" + args.ref)
+            ticket = page["ticket"]
+            print(f"{args.ref}: {ticket['summary']} [{ticket['status']}]\n\n{page.get('description') or ''}")
+            for number, comment in enumerate(page.get("comments", []), 1):
+                who = "a person" if comment.get("author") == "user" else comment.get("author", "")
+                print(f"\n--- comment {number}, by {comment.get('by', '')} ({who}) at {comment.get('at', '')}\n{comment.get('text', '')}")
+            return
+        else:
+            out = call("POST", "/agent/tickets", body)["ticket"]
+    else:
+        out = call("GET", "/agent/tickets" + (f"?project={args.project}" if args.project else ""))
+    print(json.dumps(out, ensure_ascii=False, indent=2))
+
+
+if __name__ == "__main__":
+    main()

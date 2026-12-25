@@ -1,0 +1,3 @@
+# Whether rules that can be stated as formulas are modeled and proved in Lean 4 (rules/lean.md).
+# Copy to .kiro/settings/lean.yaml. A missing file or key means the value shown here.
+enabled: true

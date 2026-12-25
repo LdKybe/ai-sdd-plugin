@@ -1,0 +1,11 @@
+{
+  "name": "ai-sdd-plugin",
+  "owner": { "name": "LdKybe" },
+  "plugins": [
+    {
+      "name": "sdd",
+      "source": "./plugin",
+      "description": "Spec-driven development for a person and AI: skills and roles, reporting to the SDD dashboard when one is connected."
+    }
+  ]
+}

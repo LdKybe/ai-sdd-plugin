@@ -1,0 +1,30 @@
+id: 'Q-{{NN}}'
+interview: '{{SPEC_NAME}}'
+title: '{{What is being decided, in the user''s words}}'
+status: open            # open | answered | settled | withdrawn
+select: single          # single | multiple | open (then choices: [])
+background: |
+  {{heading decide}} {{What to decide, in one sentence}}
+
+  {{heading now}}
+  - {{What is true now, one fact per line, with terms explained}}
+question: |
+  {{One question about one thing}}
+why: |
+  {{What changes depending on the answer}}
+choices:
+- id: A
+  recommended: true
+  text: |
+    {{What the user gets, and its main cost}}
+- id: B
+  recommended: false
+  text: |
+    {{What the user gets, and its main cost}}
+recommendation: |
+  {{The letter(s) and the reason; for an open question, your current reading}}
+answer:
+  selected: []
+  text: ''
+conclusion: ''
+history: []

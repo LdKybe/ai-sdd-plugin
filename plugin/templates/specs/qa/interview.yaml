@@ -1,0 +1,9 @@
+interview: '{{SPEC_NAME}}'
+purpose: |
+  {{What these questions decide, in 2-3 sentences}}
+findings:
+- |
+  {{A fact you looked up, with its source. Write findings: [] when there is none}}
+assumptions:
+- |
+  {{A premise you go on without asking. Write assumptions: [] when there is none}}

@@ -1,0 +1,30 @@
+# How questions to the user are written (rules/qa-record.md, qa-review.md).
+# Copy to .kiro/settings/rules/qa-style.yaml and adjust it to what the user points out.
+# The Japanese values are data: headings and words that appear in Japanese questions.
+version: 1
+
+# Headings of `background`, in this order. decide and now are always written, open only when something else is undecided.
+# Chosen by `language` in spec.json. For another language, translate `en`.
+headings:
+  ja: { decide: '決めたいこと:', now: '今の状態:', open: 'まだ決まっていないこと:' }
+  en: { decide: 'To decide:', now: 'Now:', open: 'Not decided yet:' }
+
+# Length guides in characters, without spaces and line breaks. They fit Japanese; for English, allow twice as much.
+limits:
+  sentence: 80
+  background: 250     # with its headings
+  question: 60
+  why: 80
+  choice: 60          # one choice
+  recommendation: 120
+
+# Words not used in any field. Write `instead`.
+words:
+- { word: 入り切り, instead: 有効・無効, why: coined; the meaning does not come across }
+- { word: 段を分ける, instead: 変更の規模, why: coined; the meaning does not come across }
+- { word: 重い段, instead: 変更の規模, why: coined; the meaning does not come across }
+- { word: 囲い, instead: サンドボックス, why: replaces a common term with a coined one }
+- { word: 名札, instead: タグ, why: replaces a common term with a coined one }
+- { word: 倉庫, instead: レジストリ, why: replaces a common term with a coined one }
+- { word: 作業を集める所, instead: 統合ブランチ, why: replaces a common term with a coined one }
+- { word: 印, instead: the exact name of the thing (除外コメント、チェックマーク、タグ), why: unclear what it refers to }

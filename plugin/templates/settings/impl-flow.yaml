@@ -1,0 +1,8 @@
+# How kiro-impl runs. Copy to .kiro/settings/impl-flow.yaml.
+# A missing file or key means the value shown here. Options given with the command come before this file.
+
+# Who implements each sub-task: main (the agent that runs kiro-impl) or subagent (a fresh one per sub-task).
+implementer: main
+
+# When an independent reviewer reviews: task (each sub-task), major (each major task), none.
+review: major

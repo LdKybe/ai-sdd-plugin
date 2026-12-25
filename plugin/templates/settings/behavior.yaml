@@ -1,0 +1,20 @@
+# How the old versions of rewritten tests are run against the present code (rules/behavior.md).
+# Copy to .kiro/settings/behavior.yaml. Without the file, the checker uses the project's own test command.
+version: 1
+
+tests: []
+# - name: backend                                  # shown in messages
+#   root: app/backend                              # folder the commands run in
+#   include: ['app/backend/tests/**/test_*.py']    # the test files this entry runs
+#   helpers: ['app/backend/tests/**']              # files that go back to the old version together with the tests
+#   setup: [[uv, sync, -q]]                        # run once in the copy before the tests
+#   command: [uv, run, pytest, -q, '{files}']      # {files} becomes the test files, from root
+#   timeout_seconds: 1800
+
+# A project that cannot run its tests keeps `tests: []` and gives the reason. The reports then say so.
+# reason: The tests need the test bench.
+
+# Test files that are not run, each with a reason. Do not exclude a file to make a failure go away.
+exclude: []
+# - include: ['app/backend/tests/manual/**']
+#   reason: They need a device that only the developer has.
