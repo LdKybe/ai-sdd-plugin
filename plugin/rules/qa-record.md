@@ -18,7 +18,8 @@ A **judgment question** is one whose answer changes the spec's documents or the 
 | File | Content |
 |---|---|
 | `interview.yaml` | purpose, findings (facts you looked up, with sources), assumptions |
-| `Q-01.yaml`, `Q-02.yaml`, ... | one question each |
+| `Q-01.yaml`, `Q-02.yaml`, ... | one question each: the question, its choices, the answer, and the conclusion together |
+| `index.md` | every question in one line: number, status, the decision (while undecided: what is being decided), what it changed |
 
 Templates: `templates/specs/qa/`. Keep the field names, their order, and the fixed values in English; write the text in the spec's `language`.
 
@@ -26,6 +27,20 @@ Templates: `templates/specs/qa/`. Keep the field names, their order, and the fix
 - If the spec's name is not decided, use the folder of the name you recommend. A record never moves: if the name changes, add a line `QA: .kiro/specs/<old-name>/qa/` to the Project Description in the new spec's `requirements.md`.
 - When discovery splits the work into several specs, the interview stays in one folder. Every brief points to it, and later questions go into each spec's own `qa/`, with the interview's path under `findings`.
 - Number questions through the whole record. Never renumber, reuse a number, or delete a question file.
+
+## The index
+
+`index.md` is how a decision is found without reading every question. It is made from the question files and never written by hand:
+
+```
+python <plugin>/scripts/sdd_qa.py index .kiro/specs/<name>
+```
+
+- Run it after every change to a question file (a new question, an answer recorded, a status or a conclusion changed), and commit `index.md` in the same commit as the question files.
+- `python <plugin>/scripts/sdd_qa.py check .kiro/specs/<name>` exits 0 only when the index is what the files give. Run it before you tell the user about a round, and before a phase's document is marked generated; a non-zero exit is fixed by running `index`, never by editing `index.md`.
+- A record with `interview.yaml` and no question has an index with no rows.
+
+**Reading the record.** Read `interview.yaml` and `index.md`. That is the whole record for ordinary work: every decision is a line of the index. Open a question's file only when it is `open` or `answered`, when you are about to change what it decided, or when you need its reasons or choices. Do not read all question files to learn the decisions.
 
 ## Writing a question
 
@@ -68,9 +83,9 @@ Answers come in the chat, through the agent that called you (the user's words, q
 1. Read the question files. An `open` question with something under `answer` counts as `answered`. Never overwrite an answer the user wrote.
 2. Record a chat answer: letters into `answer.selected`, the user's added words into `answer.text`. "As recommended" selects the recommended letters; for an open question, write the accepted reading into `answer.text`.
 3. If the answer can be read in two ways, or two letters are chosen on a `single` question, move it to `history`, empty `answer`, set `open`, and ask again, saying what was unclear.
-4. Otherwise set `settled` and write `conclusion`: one sentence that states the decision and can be understood alone, never only a letter.
+4. Otherwise set `settled` and write `conclusion`: one sentence that states the decision and can be understood alone, never only a letter. It is the line of the index, so it says what was decided, not what was asked. When the decision changed a document, write where into `affects` (`requirements 2.1`, `design: Data model`).
 5. A changed answer: move the old one to `history` with the date, record the new one, rewrite `conclusion`, and check every question and document that rested on the old one.
-6. A question that lost its premise: set `withdrawn` with the reason, or ask a new one under a new number and note the relation in both.
+6. A question that lost its premise: set `withdrawn` with the reason, or ask a new one under a new number and note the relation in both: the old one gets `changed_by: 'Q-<new>'` and keeps its line in the index, so that nobody goes back to the old decision.
 
 Only the user's own words are an answer. Another agent's summary or opinion is not.
 
@@ -84,4 +99,4 @@ Only the user's own words are an answer. Another agent's summary or opinion is n
 
 ## Resuming
 
-Read `interview.yaml`, the `title`, `status`, and `conclusion` of every question, and the unsettled questions in full. Do not ask a `settled` question again.
+Read `interview.yaml` and `index.md`, and the unsettled questions in full ("Reading the record"). Do not ask a `settled` question again. A record written before there was an index has none: make it with `sdd_qa.py index` and commit it.

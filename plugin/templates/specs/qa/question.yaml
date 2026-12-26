@@ -26,5 +26,7 @@ recommendation: |
 answer:
   selected: []
   text: ''
-conclusion: ''
+conclusion: ''         # when settled: the decision, in one sentence that stands alone (the line of index.md)
+affects: ''            # what the decision changed: 'requirements 2.1', 'design: Data model'
+changed_by: ''         # the number of a later question that replaced this decision
 history: []

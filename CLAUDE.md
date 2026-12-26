@@ -2,7 +2,7 @@
 
 The Claude Code plugin `sdd`: the skills and roles with which a person and AI develop software together, driven by specs. The dashboard the agents can report to is a separate repository.
 
-- `skills/`: the skills. `agents/`: the roles. `rules/`, `templates/`: what several skills share. `scripts/sdd_agent.py`: the client agents report to the dashboard with. `scripts/sdd_mutate.py`: mutation testing for Python, so that the quality gate gives the same result to everyone.
+- `skills/`: the skills. `agents/`: the roles. `rules/`, `templates/`: what several skills share. `scripts/sdd_agent.py`: the client agents report to the dashboard with. `scripts/sdd_qa.py`: makes and checks the index of a spec's QA record. `scripts/sdd_mutate.py`: mutation testing for Python, so that the quality gate gives the same result to everyone.
 - It is installed as the plugin `sdd` (`.claude-plugin/marketplace.json`), so skills are `/sdd:kiro-…` and roles `sdd:kiro-…`. In a skill or a role, write a path into the plugin as `${CLAUDE_PLUGIN_ROOT}/rules/…`; inside rule and template files, write `rules/…`.
 - Write skills, rules, roles, and templates in English only (the one exception: the Japanese words and headings listed as data in `templates/settings/rules/qa-style.yaml`). Talk to the user, and write spec documents, in the user's language.
 - No hooks, no MCP servers, no `bin/`. The skills use what Claude Code has built in, git, and, only when a dashboard is connected, the client script.

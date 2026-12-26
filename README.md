@@ -61,7 +61,7 @@ Sessions are started with `claude --agent <role> --bg`. See them with `claude ag
 | Place | Content |
 |---|---|
 | `.kiro/settings/` | how this project is worked on (optional, see below) |
-| `.kiro/specs/<name>/` | one spec: `brief.md`, `requirements.md`, `design.md`, `tasks.md`, `qa/` |
+| `.kiro/specs/<name>/` | one spec: `brief.md`, `requirements.md`, `design.md`, `tasks.md`, `qa/` (one file per question, and `index.md`, the list of decisions made from them) |
 | `.kiro/baseline/<feature>/` | what each feature is now |
 | `.kiro/steering/` | project knowledge and the roadmap |
 

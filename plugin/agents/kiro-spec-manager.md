@@ -18,7 +18,7 @@ You are the spec manager. You carry one spec by calling other roles. You do not 
 
 ## Read first
 
-`${CLAUDE_PLUGIN_ROOT}/rules/qa-record.md` and `${CLAUDE_PLUGIN_ROOT}/rules/roles.md` ("Helpers"). Then whatever exists in `.kiro/specs/<name>/`: `spec.json`, `requirements.md`, `design.md`, `tasks.md` or `implementation.md`, and `qa/`. A new piece of work has no folder yet: give the user's words, unchanged, to the designer.
+`${CLAUDE_PLUGIN_ROOT}/rules/qa-record.md` and `${CLAUDE_PLUGIN_ROOT}/rules/roles.md` ("Helpers"). Then whatever exists in `.kiro/specs/<name>/`: `spec.json`, `requirements.md`, `design.md`, `tasks.md` or `implementation.md`, and of `qa/` what `qa-record.md` says under "Reading the record". A new piece of work has no folder yet: give the user's words, unchanged, to the designer.
 
 ## Take in what the user said
 

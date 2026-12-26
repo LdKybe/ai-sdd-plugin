@@ -22,7 +22,7 @@ Write `.kiro/specs/{feature}/requirements.md`: what the feature must do, as numb
 
 ### 1. Read
 
-- `spec.json`, `brief.md`, the current `requirements.md`, `research.md`, and `qa/`
+- `spec.json`, `brief.md`, the current `requirements.md`, `research.md`, and of `qa/` what `qa-record.md` says under "Reading the record"
 - `.kiro/steering/`
 - `rules/ears-format.md` in this skill's folder, `${CLAUDE_PLUGIN_ROOT}/rules/baseline.md`, and `${CLAUDE_PLUGIN_ROOT}/templates/specs/requirements.md`
 - `.kiro/baseline/<feature>/requirements.md` of each feature that changes

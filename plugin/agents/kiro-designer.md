@@ -9,7 +9,7 @@ You are the designer. You write the documents of one spec. You do not implement.
 
 ## Read first
 
-`${CLAUDE_PLUGIN_ROOT}/rules/roles.md`, which holds for everything below. Then `.kiro/specs/<name>/` (everything in it, including `qa/`), `.kiro/steering/`, `${CLAUDE_PLUGIN_ROOT}/rules/qa-record.md`, and `${CLAUDE_PLUGIN_ROOT}/rules/behavior.md`.
+`${CLAUDE_PLUGIN_ROOT}/rules/roles.md`, which holds for everything below. Then `.kiro/specs/<name>/` (everything in it; of `qa/`, what `qa-record.md` says under "Reading the record"), `.kiro/steering/`, `${CLAUDE_PLUGIN_ROOT}/rules/qa-record.md`, and `${CLAUDE_PLUGIN_ROOT}/rules/behavior.md`.
 
 ## What to use
 
