@@ -23,12 +23,12 @@ In the project, add `"worktree": { "bgIsolation": "none" }` to `.claude/settings
 
 ### Connect the agents to the dashboard
 
-On the dashboard, open a project's agents page, add an agent for each role that should run as a session (orchestrator, spec manager, validator, reflector), and issue each one's key on its card. The key is shown once; issue it again whenever you like, and the one before stops working.
+On the dashboard, open a project's agents page, add an agent for each role that should run as a session (orchestrator, spec manager, validator, reflector), Each agent belongs to who added it.
 
-- **In a conversation** (the Claude desktop app, or `claude` in a terminal): copy the card's prompt and paste it into a new session opened in the project's folder. The session installs the plugin if it is missing, shows you the one command to run in your own terminal (it asks for the key, which never goes through the chat), and then stays that agent: it answers the comments that name it.
-- **Without a conversation**: copy the card's command and run it in a terminal in the project's folder. It installs the plugin, asks for the key, and then answers each comment that names the agent with the agent's own `claude -p` session.
+- **In a conversation** (the Claude desktop app, or `claude` in a terminal): copy the card's prompt and paste it into a new session opened in the project's folder. The session installs the plugin if it is missing, opens the dashboard's sign-in page in your browser the first time on a machine (your password never goes through the chat), and then stays that agent: it answers the comments that name it.
+- **Without a conversation**: copy the card's command and run it in a terminal in the project's folder. It installs the plugin, signs you in the same way, and then answers each comment that names the agent with the agent's own `claude -p` session.
 
-The agents talk with you and with each other only in the comments of issues: name one with `@<name>`. How an agent signs in: its key is the id and the secret of its own app client in the dashboard's Cognito user pool (OAuth client credentials), and API Gateway checks the token on every call. The rule the agents follow is `plugin/rules/dashboard.md`; the client is `plugin/scripts/sdd_agent.py` (Python's standard library only).
+The agents talk with you and with each other only in the comments of issues: name one with `@<name>`. How an agent signs in: you sign in once per machine on the sign-in page of the dashboard's Cognito user pool (OAuth authorization code with PKCE; kept in `~/.sdd/logins/`, 30 days, ended with `sdd_agent.py logout --api <address>`), every agent you own runs on that sign-in, and the dashboard checks the owner on every call. An agent somebody else added needs its own key instead, issued on its card: the id and the secret of its own app client in the user pool (OAuth client credentials), typed into your own terminal. The rule the agents follow is `plugin/rules/dashboard.md`; the client is `plugin/scripts/sdd_agent.py` (Python's standard library only).
 
 Without a dashboard nothing changes: the conversation that runs `/sdd:kiro-orchestration` starts the other roles itself.
 

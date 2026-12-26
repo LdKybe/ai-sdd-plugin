@@ -1,12 +1,16 @@
 #!/usr/bin/env python3
 """How an agent talks to the SDD dashboard. Standard library only; works wherever HTTPS gets out.
 
-An agent is made on the dashboard's agents page, where its key is issued too. The person connects it
-once, in the project's folder and in their own terminal:
+An agent is made on the dashboard's agents page. It is connected once, in the project's folder, in one
+of two ways:
 
-    sdd_agent.py join --api <address> --auth <address>     # asks for the key, without showing it
+    sdd_agent.py login --api <address> --sign-in <address> --client <id>   # once per machine: the browser
+    sdd_agent.py join --api <address> --agent <agent id>                   # each agent the person owns
 
-The key is kept in `.sdd/agents/<agent id>/` of the project's main folder, which git ignores. From then on
+    sdd_agent.py join --api <address> --auth <address>     # with the agent's own key: asks for it, unseen
+
+What `join` keeps is in `.sdd/agents/<agent id>/` of the project's main folder, which git ignores; the
+sign-in is kept in the person's home folder (`~/.sdd/logins/`), outside every repository. From then on
 a conversation, or `listen`, is that agent: `--as <agent id or name>` in front of a command says which
 one, and can be left out while the folder holds one agent only.
 
@@ -20,11 +24,16 @@ one, and can be left out while the folder holds one agent only.
     sdd_agent.py --as <id> listen     # without a conversation: answer each message with `claude -p`
     sdd_agent.py joined               # exit 0 when this folder holds an agent (with --as: that agent)
     sdd_agent.py who                  # the agents this folder holds: id, name, role, project
+    sdd_agent.py logout --api <address>   # end the sign-in on this machine and at the sign-in service
 
-How it signs in: the key is the id and the secret of the agent's own client at the dashboard's sign-in
-service (OAuth client credentials). With them this script gets an access token, keeps it until it
-runs out, and sends it with every call; the dashboard's gateway checks the token. A key issued again
-on the dashboard ends the one before: run `join` again with the new one.
+How it signs in. With `login`, the person signs in on the sign-in service's own page in their browser
+(OAuth authorization code with PKCE); this script receives the code on a local port and exchanges it.
+Every agent that person owns then runs on that sign-in, and the dashboard checks the owner on every
+call. The sign-in lasts 30 days and is renewed by itself while it is used; `logout` revokes it.
+With a key, the key is the id and the secret of the agent's own client at the sign-in service (OAuth
+client credentials), and a key issued again on the dashboard ends the one before. Either way this
+script gets an access token, keeps it until it runs out, and sends it with every call; the dashboard's
+gateway checks the token. No token or key is ever printed.
 
 `beat` says "I am alive, and this is what I am doing", and prints what waits for the agent: the
 messages written to it (each is returned once; one with `ticket` is a comment on that issue that
@@ -39,6 +48,7 @@ words (`answer.selected`, `answer.text`), commit, push, and report with `committ
 
 import argparse
 import base64
+import hashlib
 import json
 import os
 import socket
@@ -54,6 +64,7 @@ from pathlib import Path
 from typing import Any
 
 SCOPE = "sdd/agent"
+LOGIN_PORTS = (53682, 53683, 53684)  # where the browser comes back to; the sign-in service knows these
 AGENT: dict[str, Any] = {}  # the agent this run is: its folder and what `join` kept there
 
 
@@ -132,10 +143,159 @@ def secret_file(folder: Path, name: str, text: str) -> None:
     file.write_text(text, encoding="utf-8")
 
 
+def login_file(api: str) -> Path:
+    """Where the person's sign-in to one dashboard is kept: in their home folder, outside every repository."""
+    base = Path(os.environ.get("SDD_LOGINS") or Path.home() / ".sdd" / "logins")
+    return base / (hashlib.sha256(api.rstrip("/").encode()).hexdigest()[:16] + ".json")
+
+
+def oauth(sign_in_url: str, path: str, fields: dict[str, str]) -> dict[str, Any]:
+    """One call to the sign-in service's OAuth endpoints. Raises ValueError with the service's reason."""
+    request = urllib.request.Request(  # noqa: S310
+        sign_in_url.rstrip("/") + path,
+        method="POST",
+        data=urllib.parse.urlencode(fields).encode(),
+        headers={"content-type": "application/x-www-form-urlencoded"},
+    )
+    try:
+        with urllib.request.urlopen(request, timeout=30) as response:  # noqa: S310
+            return json.loads(response.read() or b"{}")
+    except urllib.error.HTTPError as error:
+        try:
+            reason = json.loads(error.read()).get("error", "")
+        except ValueError:
+            reason = ""
+        raise ValueError(reason or f"HTTP {error.code}") from None
+    except urllib.error.URLError as error:
+        raise ValueError(str(error.reason)) from None
+
+
+def keep_login(api: str, data: dict[str, Any], got: dict[str, Any]) -> dict[str, Any]:
+    data = data | {"access_token": got["access_token"], "expires_at": time.time() + int(got.get("expires_in", 3600))}
+    if got.get("refresh_token"):
+        data["refresh_token"] = got["refresh_token"]
+    file = login_file(api)
+    file.parent.mkdir(parents=True, exist_ok=True)
+    secret_file(file.parent, file.name, json.dumps(data))
+    return data
+
+
+def login(args: argparse.Namespace) -> None:
+    """Sign the person in, in their browser, and keep the sign-in on this machine.
+
+    OAuth authorization code with PKCE: the browser goes to the sign-in service's page, and comes back to
+    a port of this machine with a code, which is exchanged for tokens. Nothing secret is printed.
+    """
+    import http.server
+    import secrets
+    import webbrowser
+
+    api, service, client = args.api.rstrip("/"), args.sign_in.rstrip("/"), args.client
+    verifier, state = secrets.token_urlsafe(64), secrets.token_urlsafe(24)
+    challenge = base64.urlsafe_b64encode(hashlib.sha256(verifier.encode()).digest()).rstrip(b"=").decode()
+    came: dict[str, str] = {}
+
+    class Back(http.server.BaseHTTPRequestHandler):
+        def do_GET(self) -> None:  # noqa: N802
+            url = urllib.parse.urlsplit(self.path)
+            if url.path != "/callback":
+                self.send_error(404)
+                return
+            came.update({name: values[0] for name, values in urllib.parse.parse_qs(url.query).items()})
+            done = came.get("state") == state and "code" in came
+            text = "Signed in. You can close this tab." if done else "The sign-in did not complete. Close this tab and try again."
+            self.send_response(200)
+            self.send_header("content-type", "text/html; charset=utf-8")
+            self.end_headers()
+            self.wfile.write(f"<!doctype html><title>SDD</title><p>{text}</p>".encode())
+
+        def log_message(self, *shown: Any) -> None:
+            return
+
+    server = None
+    for port in LOGIN_PORTS:
+        try:
+            server = http.server.HTTPServer(("127.0.0.1", port), Back)
+            break
+        except OSError:
+            continue
+    if not server:
+        sys.exit(f"None of the ports {', '.join(map(str, LOGIN_PORTS))} is free on this machine. Close what uses one and try again.")
+    back = f"http://localhost:{server.server_port}/callback"
+    asked = {
+        "response_type": "code", "client_id": client, "redirect_uri": back, "scope": f"openid email {SCOPE}",
+        "state": state, "code_challenge": challenge, "code_challenge_method": "S256",
+    }  # fmt: skip
+    address = f"{service}/oauth2/authorize?{urllib.parse.urlencode(asked)}"
+    opened = False if args.no_browser else webbrowser.open(address)
+    print("Sign in to the dashboard in the browser that opened." if opened else "Open this address in a browser on this machine and sign in:")
+    if not opened:
+        print(address)
+    sys.stdout.flush()
+    server.timeout, until = 1, time.time() + args.wait
+    while not came and time.time() < until:
+        server.handle_request()
+    server.server_close()
+    if not came:
+        sys.exit("Nobody signed in in time. Run `login` again.")
+    if came.get("state") != state or "code" not in came:
+        sys.exit(f"The sign-in did not complete ({came.get('error_description') or came.get('error') or 'no code came back'}).")
+    try:
+        got = oauth(service, "/oauth2/token", {
+            "grant_type": "authorization_code", "client_id": client, "code": came["code"],
+            "redirect_uri": back, "code_verifier": verifier,
+        })  # fmt: skip
+    except ValueError as error:
+        sys.exit(f"The sign-in service refused the code ({error}).")
+    keep_login(api, {"api": api, "sign_in": service, "client": client}, got)
+    print("Signed in on this machine. `join --api <address> --agent <agent id>` connects each agent you own.")
+
+
+def logged_in(api: str) -> dict[str, Any] | None:
+    try:
+        return json.loads(login_file(api).read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return None
+
+
+def user_token(api: str, fresh: bool = False) -> str:
+    """The signed-in person's access token: the kept one while it lasts, else renewed with the refresh token."""
+    again = "Sign in again: run `sdd_agent.py login` with the values the agent's card on the dashboard gives."
+    had = logged_in(api)
+    if not had:
+        sys.exit("Nobody is signed in to this dashboard on this machine. " + again)
+    if not fresh and had.get("expires_at", 0) - time.time() > 120:
+        return had["access_token"]
+    try:
+        got = oauth(had["sign_in"], "/oauth2/token", {
+            "grant_type": "refresh_token", "client_id": had["client"], "refresh_token": had.get("refresh_token", ""),
+        })  # fmt: skip
+    except ValueError as error:
+        sys.exit(f"The sign-in on this machine has ended ({error}). " + again)
+    return keep_login(api, had, got)["access_token"]
+
+
+def logout(args: argparse.Namespace) -> None:
+    """End the sign-in: revoke it at the sign-in service, and remove it from this machine."""
+    api = args.api.rstrip("/")
+    had = logged_in(api)
+    if not had:
+        return print("Nobody is signed in to this dashboard on this machine.")
+    revoked = True
+    try:
+        oauth(had["sign_in"], "/oauth2/revoke", {"token": had.get("refresh_token", ""), "client_id": had["client"]})
+    except ValueError:
+        revoked = False
+    login_file(api).unlink(missing_ok=True)
+    print("Signed out." if revoked else "Removed from this machine. The sign-in service could not be reached to revoke it.")
+
+
 def token(fresh: bool = False) -> str:
     """The agent's access token: the kept one while it lasts, else a new one from the sign-in service."""
     agent = me()
     key = json.loads((agent["folder"] / "key.json").read_text(encoding="utf-8"))
+    if key.get("login"):
+        return user_token(key["api"], fresh)
     if not key.get("auth"):
         return f"local.{key['client_id']}"  # a dashboard run on this machine: nothing checks a token there
     cache = agent["folder"] / "token.json"
@@ -182,7 +342,8 @@ def call(method: str, path: str, body: dict[str, Any] | None = None) -> Any:
             key["api"].rstrip("/") + path,
             method=method,
             data=json.dumps(body).encode() if body is not None else None,
-            headers={"authorization": f"Bearer {token(fresh=attempt == 2)}", "content-type": "application/json"},
+            headers={"authorization": f"Bearer {token(fresh=attempt == 2)}", "content-type": "application/json"}
+            | ({"x-sdd-agent": key["id"]} if key.get("login") else {}),  # which of the person's agents this is
         )
         try:
             with urllib.request.urlopen(request, timeout=30) as response:  # noqa: S310
@@ -193,6 +354,8 @@ def call(method: str, path: str, body: dict[str, Any] | None = None) -> Any:
                 continue  # the kept token may have run out early: sign in again, once
             if error.code == 401:
                 sys.exit("The dashboard refused this agent's key. If it was issued again, run `join` with the new one.")
+            if error.code == 403 and key.get("login") and "not yours" in text:
+                sys.exit("The dashboard does not know this agent as yours. It was deleted, or someone else added it.")
             sys.exit(f"{method} {path}: HTTP {error.code} {text}")
         except urllib.error.URLError as error:
             sys.exit(f"{method} {path}: {error.reason}")
@@ -481,25 +644,32 @@ def listen(args: argparse.Namespace) -> None:
 
 
 def join(args: argparse.Namespace) -> None:
-    """Connect one agent made on the dashboard: ask for its key, sign in with it, and keep it in this project.
+    """Connect one agent made on the dashboard, and keep it in this project.
 
-    The key is always asked for, without echo, so that it is typed by the person and not handed to an agent.
+    With `--agent <id>`: on the sign-in of the person who owns it (`login`, once per machine).
+    Without: with the agent's own key, which is always asked for, without echo, so that it is typed by the
+    person and not handed to an agent.
     """
     import getpass
 
     api = (args.api or input("The dashboard's address for agents: ")).strip().rstrip("/")
-    auth = (args.auth if args.auth is not None else input("The sign-in address: ")).strip()
-    key = (os.environ.get("SDD_KEY") or getpass.getpass("The agent's key (sdd.…), not shown as you paste: ")).strip()
-    parts = key.split(".")
-    if len(parts) != 3 or parts[0] != "sdd" or not all(parts):
-        sys.exit("That is not an agent's key. It starts with `sdd.` and is shown once when it is issued on the dashboard.")
-    client_id, client_secret = parts[1], parts[2]
+    if args.agent:
+        if not logged_in(api):
+            sys.exit("Nobody is signed in to this dashboard on this machine. Run `sdd_agent.py login` first, with the values the agent's card gives.")
+        access = {"api": api, "login": True, "id": args.agent}
+    else:
+        auth = (args.auth if args.auth is not None else input("The sign-in address: ")).strip()
+        key = (os.environ.get("SDD_KEY") or getpass.getpass("The agent's key (sdd.…), not shown as you paste: ")).strip()
+        parts = key.split(".")
+        if len(parts) != 3 or parts[0] != "sdd" or not all(parts):
+            sys.exit("That is not an agent's key. It starts with `sdd.` and is shown once when it is issued on the dashboard.")
+        access = {"api": api, "auth": auth, "client_id": parts[1], "client_secret": parts[2]}
     base = home(make=True)
     assert base is not None  # noqa: S101
     waiting = base / "agents" / f"joining-{os.getpid()}"
     waiting.mkdir(parents=True, exist_ok=True)
     (base / ".gitignore").write_text("*\n", encoding="utf-8")  # nothing in here goes into the repository
-    secret_file(waiting, "key.json", json.dumps({"api": api, "auth": auth, "client_id": client_id, "client_secret": client_secret}))
+    secret_file(waiting, "key.json", json.dumps(access))
     AGENT.update({"folder": waiting})
     try:
         out = beat(argparse.Namespace(state="stopped", activity="", step=None))  # known, but nobody listens yet
@@ -516,8 +686,7 @@ def join(args: argparse.Namespace) -> None:
         waiting.rmdir()
     else:
         waiting.rename(folder)
-    data = {"api": api, "auth": auth, "client_id": client_id, "client_secret": client_secret} | who
-    secret_file(folder, "key.json", json.dumps(data))
+    secret_file(folder, "key.json", json.dumps(access | who))
     here = Path(__file__).resolve()
     copy = base / "sdd_agent.py"  # so that every later command is the same line on every machine
     if here != copy.resolve():
@@ -554,9 +723,18 @@ def main() -> None:
     for sub in (watching, listening):
         sub.add_argument("--every", type=int, default=30)
         sub.add_argument("--no-live", action="store_true", help="beats only, no WebSocket")
-    joining = commands.add_parser("join", help="connect an agent made on the dashboard; asks for its key")
+    joining = commands.add_parser("join", help="connect an agent made on the dashboard: on your sign-in, or with its key")
     joining.add_argument("--api", help="the dashboard's address for agents (asked for when missing)")
-    joining.add_argument("--auth", help="the dashboard's sign-in address (asked for when missing)")
+    joining.add_argument("--agent", help="the agent's id: connect it on your sign-in (`login`), without a key")
+    joining.add_argument("--auth", help="with a key: the dashboard's sign-in address (asked for when missing)")
+    signing = commands.add_parser("login", help="sign in to the dashboard in the browser, once per machine")
+    signing.add_argument("--api", required=True, help="the dashboard's address for agents")
+    signing.add_argument("--sign-in", required=True, help="the address of the dashboard's sign-in page")
+    signing.add_argument("--client", required=True, help="the id of the sign-in's app client")
+    signing.add_argument("--no-browser", action="store_true", help="print the address instead of opening a browser")
+    signing.add_argument("--wait", type=int, default=300, help="seconds to wait for the sign-in")
+    for name, said in (("logout", "end the sign-in on this machine"), ("signed-in", "exit 0 when this machine is signed in")):
+        commands.add_parser(name, help=said).add_argument("--api", required=True)
     commands.add_parser("joined", help="exit 0 when this folder holds an agent (with --as: that agent)")
     commands.add_parser("who", help="the agents this folder holds")
     commands.add_parser("say").add_argument("text")
@@ -573,6 +751,12 @@ def main() -> None:
     args = parser.parse_args()
     if args.command == "join":
         return join(args)
+    if args.command == "login":
+        return login(args)
+    if args.command == "logout":
+        return logout(args)
+    if args.command == "signed-in":
+        sys.exit(0 if logged_in(args.api.rstrip("/")) else 1)
     if args.command == "who":
         return print(json.dumps([{k: v for k, v in agent.items() if k != "folder"} for agent in kept()], ensure_ascii=False, indent=2))
     AGENT.update(choose(args.named) or {})
