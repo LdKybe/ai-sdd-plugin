@@ -1,0 +1,18 @@
+{
+  "feature_name": "agent-version-command",
+  "created_at": "2026-12-25T16:03:41Z",
+  "updated_at": "2026-12-25T16:20:00Z",
+  "language": "ja",
+  "phase": "requirements-generated",
+  "baseline_start": "c9a0a1548c78d65da5648b121d96c1bf43831fee",
+  "change_size": "small",
+  "change_size_reason": "変えるファイルは sdd_agent.py の 1 つだけで（テストを除く）、small の目安である 5 つ以内に収まる。元に戻しにくい決定も、ほかの仕様の機能との境目の変更もない。",
+  "lean_target": false,
+  "lean_target_reason": "設定に書かれた値を読んでそのまま出すだけである。入力と状態から結果を決める規則も計算もないので、証明する条件を Lean で書いても、定義の言い換えにしかならない。",
+  "approvals": {
+    "requirements": { "generated": true, "approved": false },
+    "design": { "generated": false, "approved": false },
+    "tasks": { "generated": false, "approved": false }
+  },
+  "ready_for_implementation": false
+}

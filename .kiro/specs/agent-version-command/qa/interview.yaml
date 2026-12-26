@@ -1,0 +1,37 @@
+interview: 'agent-version-command'
+purpose: |
+  チケット SDD-10 の題材（sdd_agent.py に version サブコマンドを足す）について、決めることが残っているかを確かめる。
+  題材とコードで決まらない点は見つからなかったので、質問はない。
+findings:
+- |
+  ユーザーの言葉（2026-12-26、オーケストレーターへの依頼）:
+  「小さな題材で試す」
+  「流れの確認用に、小さな題材を一つ決めてそのまま spec manager に渡します。」
+- |
+  題材（ユーザーの依頼を受けてオーケストレーターが選んだもの。ユーザー自身の言葉ではない）:
+  「`plugin/scripts/sdd_agent.py` に `version` サブコマンドを足す。プラグインのバージョン（`plugin/.claude-plugin/plugin.json` の `version`）を 1 行で出して終了コード 0 で終わる。ダッシュボードに接続していなくても動く。」
+- |
+  チケット SDD-10（「テスト用の課題」、種類は spec）には説明がない。（出典: spec manager からの依頼文）
+- |
+  plugin/.claude-plugin/plugin.json の version は今 "0.2.0" である。（出典: plugin/.claude-plugin/plugin.json）
+- |
+  sdd_agent.py のサブコマンドは今 beat、watch、join、joined、say、committed、ticket、tickets の 8 つで、version はない。
+  サブコマンドなしで実行すると使い方のエラーになる。（出典: plugin/scripts/sdd_agent.py の main）
+- |
+  join と joined 以外のサブコマンドは、ダッシュボードに接続していないと
+  「Not connected to a dashboard. ...」と出して終了コード 1 で終わる。joined は接続の有無を終了コードだけで答える。
+  （出典: plugin/scripts/sdd_agent.py の call と main）
+- |
+  sdd_agent.py は Python の標準ライブラリだけで動く。テストのファイルはまだない。
+  （出典: plugin/scripts/sdd_agent.py の先頭の説明、リポジトリ内の検索）
+- |
+  .kiro/steering/ と .kiro/baseline/ はまだない。この機能の現在の要件を書いた文書はなく、今の動作はコードから読む。
+- |
+  調査（類似の仕組み、技術の選択肢、実現性）は行っていない。題材でやり方まで決まっていて、比べる案がないため。
+assumptions:
+- |
+  出力する 1 行は plugin.json の version の値そのもの（今なら 0.2.0）とする。題材は「バージョンを 1 行で出す」としか言っておらず、名前などを添えるとは言っていないため。
+- |
+  plugin.json が読めないときの動作は題材にないので、要件には書かない。プラグインは plugin.json なしでは導入できないので、通常は起こらない。
+- |
+  仕様は必要とする。小さな追加で、通常なら仕様なしで直接実装できる大きさだが、ユーザーの目的が工程全体を試すことにあるため。

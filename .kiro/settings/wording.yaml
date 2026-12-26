@@ -1,0 +1,39 @@
+# The wording review of documents and questions (rules/wording-review.md).
+# A missing key means the value of the plugin's template.
+version: 1
+
+review:
+  max_reviews: 2
+  documents: [brief.md, requirements.md, design.md, tasks.md, research.md]
+
+# Words that read unnaturally. The list grows with the findings of the kind "word" and with what the user points out.
+# allow: phrases that contain the word and are fine.
+words:
+- word: ダッシュボードと話す
+  instead: ダッシュボードとやり取りする
+  why: 「話す」は人がすることで、スクリプトとサーバーのやり取りには使わない
+  allow: []
+- word: のほかのサブコマンド
+  instead: 以外のサブコマンド
+  why: 「A のほかの B」は「A を除く B」とも「A に属するほかの B」とも読める
+  allow: []
+- word: 選ぶものはない
+  instead: 比べる案はない
+  why: 何を選ばないのかが分からず、選ぶ価値のあるものがないとも読める
+  allow: []
+- word: 選ぶものがない
+  instead: 比べる案がない
+  why: 何を選ばないのかが分からず、選ぶ価値のあるものがないとも読める
+  allow: []
+- word: 隣り合うもの
+  instead: 関係するほかの部分
+  why: 何を指すのかが読み手に伝わらない
+  allow: []
+- word: 発見
+  instead: 調査結果、わかったこと
+  why: 「発見」は新しいものや未知のものを見つけることで、コードを読んでわかったことには使わない
+  allow: []
+- word: '対象: いいえ'
+  instead: '対象か: 対象外'
+  why: 「対象」に「いいえ」とは答えない。何が何の対象かも分からない
+  allow: []
