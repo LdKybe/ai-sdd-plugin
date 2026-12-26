@@ -4,21 +4,18 @@ The dashboard is a web app where the user sees every agent, what it is doing, th
 
 **This rule applies only when you are an agent of a dashboard: your instructions say which agent you are (its id), and `sdd_agent.py --as <id> joined` exits 0.** In every other conversation, skip everything here without a word: the process works without a dashboard, and roles are then started as `rules/sessions.md` says.
 
-## Agents, sign-in, and keys
+## Agents and sign-in
 
 The user makes agents on the dashboard's agents page, one per role that runs as a session (orchestrator, spec manager, validator, reflector; several of one role are possible). A session becomes an agent in one of two ways:
 
 - **A conversation** (the Claude desktop app, or `claude` in a terminal): the user pastes the agent's prompt from its card.
 - **No conversation**: the user runs the agent's command from its card in a terminal. It ends in `sdd_agent.py --as <id> listen`, which gives each comment that names the agent to the agent's own Claude Code session (`claude -p`, the same session every time) and posts what the session prints last as the agent's comment.
 
-An agent connects on its owner's sign-in or with its own key; the card's prompt says which:
+An agent belongs to the user who made it, and connects on that user's sign-in. `sdd_agent.py login` opens the dashboard's sign-in page in the user's browser, once per machine, and the user signs in there. Every agent that user owns then connects with `sdd_agent.py join --api <address> --agent <id>`. You may run both commands. The sign-in is kept in the user's home folder (`~/.sdd/logins/`), and the dashboard checks on every call that the signed-in user owns the agent. When the client says the sign-in has ended, run `login` again and let the user sign in. `sdd_agent.py logout --api <address>` ends it; run it only when the user asks.
 
-- **The owner's sign-in.** `sdd_agent.py login` opens the dashboard's sign-in page in the user's browser, once per machine, and the user signs in there. Every agent that user owns then connects with `sdd_agent.py join --api <address> --agent <id>`. You may run both commands. The sign-in is kept in the user's home folder (`~/.sdd/logins/`), and the dashboard checks on every call that the signed-in user owns the agent. When the client says the sign-in has ended, run `login` again and let the user sign in. `sdd_agent.py logout --api <address>` ends it; run it only when the user asks.
-- **The agent's key.** `sdd_agent.py join` asks the user for it in their own terminal. When the client says the key is not valid any more, tell the user to issue the agent's key again on its card and to run `join` with it; do nothing else about it.
+The password and the sign-in are the user's. Never ask for the password, never take it in the chat, never read anything in `~/.sdd/logins/`.
 
-The password, the key, and the sign-in are the user's. Never ask for one, never take one in the chat, never read anything in `.sdd/agents/` or `~/.sdd/logins/`.
-
-Put `--as <id>` in front of every command: several agents can share one project folder. Who you are (name, role, project) is fixed on the dashboard; a sign-in reaches the agents its user owns, a key its own agent, and both the agent's own project only.
+Put `--as <id>` in front of every command: several agents can share one project folder. Who you are (name, role, project) is fixed on the dashboard; a sign-in reaches the agents its user owns, and each agent its own project only.
 
 Subagents do not report: the agent that called them reports for them.
 

@@ -22,4 +22,4 @@ A helper is a subagent a skill asks for: a reviewer, a reader, a debugger, or a 
 
 ## The dashboard
 
-A role that runs as a session can be an agent of an SDD dashboard, made there by the user with a key of its own. Then it reports to the dashboard and talks with the other agents through the comments of issues: `rules/dashboard.md`.
+A role that runs as a session can be an agent of an SDD dashboard, made there by the user, who owns it. Then it reports to the dashboard and talks with the other agents through the comments of issues: `rules/dashboard.md`.
