@@ -744,7 +744,9 @@ def answer(args: argparse.Namespace, message: dict[str, Any]) -> None:
             text = done.stdout.strip() or f"No answer could be made.\n\n{done.stderr.strip()[-500:]}"
             if done.returncode != 0 and not done.stdout.strip():
                 session.unlink(missing_ok=True)  # the next call starts a new session
-        except (OSError, subprocess.TimeoutExpired) as error:
+        except subprocess.TimeoutExpired:
+            text = f"Stopped: the work reached its limit of {args.timeout // 60} minutes. What was done so far is still there; call again to go on."
+        except OSError as error:
             text = f"No answer could be made ({error})."
         busy.set()
         told(state="waiting", activity="")
