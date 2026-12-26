@@ -777,7 +777,13 @@ def main() -> None:
                 print("\n(no new comments)")
             for comment in shown:
                 who = "a person" if comment.get("author") == "user" else comment.get("author", "")
-                print(f"\n--- comment {comment.get('n')}, by {comment.get('by', '')} ({who}) at {comment.get('at', '')}\n{comment.get('text', '')}")
+                print(f"\n--- comment {comment.get('n')}, by {comment.get('by', '')} ({who}) at {comment.get('at', '')}")
+                if place := comment.get("place"):  # the comment is about this place of a document of the spec
+                    where = " > ".join(part for part in (place.get("path"), place.get("heading")) if part)
+                    quoted = f' "{place["quote"]}"' if place.get("quote") else ""
+                    done = " (resolved)" if comment.get("resolved") else ""
+                    print(f"[{place.get('spec', '')}/{where}]{quoted}{done}")
+                print(comment.get("text", ""))
             return
         else:
             out = call("POST", "/agent/tickets", body)["ticket"]
