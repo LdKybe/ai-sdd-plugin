@@ -146,10 +146,13 @@ def me() -> dict[str, Any]:
 
 
 def secret_file(folder: Path, name: str, text: str) -> None:
-    file = folder / name
-    file.touch(mode=0o600, exist_ok=True)
-    file.chmod(0o600)
-    file.write_text(text, encoding="utf-8")
+    # Written beside the file and moved over it, so that another agent of the same person never reads
+    # half a file (and takes the sign-in for gone).
+    file, draft = folder / name, folder / f"{name}.{os.getpid()}.tmp"
+    draft.touch(mode=0o600, exist_ok=True)
+    draft.chmod(0o600)
+    draft.write_text(text, encoding="utf-8")
+    os.replace(draft, file)
 
 
 def login_file(api: str) -> Path:
@@ -176,7 +179,7 @@ def oauth(sign_in_url: str, path: str, fields: dict[str, str]) -> dict[str, Any]
             reason = ""
         raise ValueError(reason or f"HTTP {error.code}") from None
     except urllib.error.URLError as error:
-        raise ValueError(str(error.reason)) from None
+        raise ConnectionError(str(error.reason)) from None  # not reached: says nothing about the sign-in
 
 
 def keep_login(api: str, data: dict[str, Any], got: dict[str, Any]) -> dict[str, Any]:
@@ -200,6 +203,15 @@ def login(args: argparse.Namespace) -> None:
     import webbrowser
 
     api, service, client = args.api.rstrip("/"), args.sign_in.rstrip("/"), args.client
+    had = logged_in(api)
+    if had and not args.again and (had.get("sign_in"), had.get("client")) == (service, client):
+        try:  # signed in already: once per machine is enough, whichever agent or folder asks
+            renew(api, had)
+            return print("Already signed in on this machine. `join --api <address> --agent <agent id>` connects each agent you own.")
+        except ConnectionError as error:
+            sys.exit(f"The sign-in service could not be reached ({error}). The sign-in on this machine is kept; try again.")
+        except ValueError:
+            pass  # it has ended: sign in anew
     verifier, state = secrets.token_urlsafe(64), secrets.token_urlsafe(24)
     challenge = base64.urlsafe_b64encode(hashlib.sha256(verifier.encode()).digest()).rstrip(b"=").decode()
     came: dict[str, str] = {}
@@ -254,7 +266,7 @@ def login(args: argparse.Namespace) -> None:
             "grant_type": "authorization_code", "client_id": client, "code": came["code"],
             "redirect_uri": back, "code_verifier": verifier,
         })  # fmt: skip
-    except ValueError as error:
+    except (ValueError, ConnectionError) as error:
         sys.exit(f"The sign-in service refused the code ({error}).")
     keep_login(api, {"api": api, "sign_in": service, "client": client}, got)
     print("Signed in on this machine. `join --api <address> --agent <agent id>` connects each agent you own.")
@@ -267,6 +279,14 @@ def logged_in(api: str) -> dict[str, Any] | None:
         return None
 
 
+def renew(api: str, had: dict[str, Any]) -> dict[str, Any]:
+    """New tokens on the kept sign-in. ValueError: the sign-in has ended. ConnectionError: not reached."""
+    got = oauth(had["sign_in"], "/oauth2/token", {
+        "grant_type": "refresh_token", "client_id": had["client"], "refresh_token": had.get("refresh_token", ""),
+    })  # fmt: skip
+    return keep_login(api, had, got)
+
+
 def user_token(api: str, fresh: bool = False) -> str:
     """The signed-in person's access token: the kept one while it lasts, else renewed with the refresh token."""
     again = "Sign in again: run `sdd_agent.py login` with the values the agent's card on the dashboard gives."
@@ -276,12 +296,11 @@ def user_token(api: str, fresh: bool = False) -> str:
     if not fresh and had.get("expires_at", 0) - time.time() > 120:
         return had["access_token"]
     try:
-        got = oauth(had["sign_in"], "/oauth2/token", {
-            "grant_type": "refresh_token", "client_id": had["client"], "refresh_token": had.get("refresh_token", ""),
-        })  # fmt: skip
+        return renew(api, had)["access_token"]
+    except ConnectionError as error:
+        sys.exit(f"The sign-in service could not be reached ({error}). The sign-in on this machine is kept; try again.")
     except ValueError as error:
         sys.exit(f"The sign-in on this machine has ended ({error}). " + again)
-    return keep_login(api, had, got)["access_token"]
 
 
 def logout(args: argparse.Namespace) -> None:
@@ -293,7 +312,7 @@ def logout(args: argparse.Namespace) -> None:
     revoked = True
     try:
         oauth(had["sign_in"], "/oauth2/revoke", {"token": had.get("refresh_token", ""), "client_id": had["client"]})
-    except ValueError:
+    except (ValueError, ConnectionError):
         revoked = False
     login_file(api).unlink(missing_ok=True)
     print("Signed out." if revoked else "Removed from this machine. The sign-in service could not be reached to revoke it.")
@@ -700,6 +719,7 @@ def main() -> None:
     signing.add_argument("--client", required=True, help="the id of the sign-in's app client")
     signing.add_argument("--no-browser", action="store_true", help="print the address instead of opening a browser")
     signing.add_argument("--wait", type=int, default=300, help="seconds to wait for the sign-in")
+    signing.add_argument("--again", action="store_true", help="sign in anew although this machine is signed in")
     for name, said in (("logout", "end the sign-in on this machine"), ("signed-in", "exit 0 when this machine is signed in")):
         commands.add_parser(name, help=said).add_argument("--api", required=True)
     commands.add_parser("joined", help="exit 0 when this folder holds an agent (with --as: that agent)")
