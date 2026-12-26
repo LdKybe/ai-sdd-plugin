@@ -23,6 +23,7 @@ one, and can be left out while the folder holds one agent only.
     sdd_agent.py --as <id> say "Half of the tasks are done."
     sdd_agent.py --as <id> committed --spec web-calculator --subject Q-01 --at <answer.at> --commit <sha>
     sdd_agent.py --as <id> listen     # without a conversation: answer each message with `claude -p`
+    sdd_agent.py --as <id> listen --until-done    # the same for what waits now, then end
     sdd_agent.py joined               # exit 0 when this folder holds an agent (with --as: that agent)
     sdd_agent.py who                  # the agents this folder holds: id, name, role, project
     sdd_agent.py logout --api <address>   # end the sign-in on this machine and at the sign-in service
@@ -377,6 +378,10 @@ def beat(args: argparse.Namespace) -> dict[str, Any]:
     if "repo" not in now and (repo := origin()):
         now["repo"] = repo
     result = call("POST", "/agent/heartbeat", now)
+    early = me()["folder"] / "early.json"  # what waited when the agent was joined: a message comes only once
+    if early.exists():
+        result["messages"] = json.loads(early.read_text(encoding="utf-8")) + result["messages"]
+        early.unlink()
     (me()["folder"] / "state.json").write_text(json.dumps(now, ensure_ascii=False, indent=2), encoding="utf-8")
     return result
 
@@ -568,7 +573,6 @@ Rules:
 --- comment by {by} on {where} ---
 {text}"""
 LATER: list[dict[str, Any]] = []
-RUNS: list[float] = []
 
 
 def told(**state: str) -> None:
@@ -585,8 +589,12 @@ def answer(args: argparse.Namespace, message: dict[str, Any]) -> None:
     agent = me()
     where = message.get("ticket") or ""
     print(f"<- {where} ({message.get('by', '')}): {message['text'][:200]}", flush=True)
-    recent = [at for at in RUNS if at > time.time() - 3600]
-    RUNS[:] = [*recent, time.time()]
+    counted = agent["folder"] / "runs.json"  # on disk: `--until-done` is a new process each time
+    try:
+        recent = [at for at in json.loads(counted.read_text(encoding="utf-8")) if at > time.time() - 3600]
+    except (OSError, ValueError):
+        recent = []
+    counted.write_text(json.dumps([*recent, time.time()]), encoding="utf-8")
     claude = shutil.which("claude")
     if len(recent) >= args.limit:
         text = f"Stopped: called {args.limit} times within an hour. To go on, call again later."
@@ -639,6 +647,12 @@ def answer(args: argparse.Namespace, message: dict[str, Any]) -> None:
 def listen(args: argparse.Namespace) -> None:
     """Be the agent without a conversation: each message goes to the agent's own Claude Code session (`claude -p`)."""
     args.state, args.activity, args.once = "waiting", "", False
+    if args.until_done:  # where something else starts the agent when a message has come
+        args.interval = args.every
+        while waiting := beat(args)["messages"]:
+            for message in waiting:
+                answer(args, message)
+        return
     print(f"Listening as {me()['name']}. Leave this window open; Ctrl+C stops.", flush=True)
     watch(args, answer)
 
@@ -665,6 +679,8 @@ def join(args: argparse.Namespace) -> None:
             file.unlink()
         waiting.rmdir()
         raise
+    if out["messages"]:  # nobody listens yet: the first beat of the joined agent hands them over
+        (waiting / "early.json").write_text(json.dumps(out["messages"], ensure_ascii=False), encoding="utf-8")
     who = {name: out.get(name) for name in ("id", "name", "role", "project")}
     folder = base / "agents" / out["id"]
     if folder.exists():  # joined before: what the agent knew stays
@@ -707,6 +723,7 @@ def main() -> None:
     listening.add_argument("--permission-mode", default="acceptEdits", help="passed to `claude -p` (default acceptEdits)")
     listening.add_argument("--timeout", type=int, default=3600, help="seconds one call may take")
     listening.add_argument("--limit", type=int, default=20, help="calls the agent takes per hour")
+    listening.add_argument("--until-done", action="store_true", help="answer what waits now, then end")
     for sub in (watching, listening):
         sub.add_argument("--every", type=int, default=30)
         sub.add_argument("--no-live", action="store_true", help="beats only, no WebSocket")
