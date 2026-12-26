@@ -4,7 +4,7 @@
 An agent is made on the dashboard's agents page, and belongs to who made it. Its owner connects it
 once, in the project's folder:
 
-    sdd_agent.py login --api <address> --sign-in <address> --client <id>   # once per machine: the browser
+    sdd_agent.py login --api <address> --site <dashboard address>          # once per machine: a button on the dashboard
     sdd_agent.py join --api <address> --agent <agent id>                   # each agent the person owns
 
 What `join` keeps is in `.sdd/agents/<agent id>/` of the project's main folder, which git ignores; the
@@ -28,8 +28,10 @@ one, and can be left out while the folder holds one agent only.
     sdd_agent.py who                  # the agents this folder holds: id, name, role, project
     sdd_agent.py logout --api <address>   # end the sign-in on this machine and at the sign-in service
 
-How it signs in: with `login`, the person signs in on the sign-in service's own page in their browser
-(OAuth authorization code with PKCE); this script receives the code on a local port and exchanges it.
+How it signs in: `login` asks the dashboard for a code and shows it with an address; the person, signed
+in to the dashboard in any browser, sees the same code there and presses a button; this script then
+signs in at the dashboard's user pool, which issues the tokens. (With `--sign-in` and `--client`, for an
+older dashboard: the sign-in service's own page, OAuth authorization code with PKCE, on a local port.)
 Every agent that person owns then runs on that sign-in, and the dashboard checks the owner on every
 call. The sign-in lasts 30 days and is renewed by itself while it is used; `logout` revokes it. This
 script keeps the access token until it runs out and sends it with every call; the dashboard's gateway
@@ -183,6 +185,105 @@ def oauth(sign_in_url: str, path: str, fields: dict[str, str]) -> dict[str, Any]
         raise ConnectionError(str(error.reason)) from None  # not reached: says nothing about the sign-in
 
 
+def cognito(region: str, action: str, fields: dict[str, Any]) -> dict[str, Any]:
+    """One call to the user pool's public API (no AWS credentials). ValueError carries the pool's reason."""
+    request = urllib.request.Request(  # noqa: S310
+        f"https://cognito-idp.{region}.amazonaws.com/",
+        method="POST",
+        data=json.dumps(fields).encode(),
+        headers={
+            "content-type": "application/x-amz-json-1.1",
+            "x-amz-target": f"AWSCognitoIdentityProviderService.{action}",
+        },
+    )
+    try:
+        with urllib.request.urlopen(request, timeout=30) as response:  # noqa: S310
+            return json.loads(response.read() or b"{}")
+    except urllib.error.HTTPError as error:
+        try:
+            reason = str(json.loads(error.read()).get("__type", "")).split("#")[-1]
+        except ValueError:
+            reason = ""
+        raise ValueError(reason or f"HTTP {error.code}") from None
+    except urllib.error.URLError as error:
+        raise ConnectionError(str(error.reason)) from None
+
+
+def issued(result: dict[str, Any]) -> dict[str, Any]:
+    """The pool's answer in the names the kept sign-in uses."""
+    got = result.get("AuthenticationResult") or {}
+    if not got.get("AccessToken"):
+        raise ValueError("no token came back")
+    return {"access_token": got["AccessToken"], "expires_in": got.get("ExpiresIn", 3600), "refresh_token": got.get("RefreshToken")}
+
+
+def ask(api: str, path: str, body: dict[str, Any]) -> dict[str, Any]:
+    """A call to the dashboard that needs no token: a machine that is not connected yet has none."""
+    request = urllib.request.Request(  # noqa: S310
+        api + path, method="POST", data=json.dumps(body).encode(), headers={"content-type": "application/json"}
+    )
+    try:
+        with urllib.request.urlopen(request, timeout=30) as response:  # noqa: S310
+            return json.loads(response.read() or b"{}")
+    except urllib.error.HTTPError as error:
+        raise ValueError(f"HTTP {error.code}") from None
+    except urllib.error.URLError as error:
+        raise ConnectionError(str(error.reason)) from None
+
+
+def connect(args: argparse.Namespace) -> None:
+    """Connect this machine to the person's sign-in: they press a button on the dashboard, in any browser.
+
+    The machine gets a secret, which it keeps to itself, and a short code, which it shows. The person
+    opens the dashboard's page, sees the same code there, and presses the button. The machine then signs
+    in at the user pool with the secret as its answer. No password is typed here, and nothing has to come
+    back to this machine from the browser, so the browser may be on another machine.
+    """
+    import platform
+    import webbrowser
+
+    api, site = args.api.rstrip("/"), args.site.rstrip("/")
+    try:
+        started = ask(api, "/connect", {"machine": platform.node()})
+    except ValueError as error:
+        sys.exit(f"The dashboard did not start the connection ({error}). It may be older than this plugin.")
+    except ConnectionError as error:
+        sys.exit(f"The dashboard could not be reached ({error}).")
+    code, secret = started["user_code"], started["device_code"]
+    address = f"{site}/connect?code={urllib.parse.quote(code)}"
+    opened = False if args.no_browser else webbrowser.open(address)
+    print("The dashboard opened in the browser." if opened else "Open this address in a browser where you are signed in to the dashboard (any machine):")
+    if not opened:
+        print(address)
+    print(f"Check that the page shows the code {code}, and press the button to connect. The code lasts {started.get('expires_in', 600) // 60} minutes.")
+    sys.stdout.flush()
+    until, username = time.time() + min(args.wait, started.get("expires_in", 600)), ""
+    while time.time() < until:
+        time.sleep(started.get("interval", 3))
+        try:
+            state = ask(api, "/connect/poll", {"device_code": secret})
+        except (ValueError, ConnectionError):
+            continue
+        if state.get("status") == "approved":
+            username = state.get("username", "")
+            break
+        if state.get("status") != "pending":
+            sys.exit("The connection was refused on the dashboard, or its time ran out. Run `login` again.")
+    if not username:
+        sys.exit("Nobody pressed the button in time. Run `login` again.")
+    region, client = started["region"], started["client"]
+    try:
+        asked = cognito(region, "InitiateAuth", {"AuthFlow": "CUSTOM_AUTH", "ClientId": client, "AuthParameters": {"USERNAME": username}})
+        got = issued(cognito(region, "RespondToAuthChallenge", {
+            "ClientId": client, "ChallengeName": "CUSTOM_CHALLENGE", "Session": asked.get("Session", ""),
+            "ChallengeResponses": {"USERNAME": username, "ANSWER": secret},
+        }))  # fmt: skip
+    except (ValueError, ConnectionError) as error:
+        sys.exit(f"The sign-in service did not accept the connection ({error}). Run `login` again.")
+    keep_login(api, {"api": api, "client": client, "region": region}, got)
+    print("Connected: this machine is signed in. `join --api <address> --agent <agent id>` connects each agent you own.")
+
+
 def keep_login(api: str, data: dict[str, Any], got: dict[str, Any]) -> dict[str, Any]:
     data = data | {"access_token": got["access_token"], "expires_at": time.time() + int(got.get("expires_in", 3600))}
     if got.get("refresh_token"):
@@ -203,9 +304,9 @@ def login(args: argparse.Namespace) -> None:
     import secrets
     import webbrowser
 
-    api, service, client = args.api.rstrip("/"), args.sign_in.rstrip("/"), args.client
+    api = args.api.rstrip("/")
     had = logged_in(api)
-    if had and not args.again and (had.get("sign_in"), had.get("client")) == (service, client):
+    if had and not args.again:
         try:  # signed in already: once per machine is enough, whichever agent or folder asks
             renew(api, had)
             return print("Already signed in on this machine. `join --api <address> --agent <agent id>` connects each agent you own.")
@@ -213,6 +314,11 @@ def login(args: argparse.Namespace) -> None:
             sys.exit(f"The sign-in service could not be reached ({error}). The sign-in on this machine is kept; try again.")
         except ValueError:
             pass  # it has ended: sign in anew
+    if args.site:
+        return connect(args)
+    if not (args.sign_in and args.client):
+        sys.exit("Give --site <the dashboard's address>, as the agent's card on the dashboard shows it.")
+    service, client = args.sign_in.rstrip("/"), args.client
     verifier, state = secrets.token_urlsafe(64), secrets.token_urlsafe(24)
     challenge = base64.urlsafe_b64encode(hashlib.sha256(verifier.encode()).digest()).rstrip(b"=").decode()
     came: dict[str, str] = {}
@@ -282,6 +388,12 @@ def logged_in(api: str) -> dict[str, Any] | None:
 
 def renew(api: str, had: dict[str, Any]) -> dict[str, Any]:
     """New tokens on the kept sign-in. ValueError: the sign-in has ended. ConnectionError: not reached."""
+    if had.get("region"):  # connected from the dashboard: the user pool's own API renews it
+        got = issued(cognito(had["region"], "InitiateAuth", {
+            "AuthFlow": "REFRESH_TOKEN_AUTH", "ClientId": had["client"],
+            "AuthParameters": {"REFRESH_TOKEN": had.get("refresh_token", "")},
+        }))  # fmt: skip
+        return keep_login(api, had, got | {"refresh_token": got.get("refresh_token") or had.get("refresh_token")})
     got = oauth(had["sign_in"], "/oauth2/token", {
         "grant_type": "refresh_token", "client_id": had["client"], "refresh_token": had.get("refresh_token", ""),
     })  # fmt: skip
@@ -290,7 +402,7 @@ def renew(api: str, had: dict[str, Any]) -> dict[str, Any]:
 
 def user_token(api: str, fresh: bool = False) -> str:
     """The signed-in person's access token: the kept one while it lasts, else renewed with the refresh token."""
-    again = "Sign in again: run `sdd_agent.py login` with the values the agent's card on the dashboard gives."
+    again = "Connect this machine again: run `sdd_agent.py login` with the values the agent's card on the dashboard gives."
     had = logged_in(api)
     if not had:
         sys.exit("Nobody is signed in to this dashboard on this machine. " + again)
@@ -312,7 +424,10 @@ def logout(args: argparse.Namespace) -> None:
         return print("Nobody is signed in to this dashboard on this machine.")
     revoked = True
     try:
-        oauth(had["sign_in"], "/oauth2/revoke", {"token": had.get("refresh_token", ""), "client_id": had["client"]})
+        if had.get("region"):
+            cognito(had["region"], "RevokeToken", {"Token": had.get("refresh_token", ""), "ClientId": had["client"]})
+        else:
+            oauth(had["sign_in"], "/oauth2/revoke", {"token": had.get("refresh_token", ""), "client_id": had["client"]})
     except (ValueError, ConnectionError):
         revoked = False
     login_file(api).unlink(missing_ok=True)
@@ -730,10 +845,11 @@ def main() -> None:
     joining = commands.add_parser("join", help="connect an agent you made on the dashboard, on your sign-in")
     joining.add_argument("--api", required=True, help="the dashboard's address for agents")
     joining.add_argument("--agent", required=True, help="the agent's id")
-    signing = commands.add_parser("login", help="sign in to the dashboard in the browser, once per machine")
+    signing = commands.add_parser("login", help="connect this machine to your sign-in to the dashboard, once per machine")
     signing.add_argument("--api", required=True, help="the dashboard's address for agents")
-    signing.add_argument("--sign-in", required=True, help="the address of the dashboard's sign-in page")
-    signing.add_argument("--client", required=True, help="the id of the sign-in's app client")
+    signing.add_argument("--site", default="", help="the dashboard's address: you connect this machine there with a button")
+    signing.add_argument("--sign-in", default="", help="(older dashboards) the address of the sign-in page")
+    signing.add_argument("--client", default="", help="(older dashboards) the id of the sign-in's app client")
     signing.add_argument("--no-browser", action="store_true", help="print the address instead of opening a browser")
     signing.add_argument("--wait", type=int, default=300, help="seconds to wait for the sign-in")
     signing.add_argument("--again", action="store_true", help="sign in anew although this machine is signed in")
