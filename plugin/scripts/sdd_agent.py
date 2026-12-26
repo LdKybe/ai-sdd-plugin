@@ -15,6 +15,9 @@ one, and can be left out while the folder holds one agent only.
     sdd_agent.py --as <id> beat --state working --activity "SDD-12 requirements" \\
         --spec web-calculator --step "done:requirements" --step "doing:design" --step "todo:tasks"
     sdd_agent.py --as <id> watch --once --every 60   # keeps beating; ends when something has arrived
+    sdd_agent.py --as <id> ticket SDD-1          # what is new on the issue since you last read it, and the notes
+    sdd_agent.py --as <id> ticket SDD-1 --last 5 | --range 3-8 | --all    # older comments, when they are needed
+    sdd_agent.py --as <id> ticket SDD-1 --note "Requirements approved. Next: design."   # for whoever goes on
     sdd_agent.py --as <id> ticket SDD-1 --status resolved --comment "Implemented." [--link owner/name:spec]
     sdd_agent.py --as <id> tickets [SDD]
     sdd_agent.py --as <id> say "Half of the tasks are done."
@@ -538,6 +541,9 @@ Rules:
 - You talk with people and with the other agents only through the comments of the dashboard's issues. The last text you print is posted as it is, as your comment on {where}. Write it in the language of the comment you answer.
 - To ask another agent, write @<its name> in that text. The comment calls it. Do not start a session or a subagent for a role that is an agent of the dashboard (rules/sessions.md does not apply).
 - When you need a person's answer or approval, or another agent's result, say what you wait for and end. You are called again, in this same session, when the comment arrives.
+- This session goes on from call to call, so what was said before is with you. {fresh}Read older comments only when you need them (`ticket {where} --last <n>`, `--range <i>-<j>`, `--all`).
+- At a point where the work could be picked up by another session, keep a short note on the issue: `ticket {where} --note "<where it stands, what was decided, what comes next>"`. It replaces the note before; keep it under 20 lines.
+- A comment that needs no answer ("thanks", "understood") gets none: print only `-` and nothing is posted.
 - Where to work is in rules/workspace.md.
 
 --- comment by {by} on {where} ---
@@ -570,10 +576,11 @@ def answer(args: argparse.Namespace, message: dict[str, Any]) -> None:
     else:
         role = agent["role"] or ""
         how = "Act as the orchestrator of the skill sdd:kiro-orchestration." if role == "orchestrator" else ""
-        prompt = CALLED.format(name=agent["name"], role=role, project=agent["project"], how=how,
-                               where=where or "(a message)", by=message.get("by") or "a user", text=message["text"])  # fmt: skip
         session = agent["folder"] / "session"
         resumed = session.exists()
+        fresh = "" if resumed or not where else f"This session is new: first run `ticket {where}`, which prints the notes kept on the issue and the comments you have not read. "
+        prompt = CALLED.format(name=agent["name"], role=role, project=agent["project"], how=how, fresh=fresh,
+                               where=where or "(a message)", by=message.get("by") or "a user", text=message["text"])  # fmt: skip
         if not resumed:
             session.write_text(str(uuid.uuid4()), encoding="utf-8")
         command = [claude, "-p", "--permission-mode", args.permission_mode]
@@ -599,7 +606,9 @@ def answer(args: argparse.Namespace, message: dict[str, Any]) -> None:
             text = f"No answer could be made ({error})."
         busy.set()
         told(state="waiting", activity="")
-    if where:
+    if text.strip() in ("-", ""):
+        print("-> (no answer needed)", flush=True)
+    elif where:
         call("POST", "/agent/tickets", {"ref": where, "comment": text})
     else:
         call("POST", "/agent/messages", {"text": text})
@@ -700,7 +709,12 @@ def main() -> None:
     for option in ("repo", "spec", "subject", "at", "commit"):
         done.add_argument(f"--{option}", required=option not in ("repo", "commit"))
     ticket = commands.add_parser("ticket")
-    ticket.add_argument("ref", help="like SDD-1; with no option, prints the ticket with its description and comments")
+    ticket.add_argument("ref", help="like SDD-1; with no option, prints what is new on the ticket since you last read it")
+    ticket.add_argument("--all", action="store_true", help="print every comment")
+    ticket.add_argument("--last", type=int, help="print the newest n comments")
+    ticket.add_argument("--range", help="print the comments numbered i-j (from 1, oldest first)")
+    ticket.add_argument("--note", help="replace the note you keep on the ticket for whoever goes on with the work")
+    ticket.add_argument("--note-file", help="a UTF-8 file that holds the note")
     for option in ("status", "assignee", "priority", "comment", "link"):
         ticket.add_argument(f"--{option}")
     ticket.add_argument("--comment-file", help="a UTF-8 file that holds the comment: for long text, or text with quotes")
@@ -739,13 +753,31 @@ def main() -> None:
         if args.link:
             repo, _, spec = args.link.rpartition(":")
             body["link"] = {"repo": repo, "spec": spec}
-        if len(body) == 1:  # nothing to change: read it, with its description and its comments
-            page = call("GET", "/agent/tickets/" + args.ref)
+        if args.note_file:
+            body["note"] = Path(args.note_file).read_text(encoding="utf-8").strip()
+        elif args.note is not None:
+            body["note"] = args.note
+        if len(body) == 1:  # nothing to change: read it
+            asked = "?all=1" if args.all else f"?last={args.last}" if args.last else ""
+            if args.range:
+                low, _, high = args.range.partition("-")
+                asked = f"?from={low}&to={high or low}"
+            page = call("GET", "/agent/tickets/" + args.ref + asked)
             ticket = page["ticket"]
-            print(f"{args.ref}: {ticket['summary']} [{ticket['status']}]\n\n{page.get('description') or ''}")
-            for number, comment in enumerate(page.get("comments", []), 1):
+            print(f"{args.ref}: {ticket['summary']} [{ticket['status']}]")
+            if asked or not page.get("earlier"):
+                print(f"\n{page.get('description') or ''}")
+            for note in page.get("notes", []):
+                whose = "your note" if note.get("mine") else f"note by {note.get('by', '')}"
+                print(f"\n--- {whose}, {note.get('at', '')}\n{note.get('text', '')}")
+            shown = page.get("comments", [])
+            if page.get("earlier"):
+                print(f"\n({page['earlier']} earlier of {page.get('total', 0)} comments are not shown: --last <n>, --range <i>-<j>, or --all)")
+            if not shown:
+                print("\n(no new comments)")
+            for comment in shown:
                 who = "a person" if comment.get("author") == "user" else comment.get("author", "")
-                print(f"\n--- comment {number}, by {comment.get('by', '')} ({who}) at {comment.get('at', '')}\n{comment.get('text', '')}")
+                print(f"\n--- comment {comment.get('n')}, by {comment.get('by', '')} ({who}) at {comment.get('at', '')}\n{comment.get('text', '')}")
             return
         else:
             out = call("POST", "/agent/tickets", body)["ticket"]
