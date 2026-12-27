@@ -71,6 +71,6 @@ metadata:
 - 分かっていれば、変更サイズとその理由
 - 承認するか、足りないものや変えるものを伝えてほしいという依頼。変更するときは、このスキルをもう一度実行する。
 
-**承認**: この会話でユーザーが承認したら、`approvals.requirements.approved: true` と `updated_at` を入れ(`small` のスペックでは `ready_for_implementation: true` も)、`docs(<feature>): requirements approved` としてコミットする。
+**承認**: この会話でユーザーが承認したら、`approvals.requirements.approved: true` と `updated_at` を入れ(`small` のスペックでは `ready_for_implementation: true` も)、`docs(<feature>): requirements approved` としてコミットする。`small` のスペックは、そのまま `/sdd:kiro-impl {feature}` へ進む(`${CLAUDE_PLUGIN_ROOT}/rules/change-size.md`)。
 
-次は `/sdd:kiro-spec-design {feature}`。`-y` を付けると、要件を承認してそのまま進む。`small` のスペックは、そのまま `/sdd:kiro-impl {feature}` へ進む(`${CLAUDE_PLUGIN_ROOT}/rules/change-size.md`)。既存のコードでは、先に `/sdd:kiro-validate-gap {feature}` を行うことを勧めるが、任意である。
+他のサイズでは、次は `/sdd:kiro-spec-design {feature}`。`-y` を付けると、要件を承認してそのまま進む。既存のコードでは、先に `/sdd:kiro-validate-gap {feature}` を行うことを勧めるが、任意である。

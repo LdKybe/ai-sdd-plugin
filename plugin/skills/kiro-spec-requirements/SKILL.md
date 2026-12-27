@@ -71,6 +71,6 @@ Under 300 words, not counting the removals, with Markdown headings, in the langu
 - the change size with its reason, when it is known
 - a request to approve, or to say what is missing or has to change. For changes, run this skill again.
 
-**Approval**: when the user approves in this conversation, set `approvals.requirements.approved: true` and `updated_at` (for a `small` spec also `ready_for_implementation: true`), and commit it as `docs(<feature>): requirements approved`.
+**Approval**: when the user approves in this conversation, set `approvals.requirements.approved: true` and `updated_at` (for a `small` spec also `ready_for_implementation: true`), and commit it as `docs(<feature>): requirements approved`. A `small` spec goes straight on to `/sdd:kiro-impl {feature}` (`${CLAUDE_PLUGIN_ROOT}/rules/change-size.md`).
 
-Next: `/sdd:kiro-spec-design {feature}`, or with `-y` to approve the requirements and go straight on. A `small` spec goes straight on to `/sdd:kiro-impl {feature}` (`${CLAUDE_PLUGIN_ROOT}/rules/change-size.md`). In existing code, `/sdd:kiro-validate-gap {feature}` first is recommended, but optional.
+Next, for the other sizes: `/sdd:kiro-spec-design {feature}`, or with `-y` to approve the requirements and go straight on. In existing code, `/sdd:kiro-validate-gap {feature}` first is recommended, but optional.

@@ -85,8 +85,8 @@ Return:
 - If there are none: "All specs are consistent. Ready for implementation."
 ```
 
-- **Critical or important issues**: launch a subagent per affected spec to fix them, and review again, at most 3 rounds. When the split itself is wrong, stop and go back to `/sdd:kiro-discovery`.
-- **Minor issues**: report them and go on.
+- **Critical or important issues**: launch a subagent per affected spec to apply the suggested fixes, and review again, at most 3 rounds. When the split itself is wrong, stop and go back to `/sdd:kiro-discovery`.
+- **Minor issues only**: report them and go on.
 
 ## Step 5: Finish
 
