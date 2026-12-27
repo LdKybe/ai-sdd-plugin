@@ -1,0 +1,18 @@
+# 文書と質問の、文章レビュー(rules/wording-review.md)。
+# .kiro/settings/wording.yaml に写して使う。ファイルやキーがなければ、ここに書いた値になる。
+version: 1
+
+review:
+  # 1つの文書を何回点検したら、書いた者が次の点検なしに確定してよいか。
+  max_reviews: 2
+  # ユーザーに通知する前に点検する、スペックのフォルダのすぐ下の文書。
+  # 回答の出ていない質問(qa/Q-NN.yaml)は、常に点検する。
+  documents: [brief.md, requirements.md, design.md, tasks.md, research.md]
+
+# 不自然に読める言葉。「word」の種類の指摘と、ユーザーに指摘された言葉で増えていく。
+# allow: その言葉を含んでいても問題のない言い回し。
+words: []
+# - word: <避ける言葉>
+#   instead: <代わりに書く言葉>
+#   why: <理由>
+#   allow: []

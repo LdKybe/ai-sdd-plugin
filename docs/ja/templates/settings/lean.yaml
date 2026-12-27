@@ -1,0 +1,3 @@
+# 数式で書けるルールを、Lean 4 でモデルにして証明するか(rules/lean.md)。
+# .kiro/settings/lean.yaml に写して使う。ファイルやキーがなければ、ここに書いた値になる。
+enabled: true

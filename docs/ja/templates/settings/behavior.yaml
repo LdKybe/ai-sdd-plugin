@@ -1,0 +1,20 @@
+# 書き換えたテストの前のバージョンを、今のコードに対してどう実行するか(rules/behavior.md)。
+# .kiro/settings/behavior.yaml に写して使う。ファイルがなければ、確認する者がプロジェクト自身のテストのコマンドを使う。
+version: 1
+
+tests: []
+# - name: backend                                  # メッセージに出る名前
+#   root: app/backend                              # コマンドを実行するフォルダ
+#   include: ['app/backend/tests/**/test_*.py']    # この項目が実行するテストのファイル
+#   helpers: ['app/backend/tests/**']              # テストと一緒に前のバージョンへ戻すファイル
+#   setup: [[uv, sync, -q]]                        # テストの前に、写しの中で1回実行する
+#   command: [uv, run, pytest, -q, '{files}']      # {files} は、root から見たテストのファイルになる
+#   timeout_seconds: 1800
+
+# テストを実行できないプロジェクトでは、`tests: []` のままにして理由を書く。報告にはそのことが書かれる。
+# reason: The tests need the test bench.
+
+# 実行しないテストのファイル。それぞれに理由を書く。失敗を削除するためにファイルを外さない。
+exclude: []
+# - include: ['app/backend/tests/manual/**']
+#   reason: They need a device that only the developer has.
