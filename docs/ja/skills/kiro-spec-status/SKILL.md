@@ -5,6 +5,20 @@ allowed-tools: Read, Glob, Grep
 argument-hint: <feature-name>
 ---
 
+<!-- sdd:begin -->
+## sdd プラグインの追加分
+
+このマーカーの外の文章は cc-sdd 3.1.0 のもので、名前とパスだけを合わせてある。マーカーの外の文章と追加分が違うときは、追加分に従う。`${CLAUDE_PLUGIN_ROOT}` は、このプラグインのフォルダを指す。プラグインのルールとテンプレートのファイルの中にある `rules/…`、`templates/…`、`scripts/…` は、このプラグインの同じ名前のフォルダを指す。
+
+- **報告にも入れるもの**:
+  - 変更サイズと、Lean の対象かどうか。それぞれの理由も
+  - ユーザーを待っているもの: 要件の承認と、`qa/` の確定していない質問(番号と題名)
+  - `small` のスペック(`${CLAUDE_PLUGIN_ROOT}/rules/change-size.md`)では、設計とタスクの代わりに `implementation.md` の項目
+  - `.kiro/baseline/` に反映済みか(`spec.json` の `baseline_reflected`)と、同じ機能を変える、まだ反映していない他のスペック(`_Baseline:_` のマーカーで分かる)
+- **次のコマンド**: 要件が承認済みなら `/sdd:kiro-spec-design`(`small` のスペックでは `/sdd:kiro-impl`)。設計が書けていれば `/sdd:kiro-spec-tasks`。タスクが完了していれば `/sdd:kiro-validate-impl`。`phase` が `implementation-complete` なら `/sdd:kiro-reflect`。
+- **名前がないとき**は、ユーザーを待っているスペックを先頭に置く。保管したスペック(`spec.json` の `archived_at`)は、最後に数だけを書く。
+<!-- sdd:end -->
+
 # kiro-spec-status スキル
 
 ## 主な任務

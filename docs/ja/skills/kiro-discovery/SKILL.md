@@ -5,6 +5,39 @@ allowed-tools: Read, Write, Glob, Grep, Agent, WebSearch, WebFetch, AskUserQuest
 argument-hint: <考えや依頼>
 ---
 
+<!-- sdd:begin -->
+## sdd プラグインの追加分
+
+このマーカーの外の文章は cc-sdd 3.1.0 のもので、名前とパスだけを合わせてある。マーカーの外の文章と追加分が違うときは、追加分に従う。`${CLAUDE_PLUGIN_ROOT}` は、このプラグインのフォルダを指す。プラグインのルールとテンプレートのファイルの中にある `rules/…`、`templates/…`、`scripts/…` は、このプラグインの同じ名前のフォルダを指す。
+
+- **スペックの必要な依頼には、常に新しいスペックを作る**。既存の機能を変えるときも同じである。Path A の代わりに Path C を使い、Path E の `## Existing Spec Updates` の項目も、それぞれ新しいスペックにする。機能の今の姿がある `.kiro/baseline/<feature>/` を元に書く(`${CLAUDE_PLUGIN_ROOT}/rules/baseline.md`)。完了したスペックを拡張しない。
+- **作業場所**: スペックの最初のファイルを書く前に、ブランチ `spec/<name>` とその git ワークツリーを用意し、そこで作業する(`${CLAUDE_PLUGIN_ROOT}/rules/workspace.md`)。
+- **あなたが決めて、質問せずに報告するもの**: Step 2 の進み方、スペックの数、スペックごとの変更サイズ(`${CLAUDE_PLUGIN_ROOT}/rules/change-size.md`)、Lean の対象かどうか(`${CLAUDE_PLUGIN_ROOT}/rules/lean.md`)。Step 8 で、すべてを理由と一緒にユーザーに伝える。ユーザーは、それを変えられる。
+- **聞き取り**(Step 4〜6): Claude Code の Skill ツールで `grilling` スキルを呼び、1問ずつではなく、回に分けて質問する。質問は、先に `.kiro/specs/<feature-name>/qa/` の QA の記録に書く(`${CLAUDE_PLUGIN_ROOT}/rules/qa-record.md`)。アプローチの選択も同じである。回の前に、でき上がったものをユーザーが初めて使う所から最後まで順にたどり、まだ決まっていないものを追加する。推奨案の回答にすべて従っても、成功することを確認する。すべての質問が確定したら、最後の確認を求めずに進む。確定していない質問がある間は、Step 7 に進まない。
+- **調査**: 似たシステム(Step 4)、技術の選択肢(Step 5)、実現できるか(Step 5)を、いつ、どう調査するかは、このスキルのフォルダの `rules/discovery-research.md` にある。Step 7 で、結果を `.kiro/specs/<feature>/research.md` に書く。
+- **ブリーフ**: `## Scope` の項目は、どれも出典 `(request)` か `(Q-03)` で終える。依頼にも回答にもない項目は書かず、代わりに質問する。何かを削除する項目には、ユーザーが何をできなくなるかを書く。`## Constraints` の後に、次のセクションを追加する:
+
+  ```markdown
+  ## User's Words(ユーザーの言葉)
+  - First request, YYYY-MM-DD: "[ユーザーが書いたとおりの文]"
+  - [あとから来た指示も、同じ形で]
+  ## Baseline
+  - **Changes(変える機能)**: [このスペックが変える既存の機能と、baseline があるかどうか]
+  - **New features(新しい機能)**: [このスペックが作る機能]
+  ## Change Size
+  - **Size(サイズ)**: small | standard | large
+  - **Reason(理由)**: [${CLAUDE_PLUGIN_ROOT}/rules/change-size.md のどの基準によるか]
+  ## Lean
+  - **Target(対象)**: yes | no
+  - **Reason(理由)**: [${CLAUDE_PLUGIN_ROOT}/rules/lean.md の基準による]
+  ## QA
+  - Interview record(聞き取りの記録): `.kiro/specs/<feature-name>/qa/` (なければ none)
+  ```
+- ユーザーが削除してと依頼していない**既存の動作**は残す(`${CLAUDE_PLUGIN_ROOT}/rules/behavior.md`)。スペックの間で部分を移しても、削除したことにはしない。
+- **ユーザーに伝える前に**: `${CLAUDE_PLUGIN_ROOT}/rules/spec-language.md` のとおりに書き、`brief.md` と `research.md` の点検を受け(`${CLAUDE_PLUGIN_ROOT}/rules/wording-review.md`)、パスを指定してコミットし、ブランチを push する。
+- **次の手順**: 複数のスペックでは、順番の最初のものに `/sdd:kiro-spec-init`。`/sdd:kiro-spec-batch` は、ユーザーがすべてのスペックを一度に作りたいときだけ使う。スペックを最後まで進める `/sdd:kiro-orchestration` も案内する。
+<!-- sdd:end -->
+
 # kiro-discovery スキル
 
 ## 主な任務

@@ -4,6 +4,19 @@ description: roadmap.md にあるすべての機能のスペック(要件、設�
 allowed-tools: Read, Glob, Grep, Agent
 ---
 
+<!-- sdd:begin -->
+## sdd プラグインの追加分
+
+このマーカーの外の文章は cc-sdd 3.1.0 のもので、名前とパスだけを合わせてある。マーカーの外の文章と追加分が違うときは、追加分に従う。`${CLAUDE_PLUGIN_ROOT}` は、このプラグインのフォルダを指す。プラグインのルールとテンプレートのファイルの中にある `rules/…`、`templates/…`、`scripts/…` は、このプラグインの同じ名前のフォルダを指す。
+
+- **すべてのスペックを一度に作るようユーザーが依頼したときだけ使う。** 1つずつ作るには `/sdd:kiro-orchestration` を使う。
+- **ユーザーが、機能ごとの要件を、設計の前に承認する**。だから、1つのウェーブのサブエージェントを2回に分けて起動する。1回目のプロンプトは b で終え、早く進めるモードの文を入れない。その後、1つのメッセージでユーザーに質問する。ウェーブの回答の出ていない質問のすべてと、完了した機能ごとの、要件の分野とユーザーができなくなることである。回答と承認を記録する(`${CLAUDE_PLUGIN_ROOT}/rules/qa-record.md`)。2回目のプロンプトは、承認された機能について c と d を入れる。ユーザーが `-y` を付けたなら、要件は事前に承認されている。質問はされていない。
+- **待たせるもの**: 回答の出ていない質問があるか、承認されていない機能は待たせ、それに依存するものもすべて待たせる。`small` の機能(`${CLAUDE_PLUGIN_ROOT}/rules/change-size.md`)は、要件で終わりである。`design.md` や `tasks.md` を求めない。
+- **機能ごとのプロンプトに追加する文**: "Other specs are being written at the same time: change only `.kiro/specs/{feature-name}/`, do not set up a branch or a worktree, and do not commit. Follow the additions at the top of each SKILL.md too. If a question for the user is open, stop and return its number. If you need a subagent and cannot launch one, return `HELPER_NEEDED` with its full prompt. The plugin's folder is `${CLAUDE_PLUGIN_ROOT}`; the files you read write it as the variable `CLAUDE_PLUGIN_ROOT`."(他のスペックも同時に書かれているので、このスペックのフォルダだけを変え、ブランチもワークツリーも作らず、コミットもしない。各 SKILL.md の先頭の追加分にも従う。回答の出ていない質問があれば停止して番号を返す。サブエージェントを起動できなければ、プロンプトの全文を付けて `HELPER_NEEDED` を返す)
+- **`HELPER_NEEDED`**: 書かれているサブエージェントをあなたが起動し、結果を渡して、その機能のサブエージェントを再度起動する。
+- **コミット**: ウェーブが完了するたびに、機能ごとのフォルダを、機能1つにつき1つのコミットで、あなたがコミットする。最後にロードマップをコミットする。
+<!-- sdd:end -->
+
 # kiro-spec-batch スキル
 
 ## 主な任務

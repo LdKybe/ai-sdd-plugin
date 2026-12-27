@@ -7,6 +7,26 @@ metadata:
   shared-rules: "design-principles.md, design-discovery-full.md, design-discovery-light.md, design-synthesis.md, design-review-gate.md"
 ---
 
+<!-- sdd:begin -->
+## sdd プラグインの追加分
+
+このマーカーの外の文章は cc-sdd 3.1.0 のもので、名前とパスだけを合わせてある。マーカーの外の文章と追加分が違うときは、追加分に従う。`${CLAUDE_PLUGIN_ROOT}` は、このプラグインのフォルダを指す。プラグインのルールとテンプレートのファイルの中にある `rules/…`、`templates/…`、`scripts/…` は、このプラグインの同じ名前のフォルダを指す。
+
+- **変更サイズ**(`${CLAUDE_PLUGIN_ROOT}/rules/change-size.md`): `small` のスペックには設計を作らない。停止し、`/sdd:kiro-impl {feature}` を案内する。`spec.json` に `change_size` がなければ、ここで `standard` か `large` かを決める。`standard` の設計には `## Boundary Commitments`、`## File Structure Plan`、`## Design Decisions`、`## Testing Strategy` を置き、テンプレートの他のセクションは、それがないと実装担当が違うものを作ってしまうときだけ追加する。`large` の設計にはすべてを置く。レビューゲートは、設計にあるセクションを確認する。サイズによって省略したセクションは、指摘にしない。`large` の基準が1つでも該当したら、直ちにサイズを上げて、残りを埋める。
+- **`## Design Decisions`**(`## File Structure Plan` の前に置く): 読む人がコードからは分からないこと。決定ごとに、**Decision**(決定)、**Why**(理由)、**Not chosen**(選ばなかったもの)。元になった調査は `research.md` に置く。
+- **`## Requirements Traceability` を置かないとき**は、どの要件の ID も、それを実現する File Structure Plan の項目か決定と、それを確認する Testing Strategy の項目に書く。
+- **テスト**: `## Testing Strategy` は、`${CLAUDE_PLUGIN_ROOT}/rules/test-interfaces.md` の「設計」の表で開始する。テストは `${CLAUDE_PLUGIN_ROOT}/rules/test-rules.md` に従う。
+- **言語**: 見出し、表の見出し、項目名は英語のままにし、内容は `spec.json` の言語で書く(`${CLAUDE_PLUGIN_ROOT}/rules/spec-language.md`)。
+- **`-y` は、要件へのユーザーの承認である**。ユーザーが付けたときか、このスキルを実行するスキルが、ユーザーの同意の後でそう書いているときだけ使う。`-y` は質問への回答にはならない。
+- **設計は、ユーザーの承認を待たない。** 報告して、次のコマンドを示す。`/sdd:kiro-spec-tasks` が、設計を承認済みと記録する。
+- **質問**: 要件の抜けと、ユーザーにしか決められないトレードオフは、QA の記録に入れる(`${CLAUDE_PLUGIN_ROOT}/rules/qa-record.md`)。確定していない質問がある間は、`design.md` を書かない。
+- **他に読むもの**(Step 1): QA の記録と、スペックが変える機能ごとの `.kiro/baseline/<feature>/design.md`。
+- **既存の動作**: 設計が削除するのは、`## Behavior Removals` に列挙したものだけである(`${CLAUDE_PLUGIN_ROOT}/rules/behavior.md`)。`rules/design-synthesis.md` の "Simplify" は、作り方を簡単にすることであり、ユーザーのできることを減らすことではない。git に残っていないものを壊すか作り替える作業には、それを書いた決定を置く。
+- **Lean**: スペックが Lean の対象かどうかが `spec.json` になければ、ここで決める。対象なら、Step 4 の前にモデルを書いて条件を証明し、`design.md` に `## Lean Model` を追加する(`${CLAUDE_PLUGIN_ROOT}/rules/lean.md` の「設計」)。
+- **Step 6 の前に**: `design.md` と `research.md` の言葉づかいを、新しいサブエージェントに点検させる(`${CLAUDE_PLUGIN_ROOT}/rules/wording-review.md`)。起動できないときは、下書きのファイルを書き、`spec.json` は変えず、コミットし、`${CLAUDE_PLUGIN_ROOT}/rules/roles.md` の「補助サブエージェント」に従う。
+- **Step 6 の後に**: パスを指定してファイルをコミットし、push する。変更サイズと Lean の決定を、理由と一緒に報告する。
+<!-- sdd:end -->
+
 # kiro-spec-design スキル
 
 ## 主な任務

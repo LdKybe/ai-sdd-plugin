@@ -6,6 +6,27 @@ metadata:
   shared-rules: "ears-format.md, requirements-review-gate.md"
 ---
 
+<!-- sdd:begin -->
+## sdd プラグインの追加分
+
+このマーカーの外の文章は cc-sdd 3.1.0 のもので、名前とパスだけを合わせてある。マーカーの外の文章と追加分が違うときは、追加分に従う。`${CLAUDE_PLUGIN_ROOT}` は、このプラグインのフォルダを指す。プラグインのルールとテンプレートのファイルの中にある `rules/…`、`templates/…`、`scripts/…` は、このプラグインの同じ名前のフォルダを指す。
+
+- **どの受け入れ条件にも出典を書く。出典のないものは `requirements.md` に入れない**(`${CLAUDE_PLUGIN_ROOT}/rules/requirement-sources.md`)。受け入れ条件の終わりに、マーカー `(brief)`、`(request)`、`(Q-03)`、またはその複数を付ける。調査やコードで見つけたもの、あなた自身の判断は、出典ではない。それは提案であり、ユーザーに質問する。下の文章やレビューゲートが、足りない所を修正するように言っている所でも同じである。どの出典にもない利用の流れ、エラーの場合、境界の条件は、修正ではなく提案として扱う。
+- **言語**: 見出し、ラベル、EARS の定型句は英語のまま残す。内容は `spec.json` の言語で書く(`${CLAUDE_PLUGIN_ROOT}/rules/spec-language.md`)。
+- **質問**: 下の文章が、ユーザーに質問する、または明確にしてもらうと言っている所では、質問を QA の記録に書く(`${CLAUDE_PLUGIN_ROOT}/rules/qa-record.md`)。提案と、下書きについての質問は、1回にまとめて質問する。確定していない質問がある間は、Step 5 を行わず、承認も求めない。
+- **あわせて読むもの**(Step 1): QA の記録、`${CLAUDE_PLUGIN_ROOT}/rules/baseline.md`、スペックが変える機能それぞれの `.kiro/baseline/<feature>/requirements.md`、その機能を今のように実行しているソースファイルと、その呼び出し元。
+- ユーザーが削除してと依頼していない**既存の動作**は残す(`${CLAUDE_PLUGIN_ROOT}/rules/behavior.md`)。置き換える受け入れ条件ごとに、今ユーザーにできて、変えた後にできなくなることは何かを考える。
+- **`requirements.md`** には、テンプレートのセクションの他に、次を置く:
+  - `## Project Description (Input)`。そのまま、`## Introduction` の前に残す
+  - `## Boundary Context` は必ず置き、**Out of scope** を空にしない。出典が、何を範囲の外にするかを言っていなければ、質問する
+  - 要件の見出しのすぐ次の行に、baseline のマーカー: `_Baseline: <feature> new_` か `_Baseline: <feature> R-<number>_`
+  - 最後に `## Behavior Removals`(何も削除しないなら `- none`)。今の要件を削除するスペックでは `## Baseline Removals` も置く
+- **Step 5 の前のレビュー**: レビュー担当が読めるように、下書きを `requirements.md` に書く。`approvals.requirements.generated` は `false` のままにする。次の3つを、それぞれ新しいサブエージェントが行う。出典のレビュー(`requirement-sources.md`)、既存の動作の読み合わせ(`behavior.md` の「要件をユーザーに提示する前」。アプリも baseline も存在しないプロジェクトでは行わない)、文章が固まってからの文章レビュー(`${CLAUDE_PLUGIN_ROOT}/rules/wording-review.md`)。起動できなければ、`phase: "requirements-drafted"` を入れてコミットし、`${CLAUDE_PLUGIN_ROOT}/rules/roles.md` の「補助サブエージェント」に従う。
+- **Step 5** では、`approvals.requirements.approved: false` も入れる。`requirements.md`、`spec.json`、`qa/` をコミットして push する。
+- **報告にも入れるもの**: `## Behavior Removals` の全項目、または何も削除しないこと。変更サイズが分かっていれば、その理由と一緒に書く。
+- **承認**: この会話でユーザーが承認したら、`approvals.requirements.approved: true` と `updated_at` を入れ(`small` のスペックでは `ready_for_implementation: true` も)、`docs(<feature>): requirements approved` としてコミットする。`small` のスペックは、そのまま `/sdd:kiro-impl {feature}` へ進む(`${CLAUDE_PLUGIN_ROOT}/rules/change-size.md`)。
+<!-- sdd:end -->
+
 # kiro-spec-requirements スキル
 
 ## 主な任務

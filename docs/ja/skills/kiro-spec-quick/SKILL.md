@@ -5,6 +5,21 @@ allowed-tools: Read, Skill, Bash, Write, Glob, Agent
 argument-hint: <プロジェクトの説明> [--auto]
 ---
 
+<!-- sdd:begin -->
+## sdd プラグインの追加分
+
+このマーカーの外の文章は cc-sdd 3.1.0 のもので、名前とパスだけを合わせてある。マーカーの外の文章と追加分が違うときは、追加分に従う。`${CLAUDE_PLUGIN_ROOT}` は、このプラグインのフォルダを指す。プラグインのルールとテンプレートのファイルの中にある `rules/…`、`templates/…`、`scripts/…` は、このプラグインの同じ名前のフォルダを指す。
+
+- **作業場所**: Phase 1 がスペックの最初のファイルを書く前に、ブランチ `spec/<name>` と git のワークツリーを用意し、そこで作業する(`${CLAUDE_PLUGIN_ROOT}/rules/workspace.md`)。
+- **Phase 1** は、`kiro-spec-init` に、追加したルールも含めて従う。
+- **どこで停止するか**: Interactive Mode で停止するのは、Phase 2 の後だけである。ユーザーに要件を承認してもらう。他のフェーズの間では、進捗を1行書き、質問せずに進む。
+- **`small` のスペック**(`${CLAUDE_PLUGIN_ROOT}/rules/change-size.md`)は Phase 2 で完了する。次のコマンドは `/sdd:kiro-impl` である。
+- **質問**: QA の記録(`${CLAUDE_PLUGIN_ROOT}/rules/qa-record.md`)に回答の出ていない質問が残ってフェーズが停止したら、`--auto` のときも、そこで完了する。どのフェーズが停止したか、何が残っているか、続けるためのコマンドを書く。
+- **`--auto` は、要件へのユーザーの事前にの承認である**。記録してコミットする。根拠のない、既存の動作の削除は承認しない(`${CLAUDE_PLUGIN_ROOT}/rules/behavior.md`)。
+- **最後のサニティレビュー**: 新しいサブエージェントが行う。使えなければ、`${CLAUDE_PLUGIN_ROOT}/rules/roles.md` の「補助サブエージェント」に従う。
+- **報告にも入れるもの**: `## Behavior Removals` のすべての項目、または何も削除しないこと。
+<!-- sdd:end -->
+
 # スペックを素早く作る
 
 <instructions>

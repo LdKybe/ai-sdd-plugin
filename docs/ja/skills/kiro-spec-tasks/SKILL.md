@@ -7,6 +7,24 @@ metadata:
   shared-rules: "tasks-generation.md, tasks-parallel-analysis.md"
 ---
 
+<!-- sdd:begin -->
+## sdd プラグインの追加分
+
+このマーカーの外の文章は cc-sdd 3.1.0 のもので、名前とパスだけを合わせてある。マーカーの外の文章と追加分が違うときは、追加分に従う。`${CLAUDE_PLUGIN_ROOT}` は、このプラグインのフォルダを指す。プラグインのルールとテンプレートのファイルの中にある `rules/…`、`templates/…`、`scripts/…` は、このプラグインの同じ名前のフォルダを指す。
+
+- **`small` のスペックにはタスクを作らない**(`${CLAUDE_PLUGIN_ROOT}/rules/change-size.md`)。`/sdd:kiro-impl {feature}` を案内する。
+- **承認**: ユーザーが承認するのは要件だけである。要件が未承認なら停止する。`-y` は、要件へのユーザーの承認である。このスキルを実行すると設計を承認済みと記録し、Step 4 で、質問せずにタスクを承認済みと記録する(`approvals.tasks.approved: true`、`ready_for_implementation: true`)。
+- **テスト**: フェーズ、スケルトンのタスク、テストをどこで書くか、`_Interfaces:_` は、`${CLAUDE_PLUGIN_ROOT}/rules/test-interfaces.md` の「タスク」に従う。
+- **コンポーネントのセクションがないときの確認**(`standard` の設計): File Structure Plan のすべてのファイル、実装を縛るすべての決定、Testing Strategy のすべての項目と照らす。このとき `_Boundary:_` には、File Structure Plan のファイルかフォルダを書く。サイズによって省略したセクションのために、設計を差し戻さない。
+- **`## Release`**: 公開か、実物の端末での確認でしか満たせない要件があるとき、タスクの後にこのセクションを置き、手順を書く。手順ごとに、誰が行うかと、結果を書く行を付ける。実装担当は、これを行わない。最後のレビューの後に、オーケストレーターとユーザーが行う。設計が挙げる README は、それが説明する作業のタスクに入れる。
+- **言語**: 見出しと、`_` で始まる注釈の行は英語のまま残す。内容は `spec.json` の言語で書く(`${CLAUDE_PLUGIN_ROOT}/rules/spec-language.md`)。
+- **質問**は QA の記録に書く(`${CLAUDE_PLUGIN_ROOT}/rules/qa-record.md`)。確定していない質問がある間は `tasks.md` を書かない。
+- **既存の動作**: `## Behavior Removals` にないものを削除するタスクは作らない。git に残っていないものを壊す作業は、それだけで1つのタスクにする(`${CLAUDE_PLUGIN_ROOT}/rules/behavior.md` の「git で元に戻せない作業」)。
+- **Lean**: 対象のスペックでは、`${CLAUDE_PLUGIN_ROOT}/rules/lean.md` の「タスク」にあるタスクを追加する。
+- **レビュー**(Step 3.5 と、Step 4 の前のタスクの文章レビュー。`${CLAUDE_PLUGIN_ROOT}/rules/wording-review.md`): どちらも新しいサブエージェントが行い、自分では行わない。起動できなければ、下書きを `tasks.md` に書き、`spec.json` はそのままにしてコミットし、`${CLAUDE_PLUGIN_ROOT}/rules/roles.md` の「補助サブエージェント」に従う。
+- **Step 4 の後に**: 両方のファイルをコミットして push する。
+<!-- sdd:end -->
+
 # kiro-spec-tasks スキル
 
 ## 主な任務

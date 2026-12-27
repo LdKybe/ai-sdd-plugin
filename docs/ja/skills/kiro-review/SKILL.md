@@ -5,6 +5,27 @@ allowed-tools: Read, Bash, Grep, Glob
 argument-hint: <task-id>
 ---
 
+<!-- sdd:begin -->
+## sdd プラグインの追加分
+
+このマーカーの外の文章は cc-sdd 3.1.0 のもので、名前とパスだけを合わせてある。マーカーの外の文章と追加分が違うときは、追加分に従う。`${CLAUDE_PLUGIN_ROOT}` は、このプラグインのフォルダを指す。プラグインのルールとテンプレートのファイルの中にある `rules/…`、`templates/…`、`scripts/…` は、このプラグインの同じ名前のフォルダを指す。
+
+- **範囲**: コミットか範囲を渡されたら、コミットしていない差分の代わりに、`git diff <base>..HEAD` とそのコミットのメッセージを読む。`Red:` の行が RED の証拠である。タスクが複数なら、1つずつ確認する。
+- **`small` のスペック**(`${CLAUDE_PLUGIN_ROOT}/rules/change-size.md`): 変更の全体が1つのタスクである。`requirements.md` のすべての受け入れ条件を確認し、ブリーフの範囲を責任境界とし、設計の表の代わりに `implementation.md` の表を使う。設計やタスクの一覧がないことは、指摘にしない。
+- **テスト**: 追加したか変えたテストを1つずつ、`${CLAUDE_PLUGIN_ROOT}/rules/test-rules.md` と照らして読む。表のインターフェイスだけを呼び、表の境界だけを置き換え、本物の時間を待っていないこと。ルールを破っていたら却下する。スケルトンのタスクは、`${CLAUDE_PLUGIN_ROOT}/rules/test-interfaces.md` の「レビュー」のとおりにレビューする。
+- **品質ゲート**: `.kiro/settings/quality.yaml` の `task` の範囲で、`${CLAUDE_PLUGIN_ROOT}/rules/quality.md` を行う。不合格なら却下する。新しい除外コメントと、緩めた設定は、`FYI` の指摘にする。
+- **Lean**: 対象なら、`${CLAUDE_PLUGIN_ROOT}/rules/lean.md` の「レビュー」に従う。不合格なら却下する。
+- **既存の動作**: 消えた行と書き換えた行を、すべて読む。`## Behavior Removals` の項目に当たらない動作がなくなっていたら却下する。スペックの `behavior.md` に正しくない行があるときも却下する(`${CLAUDE_PLUGIN_ROOT}/rules/behavior.md`)。`_Behavior check:_` の付いたタスクでは、そこまでのスペックの全体について、「最終検証のとき」の読み合わせを行い、次のタスクが、設計に書いてある以上のものを壊さないことを確認する。
+- **出力**: `MECHANICAL_RESULTS` の下に、次の行を追加する:
+
+  ```
+    - Test rules: FOLLOWED | <テストとルール> | N/A
+    - Quality gate: PASS | FAIL (<何が>) | NOT_MEASURED (<理由>)
+    - Lean: PASS | FAIL (<何が>) | N/A
+    - Existing behavior: KEPT | <なくなったもの>
+  ```
+<!-- sdd:end -->
+
 # kiro-review
 
 ## Overview(概要)

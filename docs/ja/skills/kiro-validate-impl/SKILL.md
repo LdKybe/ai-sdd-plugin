@@ -5,6 +5,33 @@ allowed-tools: Read, Bash, Grep, Glob, Agent
 argument-hint: <feature-name> [task-numbers]
 ---
 
+<!-- sdd:begin -->
+## sdd プラグインの追加分
+
+このマーカーの外の文章は cc-sdd 3.1.0 のもので、名前とパスだけを合わせてある。マーカーの外の文章と追加分が違うときは、追加分に従う。`${CLAUDE_PLUGIN_ROOT}` は、このプラグインのフォルダを指す。プラグインのルールとテンプレートのファイルの中にある `rules/…`、`templates/…`、`scripts/…` は、このプラグインの同じ名前のフォルダを指す。
+
+- **ここでは何も修正しない。** エージェント `sdd:kiro-validator` として動いているときは、下の文章がユーザーに伝えるように言っている内容を、呼び出し元に返す。判断が必要な質問は `QUESTION:` として返す。
+- **`small` のスペック**(`${CLAUDE_PLUGIN_ROOT}/rules/change-size.md`)には、設計もタスクもない。確認 G を省略し、ブリーフの範囲を責任境界とし、タスクの代わりに `implementation.md` の項目を使う。`standard` の設計が省略したセクションは、指摘にしない。
+- **要件**: セクションごとだけでなく、どの受け入れ条件も、それを実装したコードと、それを示すテストか確認に対応させる。
+- **テスト**: 機能が追加するか変えたテストは `${CLAUDE_PLUGIN_ROOT}/rules/test-rules.md` に従う。ルールを破っていたら `NO-GO` である。
+- **品質ゲート**: `${CLAUDE_PLUGIN_ROOT}/rules/quality.md` を、`.kiro/settings/quality.yaml` の `final` の範囲で行う(カバレッジ、ミューテーションテスト、関数のサイズ)。不合格は `NO-GO` である。「測っていない」も不合格である。
+- **Lean**: 対象のスペックでは、`${CLAUDE_PLUGIN_ROOT}/rules/lean.md` の「最終検証」を行う。
+- **既存の動作**: `${CLAUDE_PLUGIN_ROOT}/rules/behavior.md` の「最終検証のとき」にある、前のテストの実行と読み合わせを、`spec.json` の `baseline_start` から `HEAD` まで行う。なくなったのに書かれていない動作があれば `NO-GO` である。
+- **完了していないもの**: ブロックされたタスクと一緒に、`qa/` の回答の出ていない質問と、レビューが必要だったのに `_Reviewed:_` のないメジャータスクを列挙する。
+- **報告**: `## Validation Report` に次の行を追加する:
+
+  ```
+  - TEST_RULES: <FOLLOWED、またはテストと破ったルールのそれぞれ。または N/A>
+  - QUALITY: <対象ごとに、コマンド、範囲、カバレッジとミューテーションテストと関数のサイズの数>
+  - QUALITY_EXCLUSIONS: <新しい除外コメントのそれぞれと理由。または none>
+  - QUALITY_LOOSENED: <key: old -> new。または none>
+  - LEAN: <Lean の検査、比較するテスト、証明できていない条件のテスト。または N/A>
+  - LEAN_CONDITIONS: <条件のそれぞれと意味。または N/A>
+  - EXISTING_BEHAVIOR: <前のテスト: 実行した数、失敗、実行しなかったものと理由。残っていること、またはなくなったもの。誰が読んだか>
+  ```
+- どのタスクも `[x]` で **`GO` になったら**: `spec.json` に `phase: "implementation-complete"` と `updated_at` を入れ、そのファイルを `docs(<feature>): validated` としてコミットし、push する。次の手順は `/sdd:kiro-reflect {feature}` である。
+<!-- sdd:end -->
+
 # kiro-validate-impl スキル
 
 ## 役割

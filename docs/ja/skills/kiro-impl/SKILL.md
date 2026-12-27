@@ -5,6 +5,35 @@ allowed-tools: Read, Write, Edit, MultiEdit, Bash, Glob, Grep, Agent, WebSearch,
 argument-hint: <feature-name> [task-numbers] [--review required|inline|off]
 ---
 
+<!-- sdd:begin -->
+## sdd プラグインの追加分
+
+このマーカーの外の文章は cc-sdd 3.1.0 のもので、名前とパスだけを合わせてある。マーカーの外の文章と追加分が違うときは、追加分に従う。`${CLAUDE_PLUGIN_ROOT}` は、このプラグインのフォルダを指す。プラグインのルールとテンプレートのファイルの中にある `rules/…`、`templates/…`、`scripts/…` は、このプラグインの同じ名前のフォルダを指す。
+
+- **作業場所**: スペック専用の git ワークツリーで、ブランチ `spec/<name>` で作業し、タスクごとに push する(`${CLAUDE_PLUGIN_ROOT}/rules/workspace.md`)。
+- **設定**: 下の書き方の他に、`--implementer main|subagent` と `--review task|major|none` を受け付ける。コマンドが何も指定していない所は `.kiro/settings/impl-flow.yaml` で決まり、それもなければデフォルト値を使う(`${CLAUDE_PLUGIN_ROOT}/rules/settings.md`)。開始する前に、値と、それぞれの出典を1行で書く。
+
+  | キー | 値 | 下の文章での意味 |
+  |---|---|---|
+  | `implementer` | `main`(デフォルト) | 残りのすべてのタスクを1つずつ、Manual Mode(手動モード)の手順1と2で行う。その後、Autonomous Mode(自律モード)と同じく Step 4 |
+  | | `subagent` | Autonomous Mode |
+  | `review` | `major`(デフォルト) | メジャータスクごとに1回のレビュー(下を参照) |
+  | | `task` | `--review required` |
+  | | `none` | `--review off` |
+- **メジャータスクごとのレビュー**(`major`): サブタスクは、`off` のときと同じように1つずつ完了してコミットする。メジャータスクのサブタスクがすべて、完了したか停止したら、次のメジャータスクの前に、範囲 `<最初のコミットの親>..HEAD` について新しいレビュー担当を1人起動する。スケルトンだけのメジャータスクは、次のメジャータスクと一緒にレビューする。`APPROVED` なら、メジャータスクの下に `_Reviewed: <short SHA>_` を追加し、`tasks.md` をコミットする。`REJECTED` なら、タスクのときと同じ回数、同じデバッグの手順で進める。
+- **テスト**は `${CLAUDE_PLUGIN_ROOT}/rules/test-rules.md` に従う。タスクの種類と RED は、Feature Flag Protocol の代わりに、`${CLAUDE_PLUGIN_ROOT}/rules/test-interfaces.md` の「実装」に従う。実装担当のサブエージェントにも、タスクの `_Interfaces:_` と一緒に、同じことを伝える。
+- **`small` のスペック**(`${CLAUDE_PLUGIN_ROOT}/rules/change-size.md`)には、設計もタスクもない。`-y` は、その要件へのユーザーの承認である。`ready_for_implementation: true` と一緒に記録し、最初にコミットする。項目は `implementation.md` の `small` 1つだけで、`${CLAUDE_PLUGIN_ROOT}/templates/specs/implementation.md` から作る。テストやコードより先に、2つの表を埋める。それ自体が1つのメジャータスクで、すべての受け入れ条件と照らして、まとめてレビューする。`none` なら `_Review skipped_` と書く。コミットの前に毎回、`change-size.md` のとおりに変えたファイルを数え、収まらなくなったら「サイズを上げる」に従う。
+- **画面を変えるタスク**: コミットの前に、要件が挙げるサイズで画面を開き、スクリーンショットを撮り、見て、おかしく見える所を修正する。
+- `tasks.md` の **`## Release`** は、あなたの担当範囲ではない。オーケストレーターとユーザーに残す。
+- **どのサブエージェントのプロンプトにも**、次を入れる: "The plugin's folder is `${CLAUDE_PLUGIN_ROOT}`; the files you read write it as the variable `CLAUDE_PLUGIN_ROOT`."(プラグインのフォルダの場所と、読むファイルの中では変数 `CLAUDE_PLUGIN_ROOT` と書かれていることの説明)
+- **エージェント `sdd:kiro-implementer` として動くとき**: Step 4 を省略する。検証担当が、独立したセッションで行う。下の文章で「ユーザーに伝える」とあるものは、呼び出し元に返す。
+- **サブエージェントを起動できないとき**: Manual Mode の手順1と2で実装する。レビューやデバッグには、できた所までコミットし、`${CLAUDE_PLUGIN_ROOT}/rules/roles.md` の「補助サブエージェント」に従う。レビュー担当には、コミットしていない差分の代わりに、コミットの範囲を渡す。タスクを `[x]` にするのは、レビューの後である。自分の作業を自分でレビューしない。`--review inline` は、ユーザーが指定したときだけ使う。
+- **コミットメッセージ**: タスクには `feat(<feature-name>): ...`、レビューの後の修正には `fix(<feature-name>): ...`。`Task: <task-id>`、`Requirements: <ids>`、`Red: <コマンドと失敗したアサーション。または n/a とタスクの種類>`、`Tests: <コマンドと結果>`、`Concerns: <レビュー担当に見てほしい所。または none>` の行を追加する。範囲をレビューする者は、状態の報告の代わりにこれを読む。
+- **質問**: ユーザーにしか決められないことは、QA の記録に入れる(`${CLAUDE_PLUGIN_ROOT}/rules/qa-record.md`)。`sdd:kiro-implementer` として動くときは、代わりに `QUESTION:` で返す。影響を受けるタスクに `_Blocked: <question>_` と付け、他のタスクを完了させる。
+- **既存の動作**(`${CLAUDE_PLUGIN_ROOT}/rules/behavior.md`): `## Behavior Removals` の項目に当たるときだけ、動作やそのテストを削除する。同じコミットで、どこへ行ったかをスペックのフォルダの `behavior.md` に書く。既存のテストが失敗したら、まず、そのテストが確認する動作を変えるよう依頼されたかを考える。依頼されていなければ、テストではなくコードを修正する。`_Behavior check:_` の付いたタスクは、レビューの設定が何であってもすぐレビューし、次のタスクは `APPROVED` を待つ。実装担当のサブエージェントにも、同じことを伝える。
+- **Lean**: 対象なら、`${CLAUDE_PLUGIN_ROOT}/rules/lean.md` の「実装」に従い、実装担当のサブエージェントにも同じことを伝える。
+<!-- sdd:end -->
+
 # kiro-impl スキル
 
 ## 役割

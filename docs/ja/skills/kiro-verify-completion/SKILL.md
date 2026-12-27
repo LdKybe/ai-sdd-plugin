@@ -5,6 +5,15 @@ allowed-tools: Read, Bash, Grep, Glob
 argument-hint: <claim-type> <claim>
 ---
 
+<!-- sdd:begin -->
+## sdd プラグインの追加分
+
+このマーカーの外の文章は cc-sdd 3.1.0 のもので、名前とパスだけを合わせてある。マーカーの外の文章と追加分が違うときは、追加分に従う。`${CLAUDE_PLUGIN_ROOT}` は、このプラグインのフォルダを指す。プラグインのルールとテンプレートのファイルの中にある `rules/…`、`templates/…`、`scripts/…` は、このプラグインの同じ名前のフォルダを指す。
+
+- **`FEATURE_GO` には、次も必要な**: 品質ゲートの結果(`${CLAUDE_PLUGIN_ROOT}/rules/quality.md`)、既存の動作の読み合わせの結果(`${CLAUDE_PLUGIN_ROOT}/rules/behavior.md`)、Lean の対象なら Lean の検査の結果(`${CLAUDE_PLUGIN_ROOT}/rules/lean.md`)。
+- **`small` のスペック**(`${CLAUDE_PLUGIN_ROOT}/rules/change-size.md`)の `FEATURE_GO` には、確認するタスクも設計もない。代わりに次を確認する。どの受け入れ条件も、その実装と、テストか確認に対応している。変えたファイルが、ブリーフの `## Scope` の中にある。`implementation.md` の項目 `small` に完了のマーカーがあり、`_Blocked:_` がない。
+<!-- sdd:end -->
+
 # kiro-verify-completion
 
 ## Overview(概要)

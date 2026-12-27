@@ -7,6 +7,16 @@ metadata:
   shared-rules: "gap-analysis.md"
 ---
 
+<!-- sdd:begin -->
+## sdd プラグインの追加分
+
+このマーカーの外の文章は cc-sdd 3.1.0 のもので、名前とパスだけを合わせてある。マーカーの外の文章と追加分が違うときは、追加分に従う。`${CLAUDE_PLUGIN_ROOT}` は、このプラグインのフォルダを指す。プラグインのルールとテンプレートのファイルの中にある `rules/…`、`templates/…`、`scripts/…` は、このプラグインの同じ名前のフォルダを指す。
+
+- **言語**: `research.md` に追加する文章は `${CLAUDE_PLUGIN_ROOT}/rules/spec-language.md` に従う。
+- **あわせて読むもの**: スペックが変える機能それぞれの `.kiro/baseline/<feature>/`。
+- **Step 5 の後に**: パスを指定して `research.md` をコミットし、push する。
+<!-- sdd:end -->
+
 # kiro-validate-gap スキル
 
 ## 役割

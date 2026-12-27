@@ -5,6 +5,20 @@ allowed-tools: Bash, Read, Write, Glob, AskUserQuestion
 argument-hint: <プロジェクトの説明>
 ---
 
+<!-- sdd:begin -->
+## sdd プラグインの追加分
+
+このマーカーの外の文章は cc-sdd 3.1.0 のもので、名前とパスだけを合わせてある。マーカーの外の文章と追加分が違うときは、追加分に従う。`${CLAUDE_PLUGIN_ROOT}` は、このプラグインのフォルダを指す。プラグインのルールとテンプレートのファイルの中にある `rules/…`、`templates/…`、`scripts/…` は、このプラグインの同じ名前のフォルダを指す。
+
+- **作業場所**: スペックの最初のファイルを書く前に、ブランチ `spec/<name>` と git のワークツリーを用意し、そこで作業する(`${CLAUDE_PLUGIN_ROOT}/rules/workspace.md`)。
+- **質問**: 手順2で明確にする必要のあることは、QA の記録に書く(`${CLAUDE_PLUGIN_ROOT}/rules/qa-record.md`)。確定していない質問がある間は、`spec.json` と `requirements.md` を書かない。
+- **`spec.json`** には、次のキーも入れる:
+  - `baseline_start`: `git rev-parse HEAD` の出力。まだコミットがなければ入れず、既存の動作の最終確認に基点がないことを伝える。
+  - ブリーフに `## Change Size` があるとき: `change_size` と `change_size_reason`
+  - ブリーフに `## Lean` があるとき: `lean_target`(`true` か `false`)と `lean_target_reason`
+- ブリーフがないときの **Project Description**: ユーザーの文を、書かれたとおりにそのまま入れる。
+<!-- sdd:end -->
+
 # スペックを開始する
 
 <instructions>

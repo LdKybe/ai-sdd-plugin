@@ -7,6 +7,16 @@ metadata:
   shared-rules: "design-review.md"
 ---
 
+<!-- sdd:begin -->
+## sdd プラグインの追加分
+
+このマーカーの外の文章は cc-sdd 3.1.0 のもので、名前とパスだけを合わせてある。マーカーの外の文章と追加分が違うときは、追加分に従う。`${CLAUDE_PLUGIN_ROOT}` は、このプラグインのフォルダを指す。プラグインのルールとテンプレートのファイルの中にある `rules/…`、`templates/…`、`scripts/…` は、このプラグインの同じ名前のフォルダを指す。
+
+- **質問**: ユーザーにしか決められないことは、QA の記録に書く(`${CLAUDE_PLUGIN_ROOT}/rules/qa-record.md`)。エージェント `sdd:kiro-designer` として動いているときは、対話を始めず、レビューを返す。
+- **既存の動作**: `## Behavior Removals` にないものを削除する設計は、重大な問題である(`${CLAUDE_PLUGIN_ROOT}/rules/behavior.md`)。
+- **`standard` の設計が省略したセクション**は、指摘にしない(`${CLAUDE_PLUGIN_ROOT}/rules/change-size.md`)。
+<!-- sdd:end -->
+
 # kiro-validate-design スキル
 
 ## 役割
