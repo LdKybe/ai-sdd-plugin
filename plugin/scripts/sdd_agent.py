@@ -217,11 +217,13 @@ def issued(result: dict[str, Any]) -> dict[str, Any]:
     return {"access_token": got["AccessToken"], "expires_in": got.get("ExpiresIn", 3600), "refresh_token": got.get("RefreshToken")}
 
 
-def ask(api: str, path: str, body: dict[str, Any]) -> dict[str, Any]:
-    """A call to the dashboard that needs no token: a machine that is not connected yet has none."""
-    request = urllib.request.Request(  # noqa: S310
-        api + path, method="POST", data=json.dumps(body).encode(), headers={"content-type": "application/json"}
-    )
+def ask(api: str, path: str, body: dict[str, Any], usage_key: str = "") -> dict[str, Any]:
+    """A call to the dashboard that needs no token: a machine that is not connected yet has none.
+
+    `usage_key` is the API key the dashboard's gateway meters these calls by. It is no credential.
+    """
+    headers = {"content-type": "application/json"} | ({"x-api-key": usage_key} if usage_key else {})
+    request = urllib.request.Request(api + path, method="POST", data=json.dumps(body).encode(), headers=headers)  # noqa: S310
     try:
         with urllib.request.urlopen(request, timeout=30) as response:  # noqa: S310
             return json.loads(response.read() or b"{}")
@@ -244,9 +246,13 @@ def connect(args: argparse.Namespace) -> None:
 
     api, site = args.api.rstrip("/"), args.site.rstrip("/")
     try:
-        started = ask(api, "/connect", {"machine": platform.node()})
+        started = ask(api, "/connect", {"machine": platform.node()}, args.usage_key)
     except ValueError as error:
-        sys.exit(f"The dashboard did not start the connection ({error}). It may be older than this plugin.")
+        why = {
+            "HTTP 403": "The dashboard wants the usage key: copy the agent's prompt or command from its card again, and run the `login` it gives.",
+            "HTTP 429": "Too many connections were asked for; the dashboard's limit for them is reached. Try again later.",
+        }.get(str(error), "It may be older than this plugin.")
+        sys.exit(f"The dashboard did not start the connection ({error}). {why}")
     except ConnectionError as error:
         sys.exit(f"The dashboard could not be reached ({error}).")
     code, secret = started["user_code"], started["device_code"]
@@ -261,7 +267,7 @@ def connect(args: argparse.Namespace) -> None:
     while time.time() < until:
         time.sleep(started.get("interval", 3))
         try:
-            state = ask(api, "/connect/poll", {"device_code": secret})
+            state = ask(api, "/connect/poll", {"device_code": secret}, args.usage_key)
         except (ValueError, ConnectionError):
             continue
         if state.get("status") == "approved":
@@ -678,7 +684,7 @@ CALLED = """You are the agent "{name}" (role: {role}) of project {project} on th
 
 Rules:
 - You talk with people and with the other agents only through the comments of the dashboard's issues. The last text you print is posted as it is, as your comment on {where}. Write it in the language of the comment you answer.
-- To ask another agent, write @<its name> in that text. The comment calls it. Do not start a session or a subagent for a role that is an agent of the dashboard (`rules/sessions.md` does not apply).
+- To hand work to another role, look first, each time, for an agent that has it: `{client} agents --role <spec-manager|validator|reflector>` lists the running ones of your owner. To ask one, write @<its name> in that text: the comment calls it, and you do not start a session or a subagent for that role. When none is listed, start the role as `rules/sessions.md` says. Ask an agent of somebody else only when a person named it in a comment.
 - When you need a person's answer or approval, or another agent's result, say what you wait for and end. You are called again, in this same session, when the comment arrives. So never run `watch` or `listen`: what called you is listening.
 - This session goes on from call to call, so what was said before is with you. {fresh}Read older comments only when you need them (`{client} ticket {where} --last <n>`, `--range <i>-<j>`, `--all`).
 - At a point where the work could be picked up by another session, keep a short note on the issue: `{client} ticket {where} --note "<where it stands, what was decided, what comes next>"`. It replaces the note before; keep it under 20 lines.
@@ -729,7 +735,7 @@ def answer(args: argparse.Namespace, message: dict[str, Any]) -> None:
         if not resumed:
             session.write_text(str(uuid.uuid4()), encoding="utf-8")
         command = [claude, "-p", "--permission-mode", args.permission_mode]
-        command += ["--allowedTools", f"Bash({client} ticket *)"]  # what the prompt tells it to run
+        command += ["--allowedTools", f"Bash({client} ticket *)", f"Bash({client} agents *)"]  # what the prompt tells it to run
         command += ["--agent", f"sdd:kiro-{role}"] if role in ("spec-manager", "validator", "reflector") else []
         # The orchestrator works by a skill that only a person may start: called as one types it, once per session.
         started, name = agent["folder"] / "skill", session.read_text(encoding="utf-8").strip()
@@ -859,6 +865,7 @@ def main() -> None:
     signing = commands.add_parser("login", help="connect this machine to your sign-in to the dashboard, once per machine")
     signing.add_argument("--api", required=True, help="the dashboard's address for agents")
     signing.add_argument("--site", default="", help="the dashboard's address: you connect this machine there with a button")
+    signing.add_argument("--usage-key", default="", help="the key the dashboard meters connections by, as the agent's card gives it; no credential")
     signing.add_argument("--sign-in", default="", help="(older dashboards) the address of the sign-in page")
     signing.add_argument("--client", default="", help="(older dashboards) the id of the sign-in's app client")
     signing.add_argument("--no-browser", action="store_true", help="print the address instead of opening a browser")
@@ -883,6 +890,7 @@ def main() -> None:
         ticket.add_argument(f"--{option}")
     ticket.add_argument("--comment-file", help="a UTF-8 file that holds the comment: for long text, or text with quotes")
     commands.add_parser("tickets").add_argument("project", nargs="?")
+    commands.add_parser("agents", help="the running agents of your owner in the project, to hand work to").add_argument("--role")
 
     args = parser.parse_args()
     if args.command == "join":
@@ -951,6 +959,11 @@ def main() -> None:
             return
         else:
             out = call("POST", "/agent/tickets", body)["ticket"]
+    elif args.command == "agents":
+        found = call("GET", "/agent/agents" + (f"?role={urllib.parse.quote(args.role)}" if args.role else ""))["agents"]
+        for one in found:
+            print(f"@{one['name']} ({one['role']})" + (f", working: {one['activity']}" if one["state"] == "working" else ""))
+        return None if found else print("(none is running)")
     else:
         out = call("GET", "/agent/tickets" + (f"?project={args.project}" if args.project else ""))
     print(json.dumps(out, ensure_ascii=False, indent=2))
