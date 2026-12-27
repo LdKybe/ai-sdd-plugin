@@ -1,5 +1,7 @@
 # Technical Design Rules and Principles
 
+Contents: Core Design Principles · Documentation Standards · Section Authoring Guidance · Diagram Guidelines · Quality Metrics
+
 ## Core Design Principles
 
 ### 0. Boundary First

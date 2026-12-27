@@ -7,205 +7,63 @@ metadata:
   shared-rules: "tasks-generation.md, tasks-parallel-analysis.md"
 ---
 
-<!-- sdd:begin -->
-## Additions of the sdd plugin
+Paths: `${CLAUDE_PLUGIN_ROOT}` is this plugin's folder. Inside its rule and template files, `rules/…`, `templates/…`, and `scripts/…` mean the folders of the same names in it. Where a rule or template file of this skill differs from this text, this text holds.
 
-The text outside these marks is that of cc-sdd 3.1.0, with only names and paths adapted. Where it and an addition differ, the addition holds. `${CLAUDE_PLUGIN_ROOT}` is this plugin's folder; inside its rule and template files, `rules/…`, `templates/…`, and `scripts/…` mean the folders of the same names in it.
+# kiro-spec-tasks
 
+Write `.kiro/specs/{feature}/tasks.md`: the requirements and the design as tasks that can each be built, verified, and reviewed.
+
+## Rules that always hold
+
+- **Approvals**: the user approves the requirements only. Stop when they are not approved, or when `requirements.md` or `design.md` is missing; `-y` is the user's approval of them. Running this skill records the design as approved, and Step 4 records the tasks as approved, without asking. `-y` never skips a review.
 - **A `small` spec gets no tasks** (`${CLAUDE_PLUGIN_ROOT}/rules/change-size.md`). Point to `/sdd:kiro-impl {feature}`.
-- **Approvals**: the user approves the requirements only. Stop when they are not approved; `-y` is the user's approval of them. Running this skill records the design as approved, and Step 4 records the tasks as approved (`approvals.tasks.approved: true`, `ready_for_implementation: true`) without asking.
-- **Tests**: the phases, the skeleton task, where tests are written, and `_Interfaces:_` follow "Tasks" in `${CLAUDE_PLUGIN_ROOT}/rules/test-interfaces.md`.
+- **Questions** go into the QA record (`${CLAUDE_PLUGIN_ROOT}/rules/qa-record.md`). While one is not settled, do not write `tasks.md`.
+- **A gap or a contradiction in the requirements or the design** stops the plan. Name it and send the user back to that document; do not invent filler tasks.
+- **Existing behavior**: no task removes what `## Behavior Removals` does not list. Work that destroys something git does not hold is a task of its own (`${CLAUDE_PLUGIN_ROOT}/rules/behavior.md`, "Work git cannot undo").
+- **Language**: headings and the annotation lines that begin with `_` stay in English; the content is written in the language of `spec.json` (`${CLAUDE_PLUGIN_ROOT}/rules/spec-language.md`).
+
+## Steps
+
+### Step 1: Gather context
+
+`spec.json`, `requirements.md`, `design.md`, and an existing `tasks.md`, which you merge with the new content; `product.md`, `tech.md`, and `structure.md` in `.kiro/steering/`; `rules/tasks-generation.md` and `rules/tasks-parallel-analysis.md` in this skill's folder; `${CLAUDE_PLUGIN_ROOT}/rules/test-interfaces.md`, "Tasks"; and `${CLAUDE_PLUGIN_ROOT}/templates/specs/tasks.md` for the format. Reuse what the conversation already holds. Read further steering files, and skills the user asked for or that fit the task's domain (design, accessibility, UX), only as far as this work needs them, also for a small task; required checks and project rules stay.
+
+### Step 2: Draft
+
+Follow `rules/tasks-generation.md`. Keep the draft in the conversation; do not write `tasks.md` yet.
+
+- **Phases, the skeleton task, where tests are written, and `_Interfaces:_`** follow "Tasks" in `test-interfaces.md`.
+- **Size**: a sub-task is 1-3 hours of work inside one responsibility boundary, with a deliverable that can be verified and at least one detail bullet that says what "done" looks like. Work that crosses boundaries is an explicit integration task.
+- **Nothing is assumed to exist**: scaffolding, manifests, a runtime, an SDK, build configuration, or host integration a task needs is a task before it.
+- **Requirement IDs** are listed as numbers only, separated by commas. If a requirement has no numeric ID, stop and have `requirements.md` fixed.
+- **Dependencies** across boundaries that the order does not show are declared with `_Depends: X.X_`. `(P)` marks the tasks that meet the parallel criteria; say what prevents it where a task only looks parallel. With `--sequential`, use no `(P)`.
 - **Coverage without a components section** (a `standard` design): check it against every file of the File Structure Plan, every decision that constrains the implementation, and every item of the Testing Strategy. `_Boundary:_` then names a file or a directory of the File Structure Plan. Do not send a design back for a section its size leaves out.
 - **`## Release`**: when a requirement is met only by publishing, or by a check on a real device, put the steps in this section after the tasks, with who does each one and a line for its result. The implementer does not carry them out; the orchestrator and the user do, after the last review. A README the design names belongs to the task whose work it describes.
-- **Language**: headings and the annotation lines that begin with `_` stay in English; the content is written in the language of `spec.json` (`${CLAUDE_PLUGIN_ROOT}/rules/spec-language.md`).
-- **Questions** go into the QA record (`${CLAUDE_PLUGIN_ROOT}/rules/qa-record.md`). While one is not settled, do not write `tasks.md`.
-- **Existing behavior**: no task removes what `## Behavior Removals` does not list. Work that destroys something git does not hold is a task of its own (`${CLAUDE_PLUGIN_ROOT}/rules/behavior.md`, "Work git cannot undo").
 - **Lean**: for a target, add the tasks of `${CLAUDE_PLUGIN_ROOT}/rules/lean.md`, "Tasks".
-- **Reviews** (Step 3.5, and the wording review of the tasks before Step 4, `${CLAUDE_PLUGIN_ROOT}/rules/wording-review.md`): each by a fresh subagent, never by yourself. If you cannot launch one, write the draft to `tasks.md`, leave `spec.json` as it is, commit, and follow "Helpers" in `${CLAUDE_PLUGIN_ROOT}/rules/roles.md`.
-- **After Step 4**: commit both files and push.
-<!-- sdd:end -->
 
-# kiro-spec-tasks Skill
+### Step 3: Review the plan
 
-## Core Mission
-- **Success Criteria**:
-  - All requirements mapped to specific tasks
-  - Tasks properly sized (1-3 hours each)
-  - Clear task progression with proper hierarchy
-  - Natural language descriptions focused on capabilities
-  - A lightweight task-plan sanity review confirms the task graph is executable before `tasks.md` is written
+Run the Task Plan Review Gate of `rules/tasks-generation.md`: every requirement ID and every component, contract, integration point, runtime prerequisite, and validation concern of the design is covered, every task can be carried out as written, and the markers match the dependencies. Repair and run it again, at most 2 repair passes.
 
-## Execution Steps
+### Step 3.5: Independent review
 
-### Step 1: Gather Context
+Have a fresh subagent review the task graph, never yourself. Give it only the paths of `requirements.md`, `design.md`, and the task rules, the draft, and an existing `tasks.md`; no summary of yours. It checks only:
+- hidden prerequisites or missing setup tasks
+- mistakes in dependencies or order
+- overlapping boundaries or unclear ownership between tasks
+- tasks that are too large, too vague, cross boundaries without being integration tasks, or have no verifiable deliverable
+- contradictions between requirements, design, and tasks
 
-Reuse steering/spec context already available from conversation; load missing context below.
-Select skills for the current task even when steering/spec context is already available:
-- `.kiro/specs/{feature}/spec.json`, `requirements.md`, `design.md`
-- `.kiro/specs/{feature}/tasks.md` (if exists, for merge mode)
-- Core steering context: `product.md`, `tech.md`, `structure.md`
-- Additional steering files only when directly relevant to requirements coverage, design boundaries, runtime prerequisites, or team conventions that affect task executability
-- Use explicitly requested skills and task-relevant local skills/playbooks, including design, accessibility, and UX. Select by description and read only needed guidance, even for small tasks; preserve required checks and host/project rules.
+It returns `PASS`, `NEEDS_FIXES`, or `RETURN_TO_DESIGN`.
+- `NEEDS_FIXES`: repair the draft once and have it reviewed once more. If the second verdict is not `PASS`, stop without writing `tasks.md` or approving it, and report the findings.
+- `RETURN_TO_DESIGN`: stop without writing `tasks.md`, and name the exact gap.
 
-- Determine execution mode:
-  - `sequential = (sequential flag is true)`
+Then have the tasks reviewed for wording, by a fresh subagent as well (`${CLAUDE_PLUGIN_ROOT}/rules/wording-review.md`). If you cannot launch a subagent for either review, write the draft to `tasks.md`, leave `spec.json` as it is, commit, and follow "Helpers" in `${CLAUDE_PLUGIN_ROOT}/rules/roles.md`.
 
-**Validate approvals**:
-- If auto-approve flag (`-y`) is true: Auto-approve requirements and design in spec.json. Tasks approval is also handled automatically in Step 4.
-- Otherwise: Verify both approved (stop if not, see Safety & Fallback)
+### Step 4: Write
 
-### Step 2: Generate Implementation Tasks
+Only after both reviews passed: write `tasks.md`. In `spec.json`, set `phase: "tasks-generated"`, `approvals.requirements.approved: true`, `approvals.design.approved: true`, `approvals.tasks` to `generated: true` and `approved: true`, `ready_for_implementation: true`, and `updated_at`. Commit both files and push.
 
-- Read `rules/tasks-generation.md` from this skill's directory for principles
-- Read `rules/tasks-parallel-analysis.md` from this skill's directory for parallel judgement criteria
-- Read `${CLAUDE_PLUGIN_ROOT}/templates/specs/tasks.md` for format (supports `(P)` markers)
+## Output
 
-#### Parallel Research
-
-The following research areas are independent and can be executed in parallel:
-1. **Context loading**: Spec documents (requirements.md, design.md), steering files
-2. **Rules loading**: tasks-generation.md, tasks-parallel-analysis.md, tasks template
-
-After all parallel research completes, synthesize findings before generating tasks.
-
-**Generate task list following all rules**:
-- Use language specified in spec.json
-- Map all requirements to tasks and list numeric requirement IDs only (comma-separated) without descriptive suffixes, parentheses, translations, or free-form labels
-- Ensure all design components included
-- Verify task progression is logical and incremental
-- Ensure each executable sub-task includes at least one detail bullet that states what "done" looks like in observable terms
-- Keep normal implementation tasks within a single responsibility boundary; if work crosses boundaries, make it an explicit integration task
-- Apply `(P)` markers to tasks that satisfy parallel criteria when `!sequential`
-- Explicitly note dependencies preventing `(P)` when tasks appear parallel but are not safe
-- If sequential mode is true, omit `(P)` entirely
-- If existing tasks.md found, merge with new content
-
-### Step 3: Review Task Plan
-
-- Keep the draft task plan in working memory; do NOT write `tasks.md` yet
-- Run the `Task Plan Review Gate` from `rules/tasks-generation.md`
-- Review coverage:
-  - Every requirement ID appears in at least one task
-  - Every design component, contract, integration point, runtime prerequisite, and validation concern is represented
-- Review executability:
-  - Each sub-task is an executable 1-3 hour work unit
-  - Each sub-task has a verifiable deliverable
-  - Each executable sub-task includes an observable completion bullet
-  - No implicit prerequisites remain hidden
-  - `_Depends:_`, `_Boundary:_`, and `(P)` markers still match the dependency graph and architecture boundaries
-- If issues are task-plan-local, repair the draft and re-run the review gate before writing
-- Keep the review bounded to at most 2 repair passes
-- If review exposes a real requirements/design gap or contradiction, stop and send the user back to requirements/design instead of inventing filler tasks
-
-### Step 3.5: Run Task-Graph Sanity Review
-
-Before writing `tasks.md`, run one lightweight independent sanity review of the task graph.
-
-- If fresh subagent dispatch is available, spawn one fresh review subagent for this step and record the review mode as `independent`. Otherwise perform the same review in the current context and record the mode as `inline`.
-- Provide only file paths, the draft task plan, and merge context if an existing `tasks.md` is being updated. The reviewer should read `requirements.md`, `design.md`, and the task-generation rules directly instead of relying on a parent-synthesized coverage summary.
-- Check only:
-  - hidden prerequisites or missing setup tasks
-  - dependency or ordering mistakes
-  - boundary overlap or ambiguous ownership between tasks
-  - tasks that are too large, too vague, cross boundaries without being explicit integration tasks, or are missing a verifiable deliverable
-  - contradictions introduced between requirements, design, and the task graph
-- Return one verdict:
-  - `PASS`
-  - `NEEDS_FIXES`
-  - `RETURN_TO_DESIGN`
-- If `NEEDS_FIXES`, repair the draft once and re-run the sanity review one time.
-- If the second verdict is not `PASS`, stop without writing `tasks.md` or approving the task plan. Report the remaining findings; do not retry again or advance to Finalize.
-- If `RETURN_TO_DESIGN`, stop without writing `tasks.md` and point back to the exact gap in requirements/design.
-- Keep this bounded. Do not turn it into a second full planning cycle.
-
-### Step 4: Finalize
-
-Proceed only when the Task Plan Review Gate is satisfied and the latest task-graph sanity verdict is `PASS`. The `-y` flag never bypasses these review gates.
-
-**Write tasks.md**:
-- Create/update `.kiro/specs/{feature}/tasks.md`
-- Update spec.json metadata:
-  - Set `phase: "tasks-generated"`
-  - Set `approvals.tasks.generated: true, approved: false`
-  - Set `approvals.requirements.approved: true`
-  - Set `approvals.design.approved: true`
-  - Update `updated_at` timestamp
-
-**Approval**:
-- If auto-approve flag (`-y`) is true:
-  - Set `approvals.tasks.approved: true` in spec.json
-  - Display task summary (task count, major groups, parallel markers)
-  - Respond: "Tasks generated and auto-approved. Start implementation with `/sdd:kiro-impl {feature}`"
-- Otherwise (interactive):
-  - Display a summary of the generated tasks (task count, major groups, parallel markers)
-  - Ask the user: "Tasks generated. Approve and proceed to implementation?"
-  - If the user approves:
-    - Set `approvals.tasks.approved: true` in spec.json
-    - Respond: "Tasks approved. Start implementation with `/sdd:kiro-impl {feature}`"
-  - If the user wants changes:
-    - Keep `approvals.tasks.approved: false`
-    - Respond with guidance on what to adjust and re-run
-
-## Critical Constraints
-- **Task Integration**: Every task must connect to the system (no orphaned work)
-- **Boundary annotations**: Required for `(P)` tasks, recommended for all (`_Boundary: ComponentName_`)
-- **Explicit dependencies**: Cross-boundary non-obvious dependencies declared with `_Depends: X.X_`
-- **Executable deliverable granularity**: Each task must produce a verifiable deliverable (file, endpoint, UI component, config). Infrastructure tasks (project scaffolding, manifest, host integration, build config) must be explicit — never assume they exist
-- **Observable done state**: Each executable sub-task must include at least one detail bullet that makes the completed state visible without adding new bookkeeping fields
-- **No implicit prerequisites**: If a task requires a runtime, SDK, framework setup, or config file, that setup must be a separate preceding task
-
-## Output Description
-
-Provide brief summary in the language specified in spec.json:
-
-1. **Status**: Confirm tasks generated at `.kiro/specs/{feature}/tasks.md`
-2. **Task Summary**:
-   - Total: X major tasks, Y sub-tasks
-   - All Z requirements covered
-   - Average task size: 1-3 hours per sub-task
-3. **Quality Validation**:
-   - All requirements mapped to tasks
-   - Design coverage and runtime prerequisites reviewed
-   - Task dependencies verified
-   - Task plan review gate passed
-   - Task-graph sanity review: `PASS`; report the actual mode (`independent` or `inline`)
-   - Testing tasks included
-4. **Next Action**: Review tasks and proceed when ready
-
-**Format**: Concise (under 200 words)
-
-## Safety & Fallback
-
-### Error Scenarios
-
-**Requirements or Design Not Approved**:
-- **Stop Execution**: Cannot proceed without approved requirements and design
-- **User Message**: "Requirements and design must be approved before task generation"
-- **Suggested Action**: "Run `/sdd:kiro-spec-tasks {feature} -y` to auto-approve all (requirements, design, and tasks) and proceed"
-
-**Missing Requirements or Design**:
-- **Stop Execution**: Both documents must exist
-- **User Message**: "Missing requirements.md or design.md at `.kiro/specs/{feature}/`"
-- **Suggested Action**: "Complete requirements and design phases first"
-
-**Incomplete Requirements Coverage**:
-- **Warning**: "Not all requirements mapped to tasks. Review coverage."
-- **User Action Required**: Confirm intentional gaps or regenerate tasks
-
-**Spec Gap Found During Task Review**:
-- **Stop Execution**: Do not write a patched-over `tasks.md`
-- **User Message**: "Requirements/design do not provide enough clear coverage to generate an executable task plan"
-- **Suggested Action**: "Refine requirements.md or design.md, then re-run `/sdd:kiro-spec-tasks {feature}`"
-
-**Template/Rules Missing**:
-- **User Message**: "Template or rules files missing in `${CLAUDE_PLUGIN_ROOT}/`"
-- **Fallback**: Use inline basic structure with warning
-- **Suggested Action**: "Check repository setup or restore template files"
-- **Missing Numeric Requirement IDs**:
-  - **Stop Execution**: All requirements in requirements.md MUST have numeric IDs. If any requirement lacks a numeric ID, stop and request that requirements.md be fixed before generating tasks.
-
-### Next Phase: Implementation
-
-Tasks are approved in Step 4 via user confirmation. Once approved:
-- Autonomous implementation: `/sdd:kiro-impl {feature}`
-- Specific tasks only: `/sdd:kiro-impl {feature} 1.1,1.2`
+Under 200 words, in the language of `spec.json`: the path, the number of major tasks and sub-tasks, that every requirement is covered, the verdicts of the reviews, and the next command: `/sdd:kiro-impl {feature}`, or `/sdd:kiro-impl {feature} 1.1,1.2` for some tasks only.

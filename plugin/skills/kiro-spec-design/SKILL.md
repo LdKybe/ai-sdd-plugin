@@ -7,219 +7,72 @@ metadata:
   shared-rules: "design-principles.md, design-discovery-full.md, design-discovery-light.md, design-synthesis.md, design-review-gate.md"
 ---
 
-<!-- sdd:begin -->
-## Additions of the sdd plugin
+Paths: `${CLAUDE_PLUGIN_ROOT}` is this plugin's folder. Inside its rule and template files, `rules/…`, `templates/…`, and `scripts/…` mean the folders of the same names in it. Where a rule or template file of this skill differs from this text, this text holds.
 
-The text outside these marks is that of cc-sdd 3.1.0, with only names and paths adapted. Where it and an addition differ, the addition holds. `${CLAUDE_PLUGIN_ROOT}` is this plugin's folder; inside its rule and template files, `rules/…`, `templates/…`, and `scripts/…` mean the folders of the same names in it.
+# kiro-spec-design
 
-- **Change size** (`${CLAUDE_PLUGIN_ROOT}/rules/change-size.md`): a `small` spec gets no design; stop and point to `/sdd:kiro-impl {feature}`. When `spec.json` has no `change_size`, decide `standard` or `large` now. A `standard` design has `## Boundary Commitments`, `## File Structure Plan`, `## Design Decisions`, and `## Testing Strategy`, and another section of the template only when an implementer would build the wrong thing without it. A `large` design has them all. The review gate checks the sections the design has; a section left out by its size is not a finding. As soon as a criterion for `large` holds, raise the size and fill in the rest.
-- **`## Design Decisions`**, before `## File Structure Plan`: what a reader cannot recover from the code. Per decision, **Decision**, **Why**, and **Not chosen**. `research.md` keeps the investigation behind them.
-- **Without `## Requirements Traceability`**, each requirement ID stands on the entry of the File Structure Plan or the decision that realizes it, and on the item of the Testing Strategy that verifies it.
-- **Tests**: `## Testing Strategy` starts with the tables of `${CLAUDE_PLUGIN_ROOT}/rules/test-interfaces.md`, "Design". Tests follow `${CLAUDE_PLUGIN_ROOT}/rules/test-rules.md`.
-- **Language**: headings, table headers, and labels stay in English; the content is written in the language of `spec.json` (`${CLAUDE_PLUGIN_ROOT}/rules/spec-language.md`).
-- **`-y` is the user's approval** of the requirements. Use it only when the user gave it, or when the skill that runs this one says so after the user agreed. It does not answer a question.
+Write `.kiro/specs/{feature}/design.md`: how the approved requirements are realized, with the responsibility boundary explicit enough to guide the tasks and the review. The investigation behind it goes to `research.md`.
+
+## Rules that always hold
+
+- **Approved requirements first.** When they are missing or not approved, stop and name `/sdd:kiro-spec-requirements {feature}`. `-y` is the user's approval: use it only when the user gave it, or when the skill that runs this one says so after the user agreed. It does not answer a question.
+- **Change size** (`${CLAUDE_PLUGIN_ROOT}/rules/change-size.md`): a `small` spec gets no design; stop and point to `/sdd:kiro-impl {feature}`. When `spec.json` has no `change_size`, decide `standard` or `large` now. As soon as a criterion for `large` holds, raise the size and fill in the rest.
+- **The design removes only what `## Behavior Removals` lists** (`${CLAUDE_PLUGIN_ROOT}/rules/behavior.md`). "Simplify" in `rules/design-synthesis.md` is about how things are built, not about what the user can do.
+- **Questions**: a gap in the requirements, or a trade-off only the user can decide, goes into the QA record (`${CLAUDE_PLUGIN_ROOT}/rules/qa-record.md`). While one is not settled, do not write `design.md`. A gap in the requirements is fixed in `requirements.md`, never papered over here.
 - **The design does not wait for the user's approval.** Report it and name the next command; `/sdd:kiro-spec-tasks` records it as approved.
-- **Questions**: a gap in the requirements, or a trade-off only the user can decide, goes into the QA record (`${CLAUDE_PLUGIN_ROOT}/rules/qa-record.md`). While one is not settled, do not write `design.md`.
-- **Read as well** (Step 1): the QA record, and `.kiro/baseline/<feature>/design.md` of each feature the spec changes.
-- **Existing behavior**: the design removes only what `## Behavior Removals` lists (`${CLAUDE_PLUGIN_ROOT}/rules/behavior.md`). "Simplify" in `rules/design-synthesis.md` is about how things are built, not about what the user can do. Work that destroys or converts something git does not hold gets a decision that names it.
-- **Lean**: when `spec.json` does not say whether the spec is a Lean target, decide it now. For a target, write the model and prove its conditions before Step 4, and add `## Lean Model` to `design.md` (`${CLAUDE_PLUGIN_ROOT}/rules/lean.md`, "Design").
-- **Before Step 6**: have `design.md` and `research.md` reviewed for wording by a fresh subagent (`${CLAUDE_PLUGIN_ROOT}/rules/wording-review.md`). If you cannot launch one, write the draft files, leave `spec.json` as it is, commit, and follow "Helpers" in `${CLAUDE_PLUGIN_ROOT}/rules/roles.md`.
-- **After Step 6**: commit the files by path and push. Report the change size and the Lean decision with their reasons.
-<!-- sdd:end -->
+- **Requirement IDs**: only the numeric ones of `requirements.md` (`1.1`). When it has none, or headings like "Requirement A", stop and have it fixed.
+- **Language**: headings, table headers, and labels stay in English; the content is written in the language of `spec.json` (`${CLAUDE_PLUGIN_ROOT}/rules/spec-language.md`).
 
-# kiro-spec-design Skill
+## Steps
 
-## Core Mission
-- **Success Criteria**:
-  - All requirements mapped to technical components with clear interfaces
-  - The design makes responsibility boundaries explicit enough to guide task generation and review
-  - Appropriate architecture discovery and research completed
-  - Design aligns with steering context and existing patterns
-  - Visual diagrams included for complex architectures
+### Step 1: Gather context
 
-## Execution Steps
+- `spec.json`, `requirements.md`, the QA record, `research.md`, and an existing `design.md`, which you revise instead of starting over
+- `product.md`, `tech.md`, and `structure.md` in `.kiro/steering/` (when they are missing, go on and say so), and `.kiro/baseline/<feature>/design.md` of each feature the spec changes
+- `${CLAUDE_PLUGIN_ROOT}/templates/specs/design.md` and `${CLAUDE_PLUGIN_ROOT}/templates/specs/research.md`, and `rules/design-principles.md` in this skill's folder
 
-### Step 1: Gather Context
+Reuse what the conversation already holds. Read further steering files, and skills the user asked for or that fit the task's domain (design, accessibility, UX), only as far as this work needs them, also for a small task; required checks and project rules stay. Consult the skills of the domain also when you build by hand without a new library.
 
-Reuse steering/spec context already available from conversation; load missing context below.
-Select skills for the current task even when steering/spec context is already available:
-- `.kiro/specs/{feature}/spec.json`, `requirements.md`, `design.md` (if exists)
-- `.kiro/specs/{feature}/research.md` (if exists, contains gap analysis from `/sdd:kiro-validate-gap`)
-- Core steering context: `product.md`, `tech.md`, `structure.md`
-- Additional steering files only when directly relevant to requirement coverage, architecture boundaries, integrations, runtime prerequisites, security/performance constraints, or team conventions that affect implementation readiness
-- Use explicitly requested skills and task-relevant local skills/playbooks, including design, accessibility, and UX. Select by description and read only needed guidance, even for small tasks; preserve required checks and host/project rules.
-- Consult relevant domain skills even when building by hand without adopting a new library.
-- `${CLAUDE_PLUGIN_ROOT}/templates/specs/design.md` for document structure
-- Read `rules/design-principles.md` from this skill's directory for design principles
-- `${CLAUDE_PLUGIN_ROOT}/templates/specs/research.md` for discovery log structure
+### Step 2: Research
 
-**Validate requirements approval**:
-- If auto-approve flag is true: Auto-approve requirements in spec.json
-- Otherwise: Verify approval status (stop if unapproved, see Safety & Fallback)
+Classify the feature and read the rule that fits, in this skill's folder:
+- **New feature or complex integration**: `rules/design-discovery-full.md`, with WebSearch and WebFetch for current practice, dependencies (APIs, versions, compatibility), official documentation, known issues, performance, and security
+- **Extension**: `rules/design-discovery-light.md`, with a look at the integration points and existing patterns in the code
+- **Simple addition** (CRUD, UI): a quick check of the existing patterns, without subagents
 
-### Step 2: Discovery & Analysis
+Codebase analysis and outside research do not depend on each other. Give them to subagents where that keeps raw data out of this conversation, and ask for a summary of findings.
 
-**Critical: This phase ensures design is based on complete, accurate information.**
+Write to `research.md`: scope and key findings, what was investigated with sources and implications, the architecture options, decisions with their reasons, integration points, risks, boundary candidates and likely revalidation triggers, and the skills you consulted.
 
-1. **Classify Feature Type**:
-   - **New Feature** (greenfield) → Full discovery required
-   - **Extension** (existing system) → Integration-focused discovery
-   - **Simple Addition** (CRUD/UI) → Minimal or no discovery
-   - **Complex Integration** → Comprehensive analysis required
+### Step 3: Synthesize
 
-2. **Execute Appropriate Discovery Process**:
+Apply `rules/design-synthesis.md` yourself; it needs the whole picture. Record the generalizations, build-or-adopt decisions, and simplifications in `research.md`.
 
-   **For Complex/New Features**:
-   - Read and execute `rules/design-discovery-full.md` from this skill's directory
-   - Conduct thorough research using WebSearch/WebFetch:
-     - Latest architectural patterns and best practices
-     - External dependency verification (APIs, libraries, versions, compatibility)
-     - Official documentation, migration guides, known issues
-     - Performance benchmarks and security considerations
+**Lean**: when `spec.json` does not say whether the spec is a Lean target, decide it now. For a target, write the model and prove its conditions before Step 4, and add `## Lean Model` to `design.md` (`${CLAUDE_PLUGIN_ROOT}/rules/lean.md`, "Design").
 
-   **For Extensions**:
-   - Read and execute `rules/design-discovery-light.md` from this skill's directory
-   - Focus on integration points, existing patterns, compatibility
-   - Use Grep to analyze existing codebase patterns
+### Step 4: Draft
 
-   **For Simple Additions**:
-   - Skip formal discovery, quick pattern check only
+Follow the structure and instructions of the template. Keep the draft in the conversation until Step 5 passes.
 
-#### Parallel Research (subagent dispatch)
+- **Sections**: a `standard` design has `## Boundary Commitments`, `## File Structure Plan`, `## Design Decisions`, and `## Testing Strategy`, and another section of the template only when an implementer would build the wrong thing without it. A `large` design has them all.
+- **Boundary first**: before anything else, what this spec owns, what it does not own, which dependencies are allowed, and which changes make others validate again.
+- **File Structure Plan**: concrete paths, each with one clear responsibility, and whether the file is created or changed. It drives the `_Boundary:_` of the tasks; a vague one produces a vague implementation.
+- **`## Design Decisions`**, before `## File Structure Plan`: what a reader cannot recover from the code. Per decision, **Decision**, **Why**, and **Not chosen**. `research.md` keeps the investigation behind them. Work that destroys or converts something git does not hold gets a decision that names it.
+- **`## Testing Strategy`** starts with the tables of `${CLAUDE_PLUGIN_ROOT}/rules/test-interfaces.md`, "Design". Derive each item from an acceptance criterion: name the component and behavior, and what is verified and why, not "test login works". Tests follow `${CLAUDE_PLUGIN_ROOT}/rules/test-rules.md`.
+- **Without `## Requirements Traceability`**, each requirement ID stands on the entry of the File Structure Plan or the decision that realizes it, and on the item of the Testing Strategy that verifies it.
+- **Types**: strong typing in the way of the project's language. Explicit types and no unsafe casts in statically typed ones, never `any` in TypeScript, type hints and validation at the boundaries in dynamic ones. Public interfaces are documented.
+- Use the findings of Steps 2 and 3 throughout, and diagrams where the architecture is complex.
 
-The following research areas are independent and can be dispatched as **subagents** via the Agent tool. The agent should decide the optimal decomposition based on feature complexity — split, merge, add, or skip subagents as needed. Each subagent returns a **findings summary** (not raw data) to keep the main context clean for synthesis.
+### Step 5: Review the draft
 
-**Typical research areas** (adjust as appropriate):
-- **Codebase analysis**: Existing architecture patterns, integration points, code conventions (using Grep/Glob)
-- **External research**: Dependencies, APIs, latest best practices (using WebSearch/WebFetch)
-- **Context loading** (usually main context): Steering files, design principles, discovery rules, templates
+Run `rules/design-review-gate.md` on the sections the design has; a section left out by its size is not a finding. Repair what is local to the draft and review again, at most 2 repair passes. A real gap in the requirements stops the design.
 
-For simple additions, skip subagent dispatch entirely and do a quick pattern check in main context.
+Then have `design.md` and `research.md` reviewed for wording by a fresh subagent (`${CLAUDE_PLUGIN_ROOT}/rules/wording-review.md`). If you cannot launch one, write the draft files, leave `spec.json` as it is, commit, and follow "Helpers" in `${CLAUDE_PLUGIN_ROOT}/rules/roles.md`.
 
-After all findings return, synthesize in main context before proceeding.
+### Step 6: Write
 
-3. **Retain Discovery Findings for Step 3**:
-   - External API contracts and constraints
-   - Technology decisions with rationale
-   - Existing patterns to follow or extend
-   - Integration points and dependencies
-   - Identified risks and mitigation strategies
-   - Boundary candidates, out-of-boundary decisions, and likely revalidation triggers
+Write `design.md` and `research.md`. In `spec.json`, set `phase: "design-generated"`, `approvals.design` to `generated: true` and `approved: false`, `approvals.requirements.approved: true`, and `updated_at`. Commit the files by path and push.
 
-4. **Persist Findings to Research Log**:
-   - Create or update `.kiro/specs/{feature}/research.md` using the shared template
-   - Summarize discovery scope and key findings
-   - Record investigations with sources and implications
-   - Document architecture pattern evaluation, design decisions, and risks
-   - If `research.md` already exists, briefly record consulted skills and the guidance used in its existing research notes.
-   - Use the language specified in spec.json when writing or updating `research.md`
+## Output
 
-### Step 3: Synthesis
-
-**Apply design synthesis to discovery findings before writing.**
-
-- Read and apply `rules/design-synthesis.md` from this skill's directory
-- This step requires the full picture from discovery findings — execute in main context, not in a subagent
-- Record synthesis outcomes (generalizations found, build-vs-adopt decisions, simplifications) in `research.md`
-
-### Step 4: Generate Design Draft
-
-1. **Generate Design Draft**:
-   - **Follow specs/design.md template structure and generation instructions strictly**
-   - **Boundary-first requirement**: Before expanding supporting sections, make the boundary explicit. The draft must clearly define what this spec owns, what it does not own, which dependencies are allowed, and what changes would require downstream revalidation.
-   - **Integrate all discovery findings and synthesis outcomes**: Use researched information (APIs, patterns, technologies) and synthesis decisions (generalizations, build-vs-adopt, simplifications) throughout component definitions, architecture decisions, and integration points
-   - **File Structure Plan** (required): Populate the File Structure Plan section with concrete file paths and responsibilities. Analyze the codebase to determine which files need to be created vs. modified. Each file must have one clear responsibility. This section directly drives task `_Boundary:_` annotations and implementation Task Briefs — vague file structures produce vague implementations.
-   - **Testing Strategy**: Derive test items from requirements' acceptance criteria, not generic patterns. Each test item should reference specific components and behaviors from this design. E2E paths must map to the critical user flows identified in requirements. Avoid vague entries like "test login works" -- instead specify what is being verified and why it matters.
-   - If existing design.md found in Step 1, use it as reference context (merge mode)
-   - Apply design rules: Type Safety, Visual Communication, Formal Tone
-   - Use language specified in spec.json
-   - Keep this as a draft until the review gate passes; do not write `design.md` yet
-
-### Step 5: Review Design Draft
-
-- Read and apply `rules/design-review-gate.md` from this skill's directory
-- Verify requirements coverage, architecture readiness, and implementation executability before finalizing the design
-- If issues are local to the draft, repair the design and review again
-- Keep the review bounded to at most 2 repair passes
-- If the draft exposes a real requirements/design gap, stop and return to requirements clarification instead of papering over it in `design.md`
-
-### Step 6: Finalize Design Document
-
-1. **Write Final Design**:
-   - Write `.kiro/specs/{feature}/design.md` only after the design review gate passes
-   - Write research.md with discovery findings and synthesis outcomes (if not already written)
-
-2. **Update Metadata** in spec.json:
-
-   - Set `phase: "design-generated"`
-   - Set `approvals.design.generated: true, approved: false`
-   - Set `approvals.requirements.approved: true`
-   - Update `updated_at` timestamp
-
-## Critical Constraints
- - **Type Safety**:
-   - Enforce strong typing aligned with the project's technology stack.
-   - For statically typed languages, define explicit types/interfaces and avoid unsafe casts.
-   - For TypeScript, never use `any`; prefer precise types and generics.
-   - For dynamically typed languages, provide type hints/annotations where available (e.g., Python type hints) and validate inputs at boundaries.
-   - Document public interfaces and contracts clearly to ensure cross-component type safety.
-- **Requirements Traceability IDs**: Use numeric requirement IDs only (e.g. "1.1", "1.2", "3.1", "3.3") exactly as defined in requirements.md. Do not invent new IDs or use alphabetic labels.
-
-## Output Description
-
-**Command execution output** (separate from design.md content):
-
-Provide brief summary in the language specified in spec.json:
-
-1. **Status**: Confirm design document generated at `.kiro/specs/{feature}/design.md`
-2. **Discovery Type**: Which discovery process was executed (full/light/minimal)
-3. **Key Findings**: 2-3 critical insights from discovery that shaped the design
-4. **Review Gate**: Confirm the design review gate passed
-5. **Next Action**: Approval workflow guidance (see Safety & Fallback)
-6. **Research Log**: Confirm `research.md` updated with latest decisions
-
-**Format**: Concise Markdown (under 200 words) - this is the command output, NOT the design document itself
-
-**Note**: The actual design document follows `${CLAUDE_PLUGIN_ROOT}/templates/specs/design.md` structure.
-
-## Safety & Fallback
-
-### Error Scenarios
-
-**Requirements Not Approved**:
-- **Stop Execution**: Cannot proceed without approved requirements
-- **User Message**: "Requirements not yet approved. Approval required before design generation."
-- **Suggested Action**: "Run `/sdd:kiro-spec-design {feature} -y` to auto-approve requirements and proceed"
-
-**Missing Requirements**:
-- **Stop Execution**: Requirements document must exist
-- **User Message**: "No requirements.md found at `.kiro/specs/{feature}/requirements.md`"
-- **Suggested Action**: "Run `/sdd:kiro-spec-requirements {feature}` to generate requirements first"
-
-**Template Missing**:
-- **User Message**: "Template file missing at `${CLAUDE_PLUGIN_ROOT}/templates/specs/design.md`"
-- **Suggested Action**: "Check repository setup or restore template file"
-- **Fallback**: Use inline basic structure with warning
-
-**Steering Context Missing**:
-- **Warning**: "Steering directory empty or missing - design may not align with project standards"
-- **Proceed**: Continue with generation but note limitation in output
-
-**Invalid Requirement IDs**:
-  - **Stop Execution**: If requirements.md is missing numeric IDs or uses non-numeric headings (for example, "Requirement A"), stop and instruct the user to fix requirements.md before continuing.
-
-**Spec Gap Found During Design Review**:
-- **Stop Execution**: Do not write a patched-over `design.md`
-- **User Message**: "Design review found a real spec gap or ambiguity that must be resolved before design can be finalized."
-- **Suggested Action**: Clarify or fix `requirements.md`, then re-run `/sdd:kiro-spec-design {feature}`
-
-### Next Phase: Task Generation
-
-**If Design Approved**:
-- **Optional**: Run `/sdd:kiro-validate-design {feature}` for interactive quality review
-- Run `/sdd:kiro-spec-tasks {feature}` to generate implementation tasks
-- Or `/sdd:kiro-spec-tasks {feature} -y` to auto-approve and proceed directly
-
-**If Modifications Needed**:
-- Provide feedback and re-run `/sdd:kiro-spec-design {feature}`
-- Existing design used as reference (merge mode)
+Under 200 words, in the language of `spec.json`: the files, which kind of research ran, the 2-3 findings that shaped the design, that the review gate passed, the change size and the Lean decision with their reasons, and the next command, `/sdd:kiro-spec-tasks {feature}`. `/sdd:kiro-validate-design {feature}` is an optional review before that. For changes, run this skill again.

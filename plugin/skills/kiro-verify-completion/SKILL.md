@@ -5,129 +5,39 @@ allowed-tools: Read, Bash, Grep, Glob
 argument-hint: <claim-type> <claim>
 ---
 
-<!-- sdd:begin -->
-## Additions of the sdd plugin
-
-The text outside these marks is that of cc-sdd 3.1.0, with only names and paths adapted. Where it and an addition differ, the addition holds. `${CLAUDE_PLUGIN_ROOT}` is this plugin's folder; inside its rule and template files, `rules/…`, `templates/…`, and `scripts/…` mean the folders of the same names in it.
-
-- **`FEATURE_GO` requires as well**: the result of the quality gate (`${CLAUDE_PLUGIN_ROOT}/rules/quality.md`), of the reading of existing behavior (`${CLAUDE_PLUGIN_ROOT}/rules/behavior.md`), and, for a Lean target, of the Lean check (`${CLAUDE_PLUGIN_ROOT}/rules/lean.md`).
-- **For a `small` spec** (`${CLAUDE_PLUGIN_ROOT}/rules/change-size.md`), `FEATURE_GO` has no tasks or design to assess. In their place: every acceptance criterion mapped to its implementation and to a test or check, the changed files inside the brief's `## Scope`, and the item `small` of `implementation.md` checked and free of `_Blocked:_`.
-<!-- sdd:end -->
+Paths: `${CLAUDE_PLUGIN_ROOT}` is this plugin's folder. Inside its rule and template files, `rules/…`, `templates/…`, and `scripts/…` mean the folders of the same names in it.
 
 # kiro-verify-completion
 
-## Overview
+A gate against false completion claims. A task, a fix, or a feature is complete only when fresh evidence supports the claim: produced now, from the current code, and covering the whole scope of the claim. Use it before you say that something is done, fixed, or passing, before the next task, before `GO`, and before you trust another agent's report of success. It is not for plans or status updates.
 
-This skill prevents false completion claims. A task, fix, or feature is only complete when supported by fresh evidence that matches the scope of the claim.
+## Gate
 
-## When to Use
+1. Name the exact claim and its type: `TASK`, `FIX`, `TEST_OR_BUILD`, or `FEATURE_GO`.
+2. Name the command or checklist that proves it.
+3. Run it now, and read exit code, failure count, skipped scope, and missing coverage.
+4. Compare the evidence with the claim. A claim that is broader than its evidence is not verified.
+5. Only then make the claim.
 
-- Before saying a task is complete
-- Before saying a bug is fixed
-- Before saying tests pass
-- Before moving to the next task in autonomous execution
-- Before reporting `GO` from feature-level validation
-- Before trusting another subagent's success report
+## What each claim needs
 
-Do not use this skill for early planning or speculative status updates.
+- **`TASK`**: evidence from the task's own verification, inside its boundary, and no unresolved blocking finding of a review.
+- **`FIX`**: evidence that the original symptom is gone, and no regression around it.
+- **`TEST_OR_BUILD`**: the actual output and exit code of that command. Another check says nothing about it: a passing lint does not prove the build.
+- **`FEATURE_GO`**: all of these. A passing test suite, or a list of finished tasks, is not enough.
+  - the full test suite
+  - a smoke check that shows the built artifact reaching its first usable state; tests and a build do not show that it starts
+  - the coverage of the requirements, the integration across tasks, the alignment with the design, and the blocked tasks
+  - the result of the quality gate (`${CLAUDE_PLUGIN_ROOT}/rules/quality.md`), of the reading of existing behavior (`${CLAUDE_PLUGIN_ROOT}/rules/behavior.md`), and, for a Lean target, of the Lean check (`${CLAUDE_PLUGIN_ROOT}/rules/lean.md`)
+  - for a `small` spec (`${CLAUDE_PLUGIN_ROOT}/rules/change-size.md`), in place of tasks and design: every acceptance criterion mapped to its implementation and to a test or check, the changed files inside the brief's `## Scope`, and the item `small` of `implementation.md` checked and free of `_Blocked:_`
 
-## Inputs
+## Result
 
-Provide:
-- The exact claim to verify
-- Claim type:
-  - `TASK`
-  - `FIX`
-  - `TEST_OR_BUILD`
-  - `FEATURE_GO`
-- Validation commands discovered by the controller
-- Fresh command output and exit codes
-- Relevant task IDs, requirement IDs, and design refs where applicable
-- For feature-level claims:
-  - requirements coverage status
-  - design alignment status
-  - integration status
-  - blocked task status
+- `VERIFIED`: the evidence covers the claim.
+- `NOT_VERIFIED`: the command failed, the evidence is old or partial, the claim goes further than it, or the feature has unresolved blocked tasks or uncovered requirements.
+- `MANUAL_VERIFY_REQUIRED`: no command is known, the environment is not available, or a required manual step cannot be carried out.
 
-## Outputs
-
-Return one of:
-- `VERIFIED`
-- `NOT_VERIFIED`
-- `MANUAL_VERIFY_REQUIRED`
-
-Also return:
-- Claim reviewed
-- Evidence used
-- Scope/evidence mismatch, if any
-
-Use the language specified in `spec.json`.
-
-## Gate Function
-
-1. Identify the exact claim.
-2. Identify the exact command or checklist that proves that claim.
-3. Require fresh evidence from the current code state.
-4. Check exit code, failure count, skipped scope, and missing coverage.
-5. Reject claims that are broader than the evidence.
-6. If mandatory validation cannot be completed, return `MANUAL_VERIFY_REQUIRED`.
-7. Only then allow the claim.
-
-## Claim-Specific Rules
-
-### TASK
-Require:
-- task-local verification evidence
-- no unresolved blocking findings from review
-- evidence aligned with the task boundary
-
-### FIX
-Require:
-- evidence that the original symptom is resolved
-- no broader regressions in the relevant verification scope
-
-### TEST_OR_BUILD
-Require:
-- actual command output
-- exit code
-- no inference from unrelated checks
-
-### FEATURE_GO
-Require:
-- full test suite result
-- runtime smoke boot result showing the built artifact reaches its first usable state
-- requirements coverage assessment
-- cross-task integration assessment
-- design end-to-end alignment assessment
-- blocked tasks assessment
-
-A passing test suite alone is not enough for `FEATURE_GO`.
-
-## Stop / Escalate
-
-Return `MANUAL_VERIFY_REQUIRED` when:
-- No canonical validation command is known
-- The required environment is unavailable
-- A mandatory manual verification step cannot be executed
-
-Return `NOT_VERIFIED` when:
-- The command failed
-- Evidence is stale
-- Evidence is partial
-- The claim exceeds the evidence
-- The feature still has unresolved blocked tasks or uncovered requirements
-
-## Common Rationalizations
-
-| Rationalization | Reality |
-|---|---|
-| “The subagent said it succeeded” | Reported success is not verification evidence. |
-| “Tests passed earlier” | Fresh evidence only. |
-| “Build should be fine because lint passed” | Lint does not prove build success. |
-| “Tests passed and build succeeded, so it must run” | Type erasure, module loading, native ABI, and boot-time config issues can still fail at runtime. |
-| “The feature is done because all tasks are checked off” | `FEATURE_GO` also requires coverage, integration, and design alignment. |
-
-## Output Format
+In the language of `spec.json`:
 
 ```md
 ## Verification Result

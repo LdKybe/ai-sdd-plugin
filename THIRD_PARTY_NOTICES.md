@@ -8,7 +8,7 @@ This covers only the parts listed here. It is not a license for the whole reposi
 - Copyright (c) 2025 gotalab
 - License: MIT, full text in [`plugin/licenses/cc-sdd.LICENSE`](plugin/licenses/cc-sdd.LICENSE)
 - Applies to: the `kiro-*` skills except `kiro-orchestration` and `kiro-reflect`, with their `rules/` and `templates/` folders; `plugin/rules/steering-principles.md`; and `plugin/templates/specs/` (except `qa/`), `plugin/templates/steering/`, and `plugin/templates/steering-custom/`
-- Changes: command names and paths were adapted, `disable-model-invocation` was removed, and additions stand between `<!-- sdd:begin -->` and `<!-- sdd:end -->`
+- Changes: every `SKILL.md` was shortened, rewritten, and merged with this plugin's own rules; in the other files, command names and paths were adapted and a few passages this plugin's rules replace were changed
 - Japanese translation: the files of the same names under `docs/ja/`
 
 ## grilling
