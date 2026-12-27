@@ -35,7 +35,7 @@ Read it as the user, as ordinary text in its language:
 - **Unusual sense**: a common word used to mean something else
 - **Two readings**: a sentence whose meaning changes with where it is divided or what a word refers to
 
-Leave alone: whether the content is right or complete, the choice of a decision, the document's format, and anything that is only a matter of taste. Change no file.
+Leave alone: whether the content is right or complete, the choice of a decision, the document's format (the English headings, labels, and EARS words that `spec-language.md` keeps), and anything that is only a matter of taste. Change no file.
 
 Return for each file `<file>: OK`, or `<file>: FIX` with one item per finding:
 

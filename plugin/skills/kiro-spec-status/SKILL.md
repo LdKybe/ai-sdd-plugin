@@ -1,37 +1,70 @@
 ---
 name: kiro-spec-status
-description: Show where a spec stands, what comes next, and what blocks it. Without a name, list every spec.
-argument-hint: "[feature-name]"
+description: Show specification status and progress
+allowed-tools: Read, Glob, Grep
+argument-hint: <feature-name>
 ---
 
-Paths: `${CLAUDE_PLUGIN_ROOT}` is this plugin's folder. Inside its rule and template files, `rules/…`, `templates/…`, and `scripts/…` mean the folders of the same names in it.
+# kiro-spec-status Skill
 
-# kiro-spec-status
+## Core Mission
+- **Success Criteria**:
+  - Show current phase and completion status
+  - Identify next actions and blockers
+  - Provide clear visibility into progress
+  - Surface boundary readiness, upstream/downstream context, and likely revalidation needs when available
 
-Read only; change nothing.
+## Execution Steps
 
-**Without a name**: one line per folder in `.kiro/specs/`: name, phase, progress of its tasks, and what it waits for. Put the ones that wait for the user first, and leave archived specs to a count at the end.
+### Step 1: Load Spec Context
+- Read `.kiro/specs/$ARGUMENTS/spec.json` for metadata and phase status
+- Read `.kiro/specs/$ARGUMENTS/brief.md` if it exists
+- Read existing files: `requirements.md`, `design.md`, `tasks.md` (if they exist)
+- Check `.kiro/specs/$ARGUMENTS/` directory for available files
+- Read `.kiro/steering/roadmap.md` if it exists and this spec appears in it
 
-**With a name**, read the spec's folder and `.kiro/steering/roadmap.md`, and report in the user's language:
+### Step 2: Analyze Status
 
-1. **Phase**, change size, and whether it is a Lean target, with the reasons.
-2. **Waiting for the user**: the requirements approval, and each unsettled question with its number and title.
-3. **Progress**: tasks done and total, blocked ones with their reasons, and reviews still pending (`[x]` without `_Reviewed:_`). For a `small` spec, the item in `implementation.md`.
-4. **Boundary**: what it depends on, what depends on it, and what is out of scope.
-5. **Overlap**: other specs not reflected yet that change the same features (their `_Baseline:_` marks).
-6. **Baseline**: reflected (feature and revision), or not yet.
-7. **Next command.**
+**Parse each phase**:
+- **Requirements**: Count requirements and acceptance criteria
+- **Design**: Check for architecture, components, diagrams, and whether boundary sections are present
+- **Tasks**: Count completed vs total tasks (parse `- [x]` vs `- [ ]`)
+- **Approvals**: Check approval status in spec.json
+- **Boundary context**:
+  - From brief.md: note `Boundary Candidates`, `Upstream / Downstream`, and `Existing Spec Touchpoints` if present
+  - From design.md: note `Boundary Commitments`, `Out of Boundary`, `Allowed Dependencies`, and `Revalidation Triggers` if present
+  - From roadmap.md: note upstream dependencies and whether this spec is adjacent to `Existing Spec Updates`
+- **Revalidation watchlist**:
+  - Identify downstream specs, neighboring existing-spec updates, or rollout-sensitive design notes that may need revalidation if this spec changes
+  - Call out when the current spec shape looks too broad and may want roadmap/design splitting instead of more local repair
 
-| State | Next |
-|---|---|
-| only a brief | `/sdd:kiro-spec-init` |
-| initialized | `/sdd:kiro-spec-requirements` |
-| requirements drafted | `/sdd:kiro-spec-requirements`, to finish the reviews |
-| requirements written | the user's approval |
-| requirements approved | `/sdd:kiro-spec-design`; for `small`, `/sdd:kiro-impl` |
-| design written | `/sdd:kiro-spec-tasks` |
-| tasks unfinished | `/sdd:kiro-impl` |
-| tasks finished | `/sdd:kiro-validate-impl` |
-| implementation complete | `/sdd:kiro-reflect` |
+### Step 3: Generate Report
 
-If the spec does not exist, say so and list the ones that do.
+Create report in the language specified in spec.json covering:
+1. **Current Phase & Progress**: Where the spec is in the workflow
+2. **Completion Status**: Percentage complete for each phase
+3. **Task Breakdown**: If tasks exist, show completed/remaining counts
+4. **Boundary Context**: Upstream/downstream, out-of-boundary, and allowed dependency notes when available
+5. **Revalidation Watchlist**: Downstream or adjacent work likely affected by changes to this spec
+6. **Next Actions**: What needs to be done next
+7. **Blockers**: Any issues preventing progress
+
+**Format**: Clear, scannable format with emojis for status
+
+## Safety & Fallback
+
+### Error Scenarios
+
+**Spec Not Found**:
+- **Message**: "No spec found for `$ARGUMENTS`. Check available specs in `.kiro/specs/`"
+- **Action**: List available spec directories
+
+**Incomplete Spec**:
+- **Warning**: Identify which files are missing
+- **Suggested Action**: Point to next phase command
+
+### List All Specs
+
+To see all available specs:
+- Run with no argument or use wildcard
+- Shows all specs in `.kiro/specs/` with their status

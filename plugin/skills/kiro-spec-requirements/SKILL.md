@@ -1,60 +1,135 @@
 ---
 name: kiro-spec-requirements
-description: Write or revise a spec's requirements in EARS format from the brief, the answers, and the existing behavior.
-argument-hint: <feature-name>
+description: Generate EARS-format requirements based on project description and steering context. Use when generating requirements from project description.
+allowed-tools: Read, Write, Edit, Glob, Grep, Agent, WebSearch, WebFetch, AskUserQuestion
+metadata:
+  shared-rules: "ears-format.md, requirements-review-gate.md"
 ---
 
-Paths: `${CLAUDE_PLUGIN_ROOT}` is this plugin's folder. Inside its rule and template files, `rules/…`, `templates/…`, and `scripts/…` mean the folders of the same names in it.
+# kiro-spec-requirements Skill
 
-# kiro-spec-requirements
+## Core Mission
+- **Success Criteria**:
+  - Create complete requirements document aligned with steering context
+  - Follow the project's EARS patterns and constraints for all acceptance criteria
+  - Focus on core functionality without implementation details
+  - Make inclusion/exclusion boundaries explicit when scope could otherwise be misread
+  - Update metadata to track generation status
 
-Write `.kiro/specs/{feature}/requirements.md`: what the feature must do, as numbered requirements with acceptance criteria. How it is built belongs to the design.
+## Execution Steps
 
-## Rules that always hold
+### Step 1: Gather Context
 
-- Every criterion names its source, and nothing without a source enters (`${CLAUDE_PLUGIN_ROOT}/rules/requirement-sources.md`).
-- Existing behavior stays unless the user asked to remove it (`${CLAUDE_PLUGIN_ROOT}/rules/behavior.md`).
-- Judgment questions go into the QA record (`${CLAUDE_PLUGIN_ROOT}/rules/qa-record.md`). While one is unsettled, `requirements.md` stays a draft: do not mark it generated or ask for approval.
-- Scope, visible behavior, business rules, limits, and edge cases are the user's decisions. Technology, architecture, and data design are not asked here; they belong to the design.
-- Write in the language of the spec, headings and sentence patterns included (`${CLAUDE_PLUGIN_ROOT}/rules/spec-language.md`).
+Reuse steering/spec context already available from conversation; load missing context below.
+Select skills for the current task even when steering/spec context is already available:
+- Read `.kiro/specs/{feature}/spec.json` for language and metadata
+- Read `.kiro/specs/{feature}/brief.md` if it exists (discovery context: problem, approach, scope decisions, boundary candidates)
+- Read `.kiro/specs/{feature}/requirements.md` for project description
+- Core steering context: `product.md`, `tech.md`, `structure.md`
+- Additional steering files only when directly relevant to feature scope, user personas, business/domain rules, compliance/security constraints, operational constraints, or existing product boundaries
+- Use explicitly requested skills and task-relevant local skills/playbooks, including design, accessibility, and UX. Select by description and read only needed guidance, even for small tasks; preserve required checks and host/project rules.
 
-## Steps
+### Step 2: Read Guidelines
+- Read `rules/ears-format.md` from this skill's directory for EARS syntax rules
+- Read `rules/requirements-review-gate.md` from this skill's directory for pre-write review criteria
+- Read `${CLAUDE_PLUGIN_ROOT}/templates/specs/requirements.md` for document structure
 
-### 1. Read
+#### Parallel Research (subagent dispatch)
 
-- `spec.json`, `brief.md`, the current `requirements.md`, `research.md`, and of `qa/` what `qa-record.md` says under "Reading the record"
-- `.kiro/steering/`
-- `rules/ears-format.md` in this skill's folder, `${CLAUDE_PLUGIN_ROOT}/rules/baseline.md`, and `${CLAUDE_PLUGIN_ROOT}/templates/specs/requirements.md`
-- `.kiro/baseline/<feature>/requirements.md` of each feature that changes
-- the source files that make those features behave as they do now, and their callers. The code says what exists, not a document.
+The following research areas are independent. Decide the optimal decomposition based on project complexity -- split, merge, add, or skip subagents as needed.
 
-Use a subagent only to locate code across many folders or to gather outside knowledge from several pages.
+**Delegate to subagent via Agent tool** (keeps exploration out of main context):
+- **Codebase hints** (brownfield projects): Dispatch a subagent to explore existing implementations that inform requirement scope. Example prompt: "Explore this codebase for existing features related to [feature area]. Summarize: (1) what already exists, (2) relevant interfaces/APIs, (3) patterns that new requirements should align with. Return a summary under 150 lines."
+- **Domain research** (when external knowledge is needed): Dispatch a subagent for WebSearch/WebFetch to research domain-specific requirements, standards, or best practices. Return a concise findings summary.
+- **Additional steering and playbooks**: If many steering files or local agent playbooks exist, dispatch a subagent to scan them and return only the sections relevant to this feature.
 
-### 2. Draft
+For greenfield projects with minimal codebase, skip subagent dispatch and load context directly.
 
-Write the draft to `requirements.md`, keeping the project description. It is a draft until step 3 marks it generated.
+After all research completes, synthesize findings in main context before generating requirements.
 
-- Group related behavior into requirements with numeric IDs. Each criterion states one observable behavior, in EARS form, and ends with its source mark.
-- Put the baseline mark right after each heading, and list removed current requirements under `## Baseline Removals`.
-- Fill in `Boundary Context`. `Out of scope` is never empty.
-- Look for existing behavior that would be gone if the draft were followed as written: compare every criterion you replace, and ask what a user can do today that they could not do afterwards. Without a ground, write a requirement that keeps it, or prepare a question. List what the user did ask to remove under `## Behavior Removals`, and write in `behavior.md` where each current criterion went that is no longer there word for word.
+### Step 3: Generate Requirements Draft
+- Create initial requirements draft based on project description
+- Group related functionality into logical requirement areas
+- Apply EARS format to all acceptance criteria
+- Use language specified in spec.json
+- Preserve terminology continuity across phases:
+  - discovery = `Boundary Candidates`
+  - requirements = explicit inclusion/exclusion and adjacent expectations when needed
+  - design = `Boundary Commitments`
+  - tasks = `_Boundary:_`
+- If scope could be misread, add lightweight boundary context without introducing implementation or architecture ownership detail
+- Keep this as a draft until the review gate passes; do not write `requirements.md` yet
 
-### 3. Check, then mark it generated
+### Step 4: Review Requirements Draft
+- Run the `Requirements Review Gate` from `rules/requirements-review-gate.md`
+- Review coverage, EARS compliance, ambiguity, adjacent expectations, and scope boundaries before finalizing
+- If issues are local to the draft, repair the requirements and review again
+- Keep the review bounded to at most 2 repair passes
+- If the draft exposes a real scope ambiguity or contradiction, stop and ask the user to clarify instead of writing guessed requirements
 
-1. Run `rules/requirements-review-gate.md` in this skill's folder on the draft, and repair it.
-2. Launch the source review (`requirement-sources.md`) and the reading of existing behavior (`behavior.md`, "Before the requirements go to the user"), each with a fresh subagent. They can run at the same time. Skip the second when the project has no app and no baseline yet, and say so. If you cannot launch a subagent, commit the draft with `phase: "requirements-drafted"` in `spec.json`, list questions you hold at its end, and follow "Helpers" in `${CLAUDE_PLUGIN_ROOT}/rules/roles.md`. Repair what the reviews find.
-3. If there are proposals or questions, write them all into the QA record in one round and stop. Continue from the draft when they are settled.
-4. Have the finished document reviewed for wording (`${CLAUDE_PLUGIN_ROOT}/rules/wording-review.md`). A later change the user asks for is reviewed again.
-5. Update `spec.json`: `phase: "requirements-generated"`, `approvals.requirements` to `generated: true` and `approved: false`, and `updated_at`. Commit both files.
+### Step 5: Finalize and Update Metadata
+- Write `.kiro/specs/{feature}/requirements.md` only after the requirements review gate passes
+- Set `phase: "requirements-generated"`
+- Set `approvals.requirements.generated: true`
+- Update `updated_at` timestamp
 
-## Output
+## Important Constraints
 
-In the user's language, briefly:
-- the requirement areas in 3-5 bullets
-- **what the user will no longer be able to do**: every item of `## Behavior Removals` in full, or that nothing is removed
-- the change size and its reason, when it is known; for a `small` spec, that implementation starts right after the approval
-- a request to approve or to say what to change
+### Requirements Scope: WHAT, not HOW
+Requirements describe user-observable behavior, not implementation. Use this to decide what belongs here vs. in design:
 
-When the user approves in this conversation, set `approvals.requirements.approved: true` and `updated_at` (for a `small` spec also `ready_for_implementation: true`), and commit it with the requirements and `qa/` as `docs(<feature>): requirements approved`.
+**Ask the user about (requirements scope):**
+- Functional scope — what is included and what is excluded
+- User-observable behavior — "when X happens, what should the user see/experience?"
+- Business rules and edge cases — limits, error conditions, special cases
+- Non-functional requirements visible to users — response time expectations, availability, security level
+- Adjacent expectations only when they change user-visible behavior or operator expectations — what this feature relies on, and what it explicitly does not own
 
-Next: `/sdd:kiro-spec-design {feature}`, or for a `small` spec `/sdd:kiro-impl {feature}`. `/sdd:kiro-validate-gap {feature}` is optional.
+**Do not ask about (design scope — defer to design phase):**
+- Technology stack choices (database, framework, language)
+- Architecture patterns (microservices, monolith, event-driven)
+- API design, data models, internal component structure
+- How to achieve non-functional requirements (caching strategy, scaling approach)
+- Internal ownership mapping, component seams, or implementation boundaries that belong in design
+
+**Litmus test**: If an EARS acceptance criterion can be written without mentioning any technology, it belongs in requirements. If it requires a technology choice, it belongs in design.
+
+### Other Constraints
+- Each requirement must be testable and unambiguous. If the project description leaves room for multiple interpretations on scope, behavior, or boundary conditions, ask the user to clarify before generating that requirement. Ask as many questions as needed; do not generate requirements that contain your own assumptions.
+- Choose appropriate subject for EARS statements (system/service name for software)
+- Requirement headings in requirements.md MUST include a leading numeric ID only (for example: "Requirement 1", "1.", "2 Feature ..."); do not use alphabetic IDs like "Requirement A".
+
+## Output Description
+Provide output in the language specified in spec.json with:
+
+1. **Generated Requirements Summary**: Brief overview of major requirement areas (3-5 bullets)
+2. **Document Status**: Confirm requirements.md updated and spec.json metadata updated
+3. **Review Gate**: Confirm the requirements review gate passed
+4. **Next Steps**: Guide user on how to proceed (approve and continue, or modify)
+
+**Format Requirements**:
+- Use Markdown headings for clarity
+- Include file paths in code blocks
+- Keep summary concise (under 300 words)
+
+## Safety & Fallback
+
+### Error Scenarios
+- **Missing Project Description**: If requirements.md lacks project description, ask user for feature details
+- **Template Missing**: If template files don't exist, use inline fallback structure with warning
+- **Language Undefined**: Default to English (`en`) if spec.json doesn't specify language
+- **Incomplete Requirements**: After generation, explicitly ask user if requirements cover all expected functionality
+- **Steering Directory Empty**: Warn user that project context is missing and may affect requirement quality
+- **Non-numeric Requirement Headings**: If existing headings do not include a leading numeric ID (for example, they use "Requirement A"), normalize them to numeric IDs and keep that mapping consistent (never mix numeric and alphabetic labels).
+
+### Next Phase: Design Generation
+
+**If Requirements Approved**:
+- **Optional Gap Analysis** (for existing codebases):
+  - Run `/sdd:kiro-validate-gap {feature}` to analyze implementation gap
+  - Recommended for brownfield projects; skip for greenfield
+- Run `/sdd:kiro-spec-design {feature}` to proceed to design phase
+- Or `/sdd:kiro-spec-design {feature} -y` to auto-approve requirements and proceed directly
+
+**If Modifications Needed**:
+- Provide feedback and re-run `/sdd:kiro-spec-requirements {feature}`

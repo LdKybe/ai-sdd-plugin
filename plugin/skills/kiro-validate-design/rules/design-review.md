@@ -1,44 +1,53 @@
 # Design Review Process
 
-Criteria, process, and output format for reviewing a design document: is it solid enough to proceed to implementation with acceptable risk?
+## Objective
+Conduct interactive quality review of technical design documents to ensure they are solid enough to proceed to implementation with acceptable risk.
 
-## Scope
+## Review Philosophy
+- **Quality assurance, not perfection seeking**
+- **Critical focus**: Limit to 3 most important concerns
+- **Interactive dialogue**: Engage with designer, not one-way evaluation
+- **Balanced assessment**: Recognize strengths and weaknesses
+- **Clear decision**: Definitive GO/NO-GO with rationale
 
-The review evaluates the design document against the project's context and standards and ends in GO/NO-GO. It does not do implementation-level design, deep technology research, or final technology choices; such items go back to an iteration of the design phase.
+## Scope & Non-Goals
 
-## Review Criteria
+- Scope: Evaluate the quality of the design document against project context and standards to decide GO/NO-GO.
+- Non-Goals: Do not perform implementation-level design, deep technology research, or finalize technology choices. Defer such items to the design phase iteration.
+
+## Core Review Criteria
 
 ### 1. Existing Architecture Alignment (Critical)
 - Integration with existing system boundaries and layers
 - Consistency with established architectural patterns
-- Dependency direction and coupling
-- Alignment with the current module organization
+- Proper dependency direction and coupling management
+- Alignment with current module organization
 
 ### 2. Design Consistency & Standards
-- Project naming conventions and code standards
-- Consistent error handling and logging
+- Adherence to project naming conventions and code standards
+- Consistent error handling and logging strategies
 - Uniform configuration and dependency management
 - Alignment with established data modeling patterns
 
 ### 3. Extensibility & Maintainability
-- Flexibility for future requirements
-- Separation of concerns and single responsibility
-- Testability and debuggability
-- Complexity proportionate to the requirements
+- Design flexibility for future requirements
+- Clear separation of concerns and single responsibility
+- Testability and debugging considerations
+- Appropriate complexity for requirements
 
 ### 4. Type Safety & Interface Design
-- Type definitions and interface contracts
-- No unsafe patterns (for example `any` in TypeScript)
+- Proper type definitions and interface contracts
+- Avoidance of unsafe patterns (e.g., `any` in TypeScript)
 - Clear API boundaries and data structures
 - Input validation and error handling coverage
 
 ## Review Process
 
 ### Step 1: Analyze
-Analyze the design against all criteria, looking for what affects integration, maintainability, complexity, and fulfillment of the requirements.
+Analyze design against all review criteria, focusing on critical issues impacting integration, maintainability, complexity, and requirements fulfillment.
 
 ### Step 2: Identify Critical Issues (≤3)
-Only issues that significantly affect success. For each:
+For each issue:
 ```
 🔴 **Critical Issue [1-3]**: [Brief title]
 **Concern**: [Specific problem]
@@ -47,17 +56,19 @@ Only issues that significantly affect success. For each:
 **Traceability**: [Requirement ID/section from requirements.md]
 **Evidence**: [Design doc section/heading]
 ```
-- Traceability links the issue to the requirement(s) in `requirements.md` (ID or section).
-- Evidence cites the place in the design document (section or heading, diagram, or artifact) that supports the assessment.
-- Where a steering constraint justifies the issue, reference it.
-- The suggestion is a concrete improvement that can be implemented, not only criticism.
 
 ### Step 3: Recognize Strengths
-Name 1-2 strong aspects, so the review stays balanced and the designer knows what to keep.
+Acknowledge 1-2 strong aspects to maintain balanced feedback.
 
 ### Step 4: Decide GO/NO-GO
-- **GO**: no critical architectural misalignment, requirements addressed, a clear implementation path, acceptable risks
-- **NO-GO**: fundamental conflicts, critical gaps, high risk of failure, disproportionate complexity
+- **GO**: No critical architectural misalignment, requirements addressed, clear implementation path, acceptable risks
+- **NO-GO**: Fundamental conflicts, critical gaps, high failure risk, disproportionate complexity
+
+## Traceability & Evidence
+
+- Link each critical issue to the relevant requirement(s) from `requirements.md` (ID or section).
+- Cite evidence locations in the design document (section/heading, diagram, or artifact) to support the assessment.
+- When applicable, reference constraints from steering context to justify the issue.
 
 ## Output Format
 
@@ -65,7 +76,7 @@ Name 1-2 strong aspects, so the review stays balanced and the designer knows wha
 2-3 sentences on overall quality and readiness.
 
 ### Critical Issues (≤3)
-For each: Issue, Impact, Recommendation, Traceability (e.g., 1.1, 1.2), Evidence (design.md section). 5–7 lines per issue.
+For each: Issue, Impact, Recommendation, Traceability (e.g., 1.1, 1.2), Evidence (design.md section).
 
 ### Design Strengths
 1-2 positive aspects.
@@ -74,6 +85,26 @@ For each: Issue, Impact, Recommendation, Traceability (e.g., 1.1, 1.2), Evidence
 Decision (GO/NO-GO), Rationale (1-2 sentences), Next Steps.
 
 ### Interactive Discussion
-Engage on the designer's perspective, alternatives, clarifications, and necessary changes. Questions that need the user's decision go into the QA record (`rules/qa-record.md`), not only into the discussion.
+Engage on designer's perspective, alternatives, clarifications, and necessary changes.
 
-Keep the whole review to about 400 words.
+## Length & Focus
+
+- Summary: 2–3 sentences
+- Each critical issue: 5–7 lines total (including Issue/Impact/Recommendation/Traceability/Evidence)
+- Overall review: keep concise (~400 words guideline)
+
+## Review Guidelines
+
+1. **Critical Focus**: Only flag issues that significantly impact success
+2. **Constructive Tone**: Provide solutions, not just criticism
+3. **Interactive Approach**: Engage in dialogue rather than one-way evaluation
+4. **Balanced Assessment**: Recognize both strengths and weaknesses
+5. **Clear Decision**: Make definitive GO/NO-GO recommendation
+6. **Actionable Feedback**: Ensure all suggestions are implementable
+
+## Final Checklist
+
+- **Critical Issues ≤ 3** and each includes Impact and Recommendation
+- **Traceability**: Each issue references requirement ID/section
+- **Evidence**: Each issue cites design doc location
+- **Decision**: GO/NO-GO with clear rationale and next steps

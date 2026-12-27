@@ -18,9 +18,9 @@ Naming:
 - Suites: what is under test; Cases: expected behavior
 
 ## Test Types
-Spec tests follow `rules/test-rules.md`.
-- Behavior tests: call the outermost function of the feature in the test's process; everything inside the process stays real; no sleeps (a fake clock for time); fast
-- Boundary checks: the few tests, marked `boundary`, that start a real process, write a real file, or call a real HTTP or network port, one small set per boundary
+- Unit: single unit, mocked dependencies, very fast
+- Integration: multiple units together, mock externals only
+- E2E: full flows, minimal mocks, only for critical journeys
 
 ## Structure (AAA)
 ```typescript
@@ -35,7 +35,7 @@ it('does X when Y', () => {
 ```
 
 ## Mocking & Data
-- Fake only the boundaries the design lists in `### Test Boundaries` (another process, a file written, the network and HTTP ports, the clock); never fake anything that runs inside the process, including the system under test
+- Mock externals (API/DB); never mock the system under test
 - Use factories/fixtures; reset state between tests
 - Keep test data minimal and intention-revealing
 
