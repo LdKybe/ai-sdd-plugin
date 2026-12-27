@@ -30,7 +30,7 @@ Write `.kiro/specs/{feature}/tasks.md`: the requirements and the design as tasks
 
 ### Step 2: Draft
 
-Follow `rules/tasks-generation.md`. Keep the draft in the conversation; do not write `tasks.md` before the independent review returned `PASS`.
+The documents and the rules can be read in parallel; bring the findings together before you draft. Follow `rules/tasks-generation.md`. Keep the draft in the conversation; do not write `tasks.md` before the independent review returned `PASS`.
 
 - **Phases, the skeleton task, where tests are written, and `_Interfaces:_`** follow "Tasks" in `test-interfaces.md`.
 - **Size**: a sub-task is 1-3 hours of work inside one responsibility boundary, with a deliverable that can be verified and at least one detail bullet that says what "done" looks like. Work that crosses boundaries is an explicit integration task.

@@ -19,7 +19,7 @@ Create a steering document for one specialized domain (API standards, testing, s
 - Do not repeat what the core steering files already say.
 - Leave agent tooling directories (`.cursor/`, `.gemini/`, `.claude/`) out. Light references to `.kiro/specs/` and `.kiro/steering/` are fine; other `.kiro/` directories are not project knowledge.
 
-Read `${CLAUDE_PLUGIN_ROOT}/rules/steering-principles.md` before writing; the same granularity principles apply as for core steering.
+Read `${CLAUDE_PLUGIN_ROOT}/rules/steering-principles.md` before writing; the same granularity principles apply as for core steering. Skip reading what the conversation already holds.
 
 ## Steps
 
@@ -41,4 +41,4 @@ Templates in `${CLAUDE_PLUGIN_ROOT}/templates/steering-custom/`:
 
 ## Output
 
-A chat summary; the file itself is written directly: where it was created, what it was based on (template, the code analyzed, the patterns extracted), and what it covers, with a note to review and adjust it.
+A chat summary; the file itself is written directly. Headed `Custom Steering Created`: `## Created:` with where it was created, `## Based On:` with the template, the code analyzed, and the patterns extracted, and `## Content:` with what it covers, with a note to review and adjust it.

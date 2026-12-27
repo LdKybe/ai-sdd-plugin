@@ -34,7 +34,7 @@ Reuse what the conversation already holds and load only what is missing:
 
 ### 2. Investigate
 
-Following `rules/gap-analysis.md`:
+Following `rules/gap-analysis.md`. Loading the context, the codebase, and the external dependencies are independent and can be handled in parallel; bring the findings together before the analysis:
 - **The codebase**, searched thoroughly: existing implementations, architecture patterns, integration points, and where it can be extended.
 - **External dependencies**, when the feature has any: compatibility, version constraints, known integration problems, best practices. Search the web when needed, and when recall may be stale or uncertain.
 - **Approaches**: compare extending existing components, creating new ones, and a hybrid.

@@ -11,11 +11,11 @@ argument-hint: <プロジェクトの説明> [--auto]
 
 # kiro-spec-quick
 
-1つの説明から、スペックの全体を書く。最初に、どちらのモード(対話か `--auto`)で実行するかと、ギャップ分析と設計の検証を省略すること、`--auto` では承認も省略すること、レビューは行うことを伝える。その後、Claude Code の Skill ツールでフェーズを順に実行する。どのフェーズも、そのスキルにレビューも含めて従う。フェーズが示す「次の手順」は無視し、フェーズごとに、終わったら進み具合を1行で書いて("Phase 1/4 complete: spec initialized at .kiro/specs/{feature}/")、質問せずに進む。
+1つの説明から、スペックの全体を書く。最初に、どちらのモード(対話か `--auto`)で実行するかと、ギャップ分析と設計の検証を省略すること、`--auto` では承認も省略すること、レビューは行うことを伝える。その後、フェーズを順に実行する。最初のフェーズは自分で行い、残りは Claude Code の Skill ツールで実行する。どのフェーズも、そのスキルにレビューも含めて従う。フェーズが示す「次の手順」は無視し、フェーズごとに、終わったら進み具合を1行で書いて("Phase 1/4 complete: spec initialized at .kiro/specs/{feature}/")、質問せずに進む。
 
 `--auto` がないとき、停止するのは、ユーザーに要件を承認してもらう所だけである。`--auto` は、その事前の承認である。根拠のない既存の動作の削除は承認しない(`${CLAUDE_PLUGIN_ROOT}/rules/behavior.md`)。
 
-1. **初期化**: フラグを除いた説明を付けて `kiro-spec-init`。ブリーフがあれば、それを説明の代わりにする。機能の名前は、その結果から取る。
+1. **初期化**(直接行う): `${CLAUDE_PLUGIN_ROOT}/skills/kiro-spec-init/SKILL.md` を読み、スキルを呼び出さずに、フラグを除いた説明を使ってここで実行する。ブリーフがあれば、それを説明の代わりにする。そこで決まった機能の名前を、この後で使う。
 2. **要件**: `/sdd:kiro-spec-requirements {feature}`。その後、ユーザーに承認を求め、承認されるまで停止する。`--auto` なら、承認を記録してコミットする。`small` のスペック(`${CLAUDE_PLUGIN_ROOT}/rules/change-size.md`)はここで終わり、次のコマンドは `/sdd:kiro-impl {feature}` である。
 3. **設計**: `/sdd:kiro-spec-design {feature} -y`。
 4. **タスク**: `/sdd:kiro-spec-tasks {feature} -y`。

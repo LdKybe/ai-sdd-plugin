@@ -23,7 +23,7 @@ Read `${CLAUDE_PLUGIN_ROOT}/rules/steering-principles.md` before writing; it hol
 
 ## Steps
 
-Look at `.kiro/steering/`. If it is empty or any core file (`product.md`, `tech.md`, `structure.md`) is missing, bootstrap. If all three exist, sync. Reuse steering already in the conversation instead of rereading it, and read code when a question needs it rather than everything upfront.
+Look at `.kiro/steering/`. If it is empty or any core file (`product.md`, `tech.md`, `structure.md`) is missing, bootstrap. If all three exist, sync. Reuse steering already in the conversation instead of rereading it, and read code when a question needs it rather than everything upfront: `Glob` for source and config files, `Grep` for patterns, `Read` for steering, docs, and configs, `ls` for the structure.
 
 ### Bootstrap
 
@@ -51,5 +51,5 @@ Look at `.kiro/steering/`. If it is empty or any core file (`product.md`, `tech.
 
 A chat summary; the files themselves are written directly.
 
-- Bootstrap: the files generated with one line each on what they capture, and a request to review and approve them as the source of truth.
-- Sync: what changed per file, the code drift found, and recommendations (for example a custom steering file worth adding).
+- Bootstrap, headed `Steering Created`: under `## Generated:` the files generated with one line each on what they capture, and a request to review and approve them as the source of truth.
+- Sync, headed `Steering Updated`: `## Changes:` with what changed per file, `## Code Drift:` with the drift found, and `## Recommendations:` (for example a custom steering file worth adding).
