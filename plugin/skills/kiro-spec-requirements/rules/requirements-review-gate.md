@@ -1,51 +1,23 @@
 # Requirements Review Gate
 
-Before writing `requirements.md`, review the draft requirements and repair local issues until the draft passes or a true scope ambiguity is discovered.
+Checks to run on the draft before `requirements.md` is marked generated. Repair what is local to the draft. A check that cannot pass because the project description or steering is ambiguous, contradictory, or underspecified is not repaired by guessing: it is a judgment question. Hold it until the source review has run, then write it into the QA record (`rules/qa-record.md`) together with any proposals, at item 3 of the skill's step 3, and stop there, so that the user gets every question of the draft in one round.
 
-## Boundary Continuity
+## Mechanical checks
 
-Use boundary terminology consistently across phases without turning requirements into design:
+These break later phases when they fail, so verify each one by scanning the draft:
+- **Numeric IDs**: every requirement heading has a numeric ID (1, 2, ...), with no alphabetic labels mixed in. Design and tasks refer to criteria as `N.M`.
+- **Acceptance criteria**: every requirement has at least one numbered acceptance criterion, and each criterion follows `ears-format.md`.
+- **No implementation language**: no database, framework, library, or API-pattern names that belong in `design.md`.
+- **Source marks**: every acceptance criterion ends with a source mark in the form `requirement-sources.md` gives (`(brief)`, `(Q-03)`, `(brief, Q-03)`).
+- **Out of scope**: `Boundary Context` is present and its `Out of scope` has at least one item.
+- **Baseline marks** (`rules/baseline.md`): every requirement has exactly one mark on the line right after its heading, `_Baseline: <feature> new_` or `_Baseline: <feature> R-<number>_`; every `R-<number>` exists in `.kiro/baseline/<feature>/requirements.md`; every line under `## Baseline Removals` has the form `- <feature> R-<number>: <reason>`; no current requirement is touched twice (two replacements, or a replacement and a removal).
+- **Behavior removals** (`rules/behavior.md`): `## Behavior Removals` is present after `## Requirements`, with `- none` or one item per removal in the form `- D-<number>: <what the user can no longer do> (<ground>)`; every ground is a quote from the user's words or a `settled` question; every criterion of a current requirement that the draft replaces or removes is still there word for word, restated by a new criterion, or listed as a removal.
 
-- **Discovery** identifies `Boundary Candidates`
-- **Requirements** make inclusion, exclusion, and adjacent expectations explicit when scope could be misread
-- **Design** turns those into `Boundary Commitments`
-- **Tasks** use `_Boundary:_` to constrain executable work
+## Coverage and boundary
 
-Requirements should clarify the feature boundary in user- or operator-observable terms, not in architecture ownership or implementation detail.
-
-## Scope and Coverage Review
-
-- The draft must cover the feature's core user journeys, major scope boundaries, primary error cases, and meaningful edge conditions that are visible to the user or operator.
-- If the feature touches adjacent systems, specs, or workflows, the draft must make clear what this feature expects from them and what it does not own when that distinction affects user-visible behavior or operator expectations.
-- Business/domain rules, compliance constraints, security/privacy expectations, and operational constraints that materially shape user-visible behavior must be reflected explicitly when they are in scope.
-- If coverage is missing because the draft is incomplete, repair the draft and review again.
-- If coverage cannot be completed cleanly because the project description or steering context is ambiguous, contradictory, or underspecified, stop and ask the user to clarify instead of guessing.
-
-## EARS and Testability Review
-
-- Every acceptance criterion must follow the EARS rules defined in `ears-format.md`.
-- Every requirement must be testable, observable, and specific enough that later design and validation can verify it.
-- Remove implementation details that belong in `design.md` rather than `requirements.md`.
-- Requirement headings must use numeric IDs only; do not mix numeric and alphabetic labels.
-
-## Structure and Quality Review
-
-- Group related behaviors into coherent requirement areas without duplicating the same obligation across multiple sections.
-- Make inclusion/exclusion boundaries explicit when the feature scope could otherwise be misread.
-- Keep boundary statements lightweight and observable: describe feature responsibility and adjacent expectations without prescribing components, layers, or internal ownership.
-- Ensure non-functional expectations remain user-observable or operator-observable; move technology choices and internal architecture detail out of requirements.
-- Normalize vague language such as "fast", "robust", or "secure" into concrete user-visible expectations whenever the source material supports it.
-
-## Mechanical Checks
-
-Before applying judgment, verify these mechanically:
-- **Numeric IDs present**: Every requirement heading has a numeric ID (1, 1.1, 2, etc.). Scan the draft for headings without IDs.
-- **Acceptance criteria exist**: Every requirement has at least one EARS-format acceptance criterion. Scan for requirements with no "When/If/While/Where" acceptance statements.
-- **No implementation language**: Scan for technology-specific terms (database names, framework names, API patterns) that belong in design, not requirements. Flag any found.
-
-## Review Loop
-
-- Run mechanical checks first, then judgment-based review.
-- If issues are local to the draft, repair the draft and re-run the review gate.
-- Keep the loop bounded: no more than 2 review-and-repair passes before escalating a real ambiguity back to the user.
-- Write `requirements.md` only after the review gate passes.
+- Within what the sources put in scope (`requirement-sources.md`), the draft covers the core user journeys, the main error cases, and the edge conditions a user or operator can see. A journey, error case, or edge condition the sources do not cover is not added to make the draft complete: it is a proposal.
+- Business and domain rules, compliance, security and privacy expectations, and operational constraints that shape visible behavior are stated when the sources put them in scope.
+- Where the feature touches adjacent systems, specs, or workflows, the draft says what it expects from them and what it does not own, in user- or operator-observable terms and without prescribing components, layers, or internal ownership.
+- No criterion takes away existing behavior in passing: words such as "only", "instead of", "no longer", or a full list of what a screen shows, remove whatever they leave out. Either the removal is an item of `## Behavior Removals` with its ground, or the criterion is worded so that the behavior stays.
+- Each criterion describes a single behavior that design and validation can verify. Vague words ("fast", "robust", "secure") are replaced by concrete observable expectations wherever the source material supports it.
+- The same obligation is not stated in two requirements.

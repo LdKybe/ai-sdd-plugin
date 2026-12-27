@@ -5,11 +5,11 @@ allowed-tools: Read, Bash, Grep, Glob, WebSearch, WebFetch
 argument-hint: <failure-summary>
 ---
 
+Paths: `${CLAUDE_PLUGIN_ROOT}` is this plugin's folder. Inside its rule and template files, `rules/…`, `templates/…`, and `scripts/…` mean the folders of the same names in it.
+
 # kiro-debug
 
-## Overview
-
-This skill is for fresh-context root cause investigation. It combines local evidence, runtime/config inspection, and external documentation or issue research when available. It is not a patch generator for guess-first debugging.
+Fresh-context root cause investigation. You combine local evidence, runtime and configuration inspection, and external documentation or issue research when available. The product is a root cause and the smallest fix plan that follows from it; patches guessed before the evidence is in create rework and hide the cause.
 
 ## When to Use
 
@@ -19,11 +19,8 @@ This skill is for fresh-context root cause investigation. It combines local evid
 - A task appears to conflict with runtime or platform reality
 - The same failure survives more than one attempted fix
 
-Do not use this skill to speculate about fixes before gathering evidence.
-
 ## Inputs
 
-Provide:
 - Exact failure symptom or blocker statement
 - Error messages, stack trace, and failing command output
 - Current `git diff` or summary of uncommitted failed changes
@@ -34,20 +31,9 @@ Provide:
 - Relevant `## Implementation Notes`
 - Runtime or environment constraints already known
 
-## Outputs
-
-Return:
-- `ROOT_CAUSE`
-- `CATEGORY`
-- `FIX_PLAN`
-- `VERIFICATION`
-- `NEXT_ACTION: RETRY_TASK | BLOCK_TASK | STOP_FOR_HUMAN`
-- `CONFIDENCE: HIGH | MEDIUM | LOW`
-- `NOTES`
-
-Use the language specified in `spec.json`.
-
 ## Method
+
+Gather evidence (steps 1-3) before forming a fix.
 
 ### 1. Read the Error Carefully
 Extract:
@@ -72,11 +58,7 @@ If web access is available, search:
 - Official documentation
 - Version-specific issue trackers or migration notes
 
-Prefer:
-- Official docs
-- Official repos/issues
-- Version-specific references
-- Runtime-specific documentation
+Prefer official docs, official repos and issues, and version- and runtime-specific references. For runtime and dependency issues this is often the shortest path to the root cause, so do not skip it when web access exists.
 
 ### 4. Classify the Root Cause
 Use one category:
@@ -100,6 +82,8 @@ Decide whether the issue can be fixed inside this repo by:
 
 Use `NEXT_ACTION: RETRY_TASK` when the issue is repo-fixable inside the current approved task plan.
 
+The fix plan addresses the one root cause you identified, with the smallest plausible change. This holds for every `NEXT_ACTION`. Several alternative fixes to try are not a plan (the numbered lines of `FIX_PLAN` are the steps of one fix): whichever alternative happens to work, the cause stays unknown.
+
 ### 6. Determine Whether the Task Plan Is Still Valid
 Decide whether the current approved task plan is still safe to execute as written.
 
@@ -111,11 +95,7 @@ Prefer `NEXT_ACTION: STOP_FOR_HUMAN` when:
 
 Use `NEXT_ACTION: BLOCK_TASK` only when the current task should stop but the rest of the queue can still proceed safely.
 
-Do not propose a brute-force code fix as a substitute for revising `tasks.md` or the approved plan.
-
-## Critical Rule
-
-Do not propose a multi-fix shotgun plan. Identify the root cause first, then produce the smallest plausible fix plan. If the true problem is a spec conflict or architecture problem, say so directly.
+When the true problem is a spec conflict, an architecture problem, or a task plan that no longer holds, say so directly. A brute-force code fix is not a substitute for revising `tasks.md` or the approved plan, and adapting the spec silently hides the conflict from the people who own it.
 
 ## Stop / Escalate
 
@@ -127,16 +107,9 @@ Use `NEXT_ACTION: STOP_FOR_HUMAN` when the blocker genuinely requires:
 
 If the issue is fixable by repo changes inside the current task plan, do not escalate prematurely.
 
-## Common Rationalizations
-
-| Rationalization | Reality |
-|---|---|
-| “This probably just needs a quick patch” | Patch-first debugging creates rework. |
-| “Let’s try a few fixes” | Multi-fix guessing hides root cause. |
-| “The spec is probably wrong, I’ll adapt it” | Spec conflicts must be surfaced explicitly. |
-| “The docs search is optional” | For runtime/dependency issues, docs and version issues often contain the shortest path to root cause. |
-
 ## Output Format
+
+Return exactly this block, in the language specified in `spec.json`. The controller reads the next step from the `- NEXT_ACTION:` line, so keep the field names and values as written.
 
 ```md
 ## Debug Report

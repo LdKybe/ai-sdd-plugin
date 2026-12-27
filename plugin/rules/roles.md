@@ -18,7 +18,7 @@ A helper is a subagent a skill asks for: a reviewer, a reader, a debugger, or a 
 - **You have the Agent tool**: launch the helper yourself.
 - **You do not have it** (you run as a subagent yourself):
   - Research, exploration, and running tests: do them yourself.
-  - A review, a debugging pass, or a reading by fresh eyes: never do it on your own work unless the skill itself says to do it in the current context when no subagent is available, and never skip it in silence. Commit what you have and return `HELPER_NEEDED` as the first line, followed by the helper's full prompt. Return several at once when they do not depend on each other. Your caller runs them and calls you again with the results, unchanged.
+  - A review, a debugging pass, or a reading by fresh eyes: never do it on your own work, and never skip it in silence. Commit what you have and return `HELPER_NEEDED` as the first line, followed by the helper's full prompt. Return several at once when they do not depend on each other. Your caller runs them and calls you again with the results, unchanged.
 
 ## The dashboard
 

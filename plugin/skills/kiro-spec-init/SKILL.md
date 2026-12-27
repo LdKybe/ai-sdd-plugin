@@ -1,62 +1,24 @@
 ---
 name: kiro-spec-init
-description: Initialize a new specification with detailed project description
-allowed-tools: Bash, Read, Write, Glob, AskUserQuestion
-argument-hint: <project-description>
+description: Create the folder and starting files of a new spec from a brief or a project description.
+argument-hint: <feature-name or project description>
 ---
 
-<!-- sdd:begin -->
-## Additions of the sdd plugin
+Paths: `${CLAUDE_PLUGIN_ROOT}` is this plugin's folder. Inside its rule and template files, `rules/…`, `templates/…`, and `scripts/…` mean the folders of the same names in it.
 
-The text outside these marks is that of cc-sdd 3.1.0, with only names and paths adapted. Where it and an addition differ, the addition holds. `${CLAUDE_PLUGIN_ROOT}` is this plugin's folder; inside its rule and template files, `rules/…`, `templates/…`, and `scripts/…` mean the folders of the same names in it.
+Workspace: a spec is written and built on its own branch `spec/<name>` in its own git worktree, as `${CLAUDE_PLUGIN_ROOT}/rules/workspace.md` says. Set it up before writing the spec's first file, and work there.
 
-- **Workspace**: before writing the spec's first file, set up its branch `spec/<name>` and its git worktree, and work there (`${CLAUDE_PLUGIN_ROOT}/rules/workspace.md`).
-- **Questions**: what Step 2 has to clarify goes into the QA record (`${CLAUDE_PLUGIN_ROOT}/rules/qa-record.md`). While a question is not settled, do not write `spec.json` and `requirements.md`.
-- **`spec.json`** gets these keys as well: `baseline_start` (the output of `git rev-parse HEAD`; leave it out when there is no commit yet), and, when the brief has `## Lean`, `lean_target` (`true` or `false`) and `lean_target_reason`.
-- **Project Description** without a brief: the user's sentences exactly as written.
-<!-- sdd:end -->
+# kiro-spec-init
 
-# Spec Initialization
+Create `spec.json` and a `requirements.md` that holds only the project description. Later skills write the rest.
 
-<instructions>
-## Core Task
-Generate a unique feature name from the project description ($ARGUMENTS) and initialize the specification structure.
+1. **Description.** If the argument names or matches a folder in `.kiro/specs/`, read its `brief.md` and settled questions; they are the description. The description has to say who has the problem, the situation now, and what should change. Ask for what is missing as a judgment question (`${CLAUDE_PLUGIN_ROOT}/rules/qa-record.md`) and stop. Write no file while a question is open.
+2. **Name.** Kebab-case, 2-4 words. Use the existing folder when it has no `spec.json` yet. If another spec has the name, append `-2` and say so.
+3. **Files.** Fill in `${CLAUDE_PLUGIN_ROOT}/templates/specs/init.json` and `requirements-init.md` from the same folder.
+   - `{{TIMESTAMP}}`: the current UTC time, ISO 8601 (`date -u +%Y-%m-%dT%H:%M:%SZ`).
+   - `{{LANGUAGE}}`: the code of the language the user writes in (`ja`, `en`, ...). The spec's documents are written in it.
+   - `{{COMMIT}}`: `git rev-parse HEAD`. Leave the key out when there is no commit yet, and say that the final check of existing behavior will have no starting point.
+   - `{{PROJECT_DESCRIPTION}}`: with a brief, a one-paragraph summary; without one, the user's sentences exactly as written.
+   - When the brief has `## Change Size`, add `change_size` and `change_size_reason`. When it has `## Lean`, add `lean_target` (`true` or `false`) and `lean_target_reason`.
 
-## Execution Steps
-1. **Check for Brief**: If `.kiro/specs/{feature-name}/brief.md` exists (created by `/sdd:kiro-discovery`), read it. The brief contains problem, approach, scope, and constraints from the discovery session. Use this to pre-fill the project description and skip clarification questions that the brief already answers.
-2. **Clarify Intent**: The Project Description in requirements.md must contain three elements: (a) who has the problem, (b) current situation, (c) what should change. If a brief.md exists and covers these, skip to step 3. Otherwise, ask the user to clarify before proceeding. Ask as many questions as needed; do not fill in gaps with your own assumptions.
-3. **Check Uniqueness**: Verify `.kiro/specs/` for naming conflicts. If the directory already exists with only `brief.md` (no `spec.json`), use that directory (discovery created it).
-4. **Create Directory**: `.kiro/specs/[feature-name]/` (skip if already exists from discovery)
-5. **Initialize Files Using Templates**:
-   - Read `${CLAUDE_PLUGIN_ROOT}/templates/specs/init.json`
-   - Read `${CLAUDE_PLUGIN_ROOT}/templates/specs/requirements-init.md`
-   - Replace placeholders:
-     - `{{FEATURE_NAME}}` → generated feature name
-     - `{{TIMESTAMP}}` → current ISO 8601 timestamp
-     - `{{PROJECT_DESCRIPTION}}` → from brief.md if available, otherwise $ARGUMENTS
-     - `{{LANG_CODE}}` → language code (detect from user's input language, default to `en`)
-   - Write `spec.json` and `requirements.md` to spec directory
-
-## Important Constraints
-- Do NOT generate requirements, design, or tasks. This skill only creates spec.json and requirements.md.
-</instructions>
-
-## Output Description
-Provide output in the language specified in `spec.json` with the following structure:
-
-1. **Generated Feature Name**: `feature-name` format with 1-2 sentence rationale
-2. **Project Summary**: Brief summary (1 sentence)
-3. **Created Files**: Bullet list with full paths
-4. **Next Step**: Command block showing `/sdd:kiro-spec-requirements <feature-name>`
-
-**Format Requirements**:
-- Use Markdown headings (##, ###)
-- Wrap commands in code blocks
-- Keep total output concise (under 250 words)
-- Use clear, professional language per `spec.json.language`
-
-## Safety & Fallback
-- **Ambiguous Feature Name**: If feature name generation is unclear, propose 2-3 options and ask user to select
-- **Template Missing**: If template files don't exist in `${CLAUDE_PLUGIN_ROOT}/templates/specs/`, report error with specific missing file path and suggest checking repository setup
-- **Directory Conflict**: If feature name already exists, append numeric suffix (e.g., `feature-name-2`) and notify user of automatic conflict resolution
-- **Write Failure**: Report error with specific path and suggest checking permissions or disk space
+Report the name, the files, and the next command: `/sdd:kiro-spec-requirements <feature>`.

@@ -10,7 +10,7 @@ Not a target: a change of only wording, appearance, or layout, of documents, or 
 
 **The setting** `enabled` in `.kiro/settings/lean.yaml` (`settings.md`; default `true`): with `false`, no spec is a target, the reason names the setting, and nobody asks.
 
-**Who decides**: discovery, in the brief's `## Lean`; init copies it to `spec.json` (`lean_target`, `lean_target_reason`). Without a record, the design decides, and it corrects the record when it finds a rule or finds that no real condition can be written. It is a decision by this rule, not a question; tell the user with the reason. The user's word about one spec comes before the rule and the setting, until its design is approved.
+**Who decides**: discovery, in the brief's `## Lean`; init copies it to `spec.json` (`lean_target`, `lean_target_reason`). Without a record, the design decides, and it corrects the record when it finds a rule or finds that no real condition can be written. It is a decision by this rule, not a question; tell the user with the reason. The user's word about one spec comes before the rule and the setting, until its design is approved (for a `small` spec, until it is implemented).
 
 ## Lean itself
 
@@ -47,6 +47,8 @@ One Lake project in `lean/` (`lakefile.toml`, `lean-toolchain`, the build folder
 - When they disagree, find out which one differs from the requirements, and fix that one. Never narrow the inputs or drop a comparison to get agreement.
 - A task that changed the model, or code it describes, is done only when the Lean check and the comparison tests pass.
 - **Changing a condition or a state definition** is the designer's work. The implementer marks the task `_Conditions pending: <names>_`, finishes the tasks that do not depend on it, and returns the names, the reason, and the proposed meaning. The designer changes the model, repeats steps 2 and 3, updates the design, and commits; the task then gets `_Conditions approved: <names> @ <short SHA>_`. In a conversation without roles, do both parts yourself. Changing only a proof, a comment, or the oracle needs none of this.
+
+**A `small` spec** changes an existing model inside its one item. One that needs a new model is not `small`.
 
 **Review**: every operation has a comparison test whose inputs reach every kind of result, and no condition or state definition differs from the baseline without `_Conditions approved:_`.
 

@@ -1,185 +1,102 @@
 # Task Generation Rules
 
-## Core Principles
+How tasks in `tasks.md` are written, ordered, and checked. The format lines here are read by the implementation flow and by tools, so keep them exactly.
 
-### 1. Natural Language Descriptions
-Focus on capabilities and outcomes, not code structure.
+## Principles
 
-**Describe**:
-- What functionality to achieve
-- Business logic and behavior
-- Features and capabilities
-- Domain language and concepts
-- Data relationships and workflows
+### What a task says
+A task describes the functional work and its outcome in natural language: the capability, the behavior, the domain concept. File paths, function names, types, and API contracts live in `design.md`; repeating them in tasks creates a second copy that drifts.
 
-**Avoid**:
-- File paths and directory structure
-- Function/method names and signatures
-- Type definitions and interfaces
-- Class names and API contracts
-- Specific data structures
+Tasks cover what is done in code: implementation, tests (through the design's test interfaces, and the marked real checks of its test boundaries), and technical setup (infrastructure, configuration). Business activities are outside `tasks.md`. A file of the design that is documentation, such as a README, belongs to the task whose work it describes. When a requirement is met only by publishing or by a check on a real device, put the steps under a section `## Release` after the tasks, with who does each one and a line for its result. The implementer does not carry them out: the orchestrator and the user do, after the last review.
 
-**Rationale**: Implementation details (files, methods, types) are defined in design.md. Tasks describe the functional work to be done.
+### Task Ordering Principle
+Order implies dependency: task N depends on every task before it. Tasks follow this phase order:
+1. **Foundation**: environment setup, test infrastructure, shared utilities, database schema, configuration
+2. **Skeleton**: the new and extended interfaces of the design, returning fixed values and wired end to end (see Skeleton task; only when the design has such interfaces)
+3. **Core**: the feature itself, built behind the interfaces the skeleton connected (parallel-capable tasks sit here)
+4. **Integration**: connections the skeleton did not make: wiring to other features, external systems, and components outside the interface list
+5. **Validation**: tests that cross the finished behaviors through the design's test interfaces, and regression checks (the edge cases of one behavior are tested in the task that builds it)
 
-### 2. Task Ordering Principle
+Setup placed early keeps later tasks from being blocked. The skeleton connects the interfaces before any behavior exists, so each Core task fills in behavior behind an interface that is already reachable from the outside, and no code is left orphaned; integration tasks wire whatever the skeleton does not cover. Tasks respect the boundaries of `design.md`: its Boundary Commitments and File Structure Plan, and the Architecture Pattern & Boundary Map and interface contracts when the design has them.
 
-**Order implies dependency**: Task N implicitly depends on all tasks before it. This is the primary dependency mechanism.
+### Skeleton task
+The skeleton task (a tracer-bullet task) builds every interface whose `Status` is `New` or `Extended` in the design's `### Test Interfaces` table so that it returns its `Fixed value`, and wires them to each other as `Calls` says. Later tasks write their tests against these interfaces and watch them fail on the fixed values before implementing.
+- **When**: the table has at least one `New` or `Extended` interface. A design whose interfaces are all `Existing`, or that has no table (`No test interface: <reason>`), gets no skeleton task.
+- **Where**: after the Foundation tasks when there are any, and before every Core task. It is the first task only when nothing has to be set up before the interfaces can run.
+- **What it contains**: the interfaces in their designed shape, each returning its fixed value (an `Extended` interface only when the added input, option, or path is used; `passes on <interface>` returns what the inner interface gives), and the wiring between them. No real implementation: no rule, calculation, persistence, or validation behind an interface belongs here, and neither do tests. Say in the task description that it builds the interfaces with fixed values and implements nothing behind them.
+- **Completion condition**: the fixed value is visible from the outermost interface when it is actually run: on the screen when the feature has one, otherwise in the response or output of the outermost API, command, or function.
+- **Size**: normally one sub-task that crosses the boundaries the interfaces live in. When it does not fit in 1–3 hours, split it from the outermost interface inward, so that after each sub-task the outermost interface still runs and shows a fixed value.
 
-**Tasks must follow this phase order**:
-1. **Foundation**: Environment setup, test infrastructure, shared utilities, database schema, configuration
-2. **Core**: Primary feature implementation (parallel-capable tasks grouped here)
-3. **Integration**: Wiring components together, cross-boundary connections
-4. **Validation**: E2E tests, edge cases, regression checks
+### Tests
+A test that verifies a behavior is written in the task that builds that behavior, before its implementation; it is not split off into a later task. A task that only writes tests is allowed in two cases: tests in the Validation phase that cross behaviors already built, and optional test tasks (`- [ ]*`).
 
-**Rationale**: Foundation work unblocks everything else. Placing setup tasks early prevents downstream blocking. Core tasks can often run in parallel because foundation is already complete.
+The real check of a boundary (`Real check` in the design's `### Test Boundaries`) is written in the task that builds the code crossing that boundary, carries the mark `boundary`, and is kept to the fewest the design names. No task adds end-to-end tests that run real processes or ports beyond those. Tests follow `rules/test-rules.md`.
 
-### 3. Task Integration & Progression
+### Existing behavior
+A task removes only what the requirements list under `## Behavior Removals`, and says which item (`D-1`). Do not write a task that deletes "what is no longer used" or its tests in general terms: name what goes. What the requirements do not list stays (`rules/behavior.md`).
 
-**Every task must**:
-- Build on previous outputs (no orphaned code)
-- Connect to the overall system (no hanging features)
-- Progress incrementally (no big jumps in complexity)
-- Respect architecture boundaries defined in design.md (Architecture Pattern & Boundary Map)
-- Honor interface contracts documented in design.md
-- Use major task summaries sparingly—omit detail bullets if the work is fully captured by child tasks.
+When the design names work that destroys or converts something git cannot bring back, such as stored data:
+- Put that work alone into one task, after every other task of the plan. Nothing else goes into it.
+- Mark the task right before it with `_Behavior check: <what cannot be brought back by the next task>_`. That task is reviewed as soon as it is done, with a check of existing behavior, and the destroying task does not start until it passes.
+- A plan without such work carries no mark.
 
-**End with integration tasks** to wire everything together.
+### Dependencies
+Ordering covers most dependencies. Write `_Depends: 1.2, 2.3_` (beside `_Requirements:_`) only when the dependency is not obvious from order: a task in another major-task group, or a `(P)` task that still needs specific prior work.
 
-### 4. Dependency Declaration
+### Boundary
+Each task declares the part of the design it touches, in the units `design.md` gives. When the design defines components, the unit is the component name: `_Boundary: AuthService_` or `_Boundary: API Layer, UserRepository_`. When it does not (a `standard` design often has no component section; see `rules/change-size.md`), the unit is an entry of the File Structure Plan, a file or a directory: `_Boundary: src/report/format.py_`. The annotation points at the design's unit; the task description still says what the work is, not where the code goes. The implementer and the reviewer read it as what to touch and what to leave alone. It is required on `(P)` tasks, where it is also the evidence of parallel safety. Omit it only on a sequential task whose scope is obvious from its description.
 
-**Default**: Sequential ordering handles most dependencies (task N depends on tasks before it).
+An executable task stays inside one responsibility boundary. Work that must cross boundaries becomes the skeleton task or an explicit integration task, so cross-boundary coordination is never hidden inside a task that looks local.
 
-**Explicit declaration required when**:
-- A task depends on a specific task in a different major-task group (cross-boundary)
-- The dependency is non-obvious from ordering alone
-- A task can skip ahead of its position (declared via `(P)`) but still needs specific prior work
+### Size
+A sub-task is about 1–3 hours of work with 3–10 detail bullets. A major task has as many sub-tasks as its content needs; group by cohesion, not by a target count.
 
-**Format**: `_Depends: 1.2, 2.3_` — placed alongside `_Requirements:_` in task detail sections.
+### Requirements mapping
+Each task's detail section ends with `_Requirements: X.X, Y.Y_`: numeric requirement IDs only, comma-separated, with no descriptive text, parentheses, or translations. IDs are `N.M`, where `N` is the requirement number in `requirements.md` and `M` the criterion within it. Cross-cutting tasks list every relevant ID. If `requirements.md` has requirements without numeric IDs, stop and have it corrected first. A design reference may be added when it helps (`_Contracts: AuthService API_`).
 
-**Do not over-annotate**: If a task simply depends on the task directly before it, ordering alone is sufficient.
+### Interfaces
+When the design has a `### Test Interfaces` table, a task that adds or changes behavior carries `_Interfaces: <names>_`: the interfaces of the table that its tests go through. On a skeleton task it lists the interfaces the task builds. Like `_Contracts:_`, it is a reference to a unit of the design, written with the names the table uses; it is not a copy of the contract. The implementer writes the task's tests against these interfaces only, and the reviewer compares the tests in the diff with them.
 
-### 5. Boundary Scope
+### Observable completion
+Every executable sub-task has at least one detail bullet that answers "what will be true when this task is done?": a deliverable, runtime behavior, persisted state, UI state, endpoint behavior, test result, or integration outcome. "Implement support" or "handle logic" alone does not say that. Keep it in the task body; add no extra bookkeeping fields.
 
-**Each task should declare its component boundary** using design.md component/module names:
-- `_Boundary: AuthService_` or `_Boundary: API Layer, UserRepository_`
-- Helps validate parallel safety: tasks with non-overlapping boundaries are parallel candidates
-- Helps agents understand scope: what to touch and what not to touch
-
-**When to use**: Required for tasks marked `(P)` to validate parallel safety. Omit for sequential tasks where scope is obvious from the description.
-
-**Boundary rule**:
-- Each executable task should stay within a single responsibility boundary
-- If work must cross boundaries, make it an explicit integration task rather than a normal implementation task
-- Do not hide cross-boundary coordination inside a task that appears local
-
-### 6. Flexible Task Sizing
-
-**Guidelines**:
-- **Major tasks**: As many sub-tasks as logically needed (group by cohesion)
-- **Sub-tasks**: 1-3 hours each, 3-10 details per sub-task
-- Balance between too granular and too broad
-
-**Don't force arbitrary numbers** - let logical grouping determine structure.
-
-### 7. Requirements Mapping
-
-**End each task detail section with**:
-- `_Requirements: X.X, Y.Y_` listing **only numeric requirement IDs** (comma-separated). Never append descriptive text, parentheses, translations, or free-form labels.
-- For cross-cutting requirements, list every relevant requirement ID. All requirements MUST have numeric IDs in requirements.md. If an ID is missing, stop and correct requirements.md before generating tasks.
-- Reference components/interfaces from design.md when helpful (e.g., `_Contracts: AuthService API`)
-
-### 7.5 Observable Completion
-
-**Each executable task must include at least one detail bullet that describes the observable completed state**:
-- Phrase it as a deliverable, runtime behavior, persisted state, UI state, endpoint behavior, test result, or integration outcome
-- Avoid vague bullets like "implement support", "wire things up", or "handle logic" unless paired with a concrete observable result
-- Prefer making one detail bullet clearly answer: "What will be true when this task is done?"
-- Keep this within the existing task body; do not add extra bookkeeping fields
-
-### 8. Code-Only Focus
-
-**Include ONLY**:
-- Coding tasks (implementation)
-- Testing tasks (unit, integration, E2E)
-- Technical setup tasks (infrastructure, configuration)
-
-**Exclude**:
-- Deployment tasks
-- Documentation tasks
-- User testing
-- Marketing/business activities
+### Optional test tasks
+`- [ ]*` marks a purely test-oriented follow-up as optional. Use it only when the design already guarantees functional coverage, MVP speed is the priority, and the sub-task's bullets reference acceptance criteria from `requirements.md`. Implementation work and integration-critical verification are never optional.
 
 ## Task Plan Review Gate
 
-Before writing `tasks.md`, review the draft task plan and repair local issues until the plan passes or a true spec gap is discovered.
+Run this on the draft before `tasks.md` is written. Repair task-plan-local issues and run it again, however many passes it takes; an issue that can be repaired in the draft never stops the plan. Stop only for an issue that cannot be closed without changing requirements or design: escalate it as a spec gap. When two passes in a row find no fewer issues than the fewest of the earlier passes, look at what remains: escalate any spec gap among them; otherwise go on to the independent review, whose rounds settle the rest.
 
-### Coverage Review
+**Coverage**
+- Every requirement ID from `requirements.md` appears in at least one task. An intentionally deferred requirement is documented with its rationale.
+- Every design component, interface/contract, integration point, runtime prerequisite, and validation concern from `design.md` is represented by at least one task.
+- When the design has a `### Test Interfaces` table: every `New` and `Extended` interface is built by a skeleton task that comes before the Core tasks; no skeleton task contains real implementation or tests; every task that adds or changes behavior has `_Interfaces:_` naming interfaces of the table, and writes its own tests.
+- So is every file in the File Structure Plan, every Design Decision that constrains the implementation, and every Testing Strategy item. A `standard` design may define no components, and then these are what coverage is checked against.
+- A design is not sent back for a section it does not have: a `standard` design leaves out the sections the change does not need. Send it back when task boundaries cannot be drawn from its Boundary Commitments and File Structure Plan: stop without writing `tasks.md` and return to design.
+- No task removes behavior that `## Behavior Removals` does not list. Work that the design says git cannot undo is in one task of its own after the others, and the task right before it carries `_Behavior check:_`.
+- If coverage cannot be added cleanly because requirements or design are ambiguous, contradictory, or underspecified, stop and return to that phase. Do not paper over the gap in `tasks.md`.
 
-- Every requirement ID from `requirements.md` must appear in at least one task.
-- Every design component, interface/contract, integration point, runtime prerequisite, and validation concern from `design.md` must be represented by at least one task.
-- If coverage is missing because the task plan is incomplete, repair the draft tasks and review again.
-- If coverage cannot be added cleanly because requirements or design are ambiguous, contradictory, or underspecified, stop and return to the requirements/design phase instead of papering over the gap in `tasks.md`.
-
-### Executability Review
-
-- Every sub-task must be executable as written, usually within 1-3 hours.
-- Every sub-task must produce a verifiable deliverable (behavior, artifact, endpoint, UI state, config, migration, test, or integration result).
-- Every executable sub-task must include at least one detail bullet that states the observable completion condition.
-- Split tasks that combine multiple independently verifiable outcomes.
-- Split tasks that combine multiple responsibility boundaries unless they are explicit integration tasks.
-- If many tasks require broad `_Boundary:_` scopes or repeated cross-boundary coordination, stop and return to design or roadmap decomposition instead of forcing the spec through task generation.
-- Merge or collapse tasks that are too small, bookkeeping-only, or not meaningful execution units.
+**Executability**
+- Every sub-task is executable as written (about 1–3 hours), produces a verifiable deliverable, and states its observable completion condition.
+- Split tasks that combine several independently verifiable outcomes, or several responsibility boundaries without being the skeleton task or an explicit integration task.
+- Merge tasks that are too small, bookkeeping-only, or not meaningful units of execution.
 - Make implicit prerequisites explicit as preceding tasks.
-- Re-check `_Depends:_`, `_Boundary:_`, and `(P)` markers after edits so concurrency claims still match the design boundaries and dependency graph.
+- If many tasks need broad `_Boundary:_` scopes or repeated cross-boundary coordination, stop and return to design or roadmap decomposition.
+- `_Boundary:_` is present on every `(P)` task and, as a rule, on the other executable tasks.
+- After edits, re-check `_Depends:_`, `_Boundary:_`, and `(P)` so concurrency claims still match the design boundaries and the dependency graph.
 
-### Review Loop
+## Format
 
-- Run the review gate on the draft task plan before writing `tasks.md`.
-- If issues are task-plan-local, repair the draft and re-run the review gate.
-- Keep the loop bounded: no more than 2 review-and-repair passes before escalating a real spec gap.
-- Write `tasks.md` only after the review gate passes.
+### Hierarchy and numbering
+- Two levels only: major tasks (`1.`, `2.`) and sub-tasks (`1.1`, `1.2`); no `1.1.1`.
+- Major numbers increment without repeats; sub-task numbers restart under each major task.
+- A major task with a single actionable item is collapsed: promote the sub-task to the major level.
+- A major task that is only a container keeps its description short and does not repeat the details of its sub-tasks.
 
-### Optional Test Coverage Tasks
+### Parallel markers
+Parallel analysis is on unless `--sequential` is given. The conditions and the marking rules are in `tasks-parallel-analysis.md`.
 
-- When the design already guarantees functional coverage and rapid MVP delivery is prioritized, mark purely test-oriented follow-up work (e.g., baseline rendering/unit tests) as **optional** using the `- [ ]*` checkbox form.
-- Only apply the optional marker when the sub-task directly references acceptance criteria from requirements.md in its detail bullets.
-- Never mark implementation work or integration-critical verification as optional—reserve `*` for auxiliary/deferrable test coverage that can be revisited post-MVP.
-
-## Task Hierarchy Rules
-
-### Maximum 2 Levels
-- **Level 1**: Major tasks (1, 2, 3, 4...)
-- **Level 2**: Sub-tasks (1.1, 1.2, 2.1, 2.2...)
-- **No deeper nesting** (no 1.1.1)
-- If a major task would contain only a single actionable item, collapse the structure and promote the sub-task to the major level (e.g., replace `1.1` with `1.`).
-- When a major task exists purely as a container, keep the checkbox description concise and avoid duplicating detailed bullets—reserve specifics for its sub-tasks.
-
-### Sequential Numbering
-- Major tasks MUST increment: 1, 2, 3, 4, 5...
-- Sub-tasks reset per major task: 1.1, 1.2, then 2.1, 2.2...
-- Never repeat major task numbers
-
-### Parallel Analysis (default)
-- Assume parallel analysis is enabled unless explicitly disabled (e.g. `--sequential` flag).
-- `(P)` means: this task has no dependency on its immediately preceding peers and can run concurrently with them.
-- Identify tasks that can run concurrently when **all** conditions hold:
-  - No data dependency on other pending tasks
-  - No shared file or resource contention
-  - No prerequisite review/approval from another task
-  - `_Boundary:_` annotations confirm non-overlapping component scopes
-- Foundation-phase tasks (see Task Ordering Principle) are rarely `(P)` — they establish shared prerequisites.
-- Core-phase tasks are the primary candidates for `(P)` since foundation is already complete.
-- Validate that identified parallel tasks operate within separate boundaries defined in the Architecture Pattern & Boundary Map.
-- Confirm API/event contracts from design.md do not overlap in ways that cause conflicts.
-- `(P)` tasks with cross-boundary dependencies must declare `_Depends: X.X_` explicitly.
-- Append `(P)` immediately after the task number for each parallel-capable task:
-  - Example: `- [ ] 2.1 (P) Build background worker`
-  - Apply to both major tasks and sub-tasks when appropriate.
-- If sequential mode is requested, omit `(P)` markers entirely.
-- Group parallel tasks logically (same parent when possible) and highlight any ordering caveats in detail bullets.
-- Explicitly call out dependencies that prevent `(P)` even when tasks look similar.
-
-### Checkbox Format
+### Checkbox format
 ```markdown
 - [ ] 1. Foundation: environment and test infrastructure setup
 - [ ] 1.1 Sub-task description
@@ -188,35 +105,33 @@ Before writing `tasks.md`, review the draft task plan and repair local issues un
   - Observable completion condition
   - _Requirements: X.X_
 
-- [ ] 2. Core feature A
-- [ ] 2.1 (P) Sub-task description
+- [ ] 2. Skeleton: interfaces with fixed values, wired end to end
+- [ ] 2.1 Sub-task description
+  - The interfaces built, each returning its fixed value; no implementation behind them
+  - Observable completion condition: the fixed value is visible from the outermost interface
+  - _Boundary: API Layer, AuthService_
+  - _Interfaces: POST /auth/login, AuthService.login_
+  - _Requirements: Y.Y, Z.Z_
+
+- [ ] 3. Core feature A
+- [ ] 3.1 (P) Sub-task description
+  - Detail items...
+  - Observable completion condition
+  - _Boundary: API Layer_
+  - _Interfaces: POST /auth/login_
+  - _Requirements: Y.Y_
+
+- [ ] 3.2 (P) Sub-task description
   - Detail items...
   - Observable completion condition
   - _Boundary: AuthService_
-  - _Requirements: Y.Y_
-
-- [ ] 2.2 (P) Sub-task description
-  - Detail items...
-  - Observable completion condition
-  - _Boundary: UserRepository_
+  - _Interfaces: AuthService.login_
   - _Requirements: Z.Z_
 
-- [ ] 3. Integration and wiring
-- [ ] 3.1 Sub-task description
+- [ ] 4. Integration and wiring
+- [ ] 4.1 Sub-task description
   - Detail items...
   - Observable completion condition
-  - _Depends: 2.1, 2.2_
+  - _Depends: 3.1, 3.2_
   - _Requirements: W.W_
 ```
-
-## Requirements Coverage
-
-**Mandatory Check**:
-- ALL requirements from requirements.md MUST be covered
-- Cross-reference every requirement ID with task mappings
-- If gaps found: Return to requirements or design phase
-- No requirement should be left without corresponding tasks
-
-Use `N.M`-style numeric requirement IDs where `N` is the top-level requirement number from requirements.md (for example, Requirement 1 → 1.1, 1.2; Requirement 2 → 2.1, 2.2), and `M` is a local index within that requirement group.
-
-Document any intentionally deferred requirements with rationale.

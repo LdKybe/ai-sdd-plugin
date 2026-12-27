@@ -1,49 +1,18 @@
 # Light Discovery Process for Extensions
 
-## Objective
-Quickly analyze existing system and integration requirements for feature extensions.
+For features that extend an existing system. The goal is to find where the extension attaches and what it must stay compatible with. Skip what `research.md` already answers.
 
-## Focused Discovery Steps
+## What to establish
 
-### 1. Extension Point Analysis
-**Identify Integration Approach**:
-- Locate existing extension points or interfaces
-- Determine modification scope (files, components)
-- Check for existing patterns to follow
-- Identify backward compatibility requirements
+1. **Extension point**: the existing extension points or interfaces, the files and components to modify, the patterns to follow, and what must stay backward compatible.
+2. **Dependencies**: version compatibility of anything new, and whether the API contracts you rely on still hold.
+3. **New libraries only**: verify usage, known compatibility issues, and licensing against official documentation; record the result in `research.md`.
+4. **Integration risk**: impact on existing functionality, performance, security, and what needs testing.
 
-### 2. Dependency Check
-**Verify Compatibility**:
-- Check version compatibility of new dependencies
-- Validate API contracts haven't changed
-- Ensure no breaking changes in pipeline
+## Switch to full discovery when
 
-### 3. Quick Technology Verification
-**For New Libraries Only**:
-- Use WebSearch for official documentation
-- Verify basic usage patterns
-- Check for known compatibility issues
-- Confirm licensing compatibility
-- Record key findings in `research.md` (technology alignment section)
+You find that significant architectural change is needed, an external service integration is complex, the implementation is security-sensitive or performance-critical, or a dependency is unknown or poorly documented. Then say so and continue with the full discovery process the design skill names.
 
-### 4. Integration Risk Assessment
-**Quick Risk Check**:
-- Impact on existing functionality
-- Performance implications
-- Security considerations
-- Testing requirements
+## What to record
 
-## When to Escalate to Full Discovery
-Switch to full discovery if you find:
-- Significant architectural changes needed
-- Complex external service integrations
-- Security-sensitive implementations
-- Performance-critical components
-- Unknown or poorly documented dependencies
-
-## Output Requirements
-- Clear integration approach (note boundary impacts in `research.md`)
-- List of files/components to modify
-- New dependencies with versions
-- Integration risks and mitigations
-- Testing focus areas
+The integration approach (with boundary impacts noted in `research.md`), the files and components to modify, new dependencies with versions, integration risks with mitigations, and the areas testing should focus on.

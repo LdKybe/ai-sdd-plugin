@@ -4,4 +4,4 @@
 {{PROJECT_DESCRIPTION}}
 
 ## Requirements
-<!-- Will be generated in /sdd:kiro-spec-requirements phase -->
+<!-- Written by /sdd:kiro-spec-requirements -->

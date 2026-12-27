@@ -5,19 +5,11 @@ allowed-tools: Read, Bash, Grep, Glob
 argument-hint: <claim-type> <claim>
 ---
 
-<!-- sdd:begin -->
-## Additions of the sdd plugin
-
-The text outside these marks is that of cc-sdd 3.1.0, with only names and paths adapted. Where it and an addition differ, the addition holds. `${CLAUDE_PLUGIN_ROOT}` is this plugin's folder; inside its rule and template files, `rules/…`, `templates/…`, and `scripts/…` mean the folders of the same names in it.
-
-- **`FEATURE_GO` requires as well**: the result of the quality gate (`${CLAUDE_PLUGIN_ROOT}/rules/quality.md`), of the reading of existing behavior (`${CLAUDE_PLUGIN_ROOT}/rules/behavior.md`), and, for a Lean target, of the Lean check (`${CLAUDE_PLUGIN_ROOT}/rules/lean.md`).
-<!-- sdd:end -->
+Paths: `${CLAUDE_PLUGIN_ROOT}` is this plugin's folder. Inside its rule and template files, `rules/…`, `templates/…`, and `scripts/…` mean the folders of the same names in it.
 
 # kiro-verify-completion
 
-## Overview
-
-This skill prevents false completion claims. A task, fix, or feature is only complete when supported by fresh evidence that matches the scope of the claim.
+A gate against false completion claims. A task, fix, or feature is complete only when fresh evidence supports the claim: produced now, from the current code state, and covering the whole scope of the claim. An earlier run does not count, even when you believe nothing changed since.
 
 ## When to Use
 
@@ -28,11 +20,10 @@ This skill prevents false completion claims. A task, fix, or feature is only com
 - Before reporting `GO` from feature-level validation
 - Before trusting another subagent's success report
 
-Do not use this skill for early planning or speculative status updates.
+It is not for early planning or speculative status updates.
 
 ## Inputs
 
-Provide:
 - The exact claim to verify
 - Claim type:
   - `TASK`
@@ -47,20 +38,6 @@ Provide:
   - design alignment status
   - integration status
   - blocked task status
-
-## Outputs
-
-Return one of:
-- `VERIFIED`
-- `NOT_VERIFIED`
-- `MANUAL_VERIFY_REQUIRED`
-
-Also return:
-- Claim reviewed
-- Evidence used
-- Scope/evidence mismatch, if any
-
-Use the language specified in `spec.json`.
 
 ## Gate Function
 
@@ -77,7 +54,7 @@ Use the language specified in `spec.json`.
 ### TASK
 Require:
 - task-local verification evidence
-- no unresolved blocking findings from review
+- no unresolved blocking findings from a review that has already run
 - evidence aligned with the task boundary
 
 ### FIX
@@ -99,8 +76,16 @@ Require:
 - cross-task integration assessment
 - design end-to-end alignment assessment
 - blocked tasks assessment
+- the quality gate, and for a Lean target the Lean check and the comparison tests
 
 A passing test suite alone is not enough for `FEATURE_GO`.
+
+For a `small` spec (`change_size: small`; `${CLAUDE_PLUGIN_ROOT}/rules/change-size.md`), which has no tasks or design, `FEATURE_GO` requires:
+- full test suite result
+- runtime smoke boot result
+- every acceptance criterion of `requirements.md` mapped to its implementation and to a test or check
+- the changed files staying inside the brief's `Scope` and clear of its `Out of Boundary` (or the requirements' `Boundary Context`)
+- the item `small` of `implementation.md` checked and free of `_Blocked:_`
 
 ## Stop / Escalate
 
@@ -121,12 +106,14 @@ Return `NOT_VERIFIED` when:
 | Rationalization | Reality |
 |---|---|
 | “The subagent said it succeeded” | Reported success is not verification evidence. |
-| “Tests passed earlier” | Fresh evidence only. |
+| “Tests passed earlier” | Fresh evidence only: run it again now. You cannot know nothing changed since. |
 | “Build should be fine because lint passed” | Lint does not prove build success. |
 | “Tests passed and build succeeded, so it must run” | Type erasure, module loading, native ABI, and boot-time config issues can still fail at runtime. |
 | “The feature is done because all tasks are checked off” | `FEATURE_GO` also requires coverage, integration, and design alignment. |
 
 ## Output Format
+
+Return exactly this block, in the language specified in `spec.json`, with one status: `VERIFIED`, `NOT_VERIFIED`, or `MANUAL_VERIFY_REQUIRED`.
 
 ```md
 ## Verification Result

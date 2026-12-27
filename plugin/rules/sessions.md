@@ -15,7 +15,7 @@ Choose a short name, such as `login-1`, and use a new one for every start.
    ```bash
    claude --agent <role> --bg --name <session> "Read .kiro/handoff/<session>.prompt.md and do what it says."
    ```
-   If this environment gives you an MCP tool or a built-in Claude Code tool that starts sessions, use that instead, with the same prompt and the role's file `agents/<role>.md` as its instructions.
+   If this environment gives you a tool that starts sessions, use that tool instead, with the same prompt and the role's file `agents/<role>.md` as its instructions.
 3. Wait for the report with a Bash command run in the background, so that you are notified when it ends:
    ```bash
    for i in $(seq 110); do [ -f .kiro/handoff/<session>.md ] && break; sleep 15; done; claude agents --json --all

@@ -46,7 +46,7 @@ Existing behavior the user did not mention stays, even when you ask a role to go
 | `WAITING` for approval | Show the user the summary, everything they will no longer be able to do, and the path of `requirements.md`. Ask them to approve or say what to change. Stop. |
 | `WAITING` for answers | Read the open question files. Show each question's number, background, choices, and recommendation, and ask. Stop. |
 | `SPLIT` | Tell the user how the work was split. Start one spec manager per spec, in dependency order. A spec starts only when the ones it depends on are reflected. While one waits for the user, go on with another that does not depend on it. |
-| `READY_FOR_VALIDATION` | Start `sdd:kiro-validator` for that spec, always in a fresh session. |
+| `READY_FOR_VALIDATION` | If the task list has a `## Release` section, do your steps in it and ask the user for theirs, giving links they can open on the device they are using. Record the results. Then start `sdd:kiro-validator` for that spec, always in a fresh session. |
 | `GO` or `DONE` from a spec manager | Start `sdd:kiro-reflector` for that spec, unless it is archived already. |
 | `NO-GO` | Start that spec's spec manager with the reasons, unchanged. After three in a row, tell the user what keeps failing and stop. |
 | `MANUAL_VERIFY_REQUIRED` | Tell the user what could not be checked and what they can do. When it is done, start the validator again with the result. |

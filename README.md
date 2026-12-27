@@ -23,7 +23,7 @@ In the project, add `"worktree": { "bgIsolation": "none" }` to `.claude/settings
 
 ### Connect the agents to the dashboard
 
-On the dashboard, open a project's agents page, add an agent for each role that should run as a session (orchestrator, spec manager, validator, reflector). Each agent belongs to who added it.
+On the dashboard, open a project's agents page, add an agent for each role that should run as a session (orchestrator, spec manager, validator, reflector), Each agent belongs to who added it.
 
 - **In a conversation** (the Claude desktop app, or `claude` in a terminal): copy the card's prompt and paste it into a new session opened in the project's folder. The session installs the plugin if it is missing, shows you an address and a code the first time on a machine, where you press a button on the dashboard (no password is typed, and the browser may be on another machine), and then stays that agent: it answers the comments that name it.
 - **Without a conversation**: copy the card's command and run it in a terminal in the project's folder. It installs the plugin, signs you in the same way, and then answers each comment that names the agent with the agent's own `claude -p` session.
@@ -46,7 +46,7 @@ Sessions are started with `claude --agent <role> --bg`. See them with `claude ag
 | Step | Skill |
 |---|---|
 | Everything, start to end | `/sdd:kiro-orchestration` |
-| Interview and split the work | `/sdd:kiro-discovery` |
+| Interview and split the work | `/sdd:kiro-discovery` (uses `grilling`) |
 | Write a spec | `/sdd:kiro-spec-init`, `/sdd:kiro-spec-requirements`, `/sdd:kiro-spec-design`, `/sdd:kiro-spec-tasks` |
 | Write it in one go, or for a whole roadmap | `/sdd:kiro-spec-quick`, `/sdd:kiro-spec-batch` |
 | Optional checks | `/sdd:kiro-validate-gap`, `/sdd:kiro-validate-design` |
@@ -55,7 +55,6 @@ Sessions are started with `claude --agent <role> --bg`. See them with `claude ag
 | Update the current requirements | `/sdd:kiro-reflect` |
 | See progress | `/sdd:kiro-spec-status` |
 | Project knowledge | `/sdd:kiro-steering`, `/sdd:kiro-steering-custom` |
-| Question a plan or an idea in depth | `/sdd:grilling` |
 
 ## Where things are
 
@@ -68,12 +67,12 @@ Sessions are started with `claude --agent <role> --bg`. See them with `claude ag
 
 ## Settings
 
-Copy the file you need from `plugin/templates/settings/` to `.kiro/settings/`, or tell the orchestrator what you want, such as "review after every task from now on". Names and keys are those of sdd-orchestrator. The defaults of `impl-flow.yaml` are those of cc-sdd; the others are those of sdd-orchestrator.
+Copy the file you need from `plugin/templates/settings/` to `.kiro/settings/`, or tell the orchestrator what you want, such as "review after every task from now on". Names, keys, and defaults are those of the original plugin.
 
 | File | Setting | Default |
 |---|---|---|
-| `impl-flow.yaml` | who implements: `main`, or a fresh `subagent` per task | `subagent` |
-| | when to review: each `task`, each `major` task, or `none` | `task` |
+| `impl-flow.yaml` | who implements: `main`, or a fresh `subagent` per task | `main` |
+| | when to review: each `task`, each `major` task, or `none` | `major` |
 | `quality.yaml` | coverage, at each review and at the end | `none`, `all` files, 90 % |
 | | mutation testing, at each review and at the end | `none`, `diff` |
 | | function size: complexity, statements, arguments, nesting | 10, 50, 5, 5 |
@@ -84,4 +83,4 @@ Copy the file you need from `plugin/templates/settings/` to `.kiro/settings/`, o
 
 ## Origin
 
-The text of the skills, their rules, and the templates is that of [cc-sdd](https://github.com/gotalab/cc-sdd) 3.1.0 (`claude-code-skills`), with only names and paths adapted. What this plugin adds to a skill stands in one block at its top, between `<!-- sdd:begin -->` and `<!-- sdd:end -->`. The roles, `kiro-orchestration`, `kiro-reflect`, and `plugin/rules/` (except `steering-principles.md`) are this plugin's own; much of them comes from [LdKybe/sdd-orchestrator](https://github.com/LdKybe/sdd-orchestrator), without its hooks, its MCP tools, and its shell commands (`kiro-quality`, `kiro-lean`, and so on). What those commands checked is written as rules in `plugin/rules/`, and is carried out with the project's own commands, git, and independent subagents. See [`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md).
+Ported from [LdKybe/sdd-orchestrator](https://github.com/LdKybe/sdd-orchestrator). Left out: the hooks, the plugin's own MCP tools and commands (`kiro-quality`, `kiro-lean`, and so on), and the parts for the web chat. The checks those commands made are written as rules here, and are carried out with the project's own tools, git, and independent subagents. See [`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md).

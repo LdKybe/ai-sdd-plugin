@@ -2,159 +2,52 @@
 name: kiro-steering
 description: Maintain .kiro/steering/ as persistent project memory (bootstrap/sync). Use when initializing or updating steering documents.
 allowed-tools: Read, Write, Edit, Glob, Grep, Bash
-metadata:
-  shared-rules: "steering-principles.md"
 ---
+
+Paths: `${CLAUDE_PLUGIN_ROOT}` is this plugin's folder. Inside its rule and template files, `rules/…`, `templates/…`, and `scripts/…` mean the folders of the same names in it.
 
 # kiro-steering Skill
 
-## Role
-You are a specialized skill for maintaining `.kiro/steering/` as persistent project memory.
+Maintain `.kiro/steering/` as the project's persistent memory: create the three core files from the codebase the first time (bootstrap), and keep steering and code aligned afterwards (sync). Every `.kiro/steering/*.md` file, core or custom, is loaded as project memory and treated the same.
 
-## Core Mission
-**Role**: Maintain `.kiro/steering/` as persistent project memory.
+## Rules that always hold
 
-**Mission**:
-- Bootstrap: Generate core steering from codebase (first-time)
-- Sync: Keep steering and codebase aligned (maintenance)
-- Preserve: User customizations are sacred, updates are additive
+- **Patterns and principles, not exhaustive lists.** The test: if new code follows the existing patterns, steering should not need updating. Describe how the directory tree is organized, with an example, instead of listing its files; a catalog goes stale with every commit.
+- **No keys, passwords, or secrets** in steering. These files are read into every conversation.
+- **Add, don't replace.** Sections the user wrote stay. When in doubt whether steering or code is right, report both states and ask.
+- `.kiro/settings/` content is not documented in steering: settings are metadata, not project knowledge.
 
-**Success Criteria**:
-- Steering captures patterns and principles, not exhaustive lists
-- Code drift detected and reported
-- All `.kiro/steering/*.md` treated equally (core + custom)
+Read `${CLAUDE_PLUGIN_ROOT}/rules/steering-principles.md` before writing; it holds what belongs in each file.
 
-## Execution Steps
+## Steps
 
-### Step 1: Gather Context
-
-If steering context is already available from conversation, skip redundant file reads.
-
-- For Bootstrap mode: Read templates from `${CLAUDE_PLUGIN_ROOT}/templates/steering/`
-- For Sync mode: Read all existing `.kiro/steering/*.md` files
-- Read `${CLAUDE_PLUGIN_ROOT}/rules/steering-principles.md` for steering principles
-
-## Scenario Detection
-
-Check `.kiro/steering/` status:
-
-**Bootstrap Mode**: Empty OR missing core files (product.md, tech.md, structure.md)
-**Sync Mode**: All core files exist
-
----
-
-## Bootstrap Flow
-
-1. Load templates from `${CLAUDE_PLUGIN_ROOT}/templates/steering/`
-2. Analyze codebase (JIT):
-
-#### Parallel Research
-
-The following research areas are independent and can be executed in parallel:
-1. **Product analysis**: README, package.json, documentation files for purpose, value, core capabilities
-2. **Tech analysis**: Config files, dependencies, frameworks for technology patterns and decisions
-3. **Structure analysis**: Directory tree, naming conventions, import patterns for organization
-
-After all parallel research completes, synthesize patterns for steering files.
-
-3. Extract patterns (not lists):
-   - Product: Purpose, value, core capabilities
-   - Tech: Frameworks, decisions, conventions
-   - Structure: Organization, naming, imports
-4. Generate steering files (follow templates)
-5. Load principles from `${CLAUDE_PLUGIN_ROOT}/rules/steering-principles.md`
-6. Present summary for review
-
-**Focus**: Patterns that guide decisions, not catalogs of files/dependencies.
-
----
-
-## Sync Flow
-
-1. Load all existing steering (`.kiro/steering/*.md`)
-2. Analyze codebase for changes (JIT)
-3. Detect drift:
-   - **Steering → Code**: Missing elements → Warning
-   - **Code → Steering**: New patterns → Update candidate
-   - **Custom files**: Check relevance
-4. Propose updates (additive, preserve user content)
-5. Report: Updates, warnings, recommendations
-
-**Update Philosophy**: Add, don't replace. Preserve user sections.
-
----
-
-## Granularity Principle
-
-From `${CLAUDE_PLUGIN_ROOT}/rules/steering-principles.md`:
-
-> "If new code follows existing patterns, steering shouldn't need updating."
-
-Document patterns and principles, not exhaustive lists.
-
-**Bad**: List every file in directory tree
-**Good**: Describe organization pattern with examples
-
-## Tool Guidance
-
-- `Glob`: Find source/config files
-- `Read`: Read steering, docs, configs
-- `Grep`: Search patterns
-- `Bash` with `ls`: Analyze structure
-
-**JIT Strategy**: Fetch when needed, not upfront.
-
-## Output Description
-
-Chat summary only (files updated directly).
-
-### Bootstrap:
-```
-Steering Created
-
-## Generated:
-- product.md: [Brief description]
-- tech.md: [Key stack]
-- structure.md: [Organization]
-
-Review and approve as Source of Truth.
-```
-
-### Sync:
-```
-Steering Updated
-
-## Changes:
-- tech.md: React 18 → 19
-- structure.md: Added API pattern
-
-## Code Drift:
-- Components not following import conventions
-
-## Recommendations:
-- Consider api-standards.md
-```
-
-## Examples
+Look at `.kiro/steering/`. If it is empty or any core file (`product.md`, `tech.md`, `structure.md`) is missing, bootstrap. If all three exist, sync. Reuse steering already in the conversation instead of rereading it, and read code when a question needs it rather than everything upfront.
 
 ### Bootstrap
-**Input**: Empty steering, React TypeScript project
-**Output**: 3 files with patterns - "Feature-first", "TypeScript strict", "React 19"
+
+1. Read the templates in `${CLAUDE_PLUGIN_ROOT}/templates/steering/`.
+2. Analyze the codebase. The three areas are independent of each other and can be analyzed in parallel:
+   - **Product**: README, manifests, documentation, for purpose, value, and core capabilities
+   - **Tech**: config files, dependencies, frameworks, for technology decisions and conventions
+   - **Structure**: directory tree, naming, import patterns, for how the code is organized
+3. Extract the patterns that guide decisions from what you found.
+4. Generate the steering files, following the templates.
+5. Present a summary for the user to review.
 
 ### Sync
-**Input**: Existing steering, new `/api` directory
-**Output**: Updated structure.md, flagged non-compliant files, suggested api-standards.md
 
-## Safety & Fallback
+1. Read all existing steering (`.kiro/steering/*.md`).
+2. Analyze the codebase for changes.
+3. Detect drift:
+   - **Steering → code**: something steering describes is missing from the code → warning
+   - **Code → steering**: a new pattern steering does not describe → update candidate
+   - **Custom files**: check they are still relevant
+4. Propose updates that add to the existing files and keep the user's sections.
+5. Report updates, warnings, and recommendations.
 
-- **Security**: Never include keys, passwords, secrets (see principles)
-- **Uncertainty**: Report both states, ask user
-- **Preservation**: Add rather than replace when in doubt
+## Output
 
-## Notes
+A chat summary; the files themselves are written directly.
 
-- All `.kiro/steering/*.md` loaded as project memory
-- Templates and principles are external for customization
-- Focus on patterns, not catalogs
-- "Golden Rule": New code following patterns shouldn't require steering updates
-- `.kiro/settings/` content should NOT be documented in steering files (settings are metadata, not project knowledge)
+- Bootstrap: the files generated with one line each on what they capture, and a request to review them as the source of truth.
+- Sync: what changed per file, the code drift found, and recommendations (for example a custom steering file worth adding).
