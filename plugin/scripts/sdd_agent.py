@@ -674,16 +674,22 @@ def watch(args: argparse.Namespace, handle: Any = None) -> None:
         beat(args)
 
 
-CALLED = """You are the agent "{name}" (role: {role}) of project {project} on the SDD dashboard. {how}
+WORK = {  # what an agent of each role works by, in the plugin's folder
+    "orchestrator": "skills/kiro-orchestration/SKILL.md",
+    "spec-manager": "agents/kiro-spec-manager.md",
+    "validator": "agents/kiro-validator.md",
+    "reflector": "agents/kiro-reflector.md",
+}
+CALLED = """You are the agent "{name}" (role: {role}) of project {project} on the SDD dashboard.{how}
 
 Rules:
 - You talk with people and with the other agents only through the comments of the dashboard's issues. The last text you print is posted as it is, as your comment on {where}. Write it in the language of the comment you answer.
-- To ask another agent, write @<its name> in that text. The comment calls it. Do not start a session or a subagent for a role that is an agent of the dashboard (rules/sessions.md does not apply).
-- When you need a person's answer or approval, or another agent's result, say what you wait for and end. You are called again, in this same session, when the comment arrives.
-- This session goes on from call to call, so what was said before is with you. {fresh}Read older comments only when you need them (`ticket {where} --last <n>`, `--range <i>-<j>`, `--all`).
-- At a point where the work could be picked up by another session, keep a short note on the issue: `ticket {where} --note "<where it stands, what was decided, what comes next>"`. It replaces the note before; keep it under 20 lines.
+- To ask another agent, write @<its name> in that text. The comment calls it. Do not start a session or a subagent for a role that is an agent of the dashboard (`rules/sessions.md` does not apply).
+- When you need a person's answer or approval, or another agent's result, say what you wait for and end. You are called again, in this same session, when the comment arrives. So never run `watch` or `listen`: what called you is listening.
+- This session goes on from call to call, so what was said before is with you. {fresh}Read older comments only when you need them (`{client} ticket {where} --last <n>`, `--range <i>-<j>`, `--all`).
+- At a point where the work could be picked up by another session, keep a short note on the issue: `{client} ticket {where} --note "<where it stands, what was decided, what comes next>"`. It replaces the note before; keep it under 20 lines.
 - A comment that needs no answer ("thanks", "understood") gets none: print only `-` and nothing is posted.
-- Where to work is in rules/workspace.md.
+- Where to work is in `rules/workspace.md`.
 
 --- comment by {by} on {where} ---
 {text}"""
@@ -695,8 +701,24 @@ def told(**state: str) -> None:
     LATER.extend(beat(argparse.Namespace(step=None, **state))["messages"])
 
 
+def plugin_folder(claude: str) -> Path | None:
+    """The plugin's folder: the one this client is in, or, for the copy in `.sdd`, where Claude Code installed it."""
+    import subprocess
+
+    beside = Path(__file__).resolve().parent.parent
+    if (beside / WORK["orchestrator"]).is_file():
+        return beside
+    try:
+        listed = subprocess.run([claude, "plugin", "list", "--json"], capture_output=True, text=True, encoding="utf-8", timeout=60, check=False)  # noqa: S603
+        found = [Path(one["installPath"]) for one in json.loads(listed.stdout) if one.get("installPath") and one.get("id", "").startswith("sdd@")]
+    except (OSError, ValueError, AttributeError, subprocess.TimeoutExpired):
+        return None
+    return next((folder for folder in found if (folder / WORK["orchestrator"]).is_file()), None)
+
+
 def answer(args: argparse.Namespace, message: dict[str, Any]) -> None:
     """Give one message to this agent's own Claude Code session, and post what it prints where the message came from."""
+    import shlex
     import shutil
     import subprocess
     import uuid
@@ -717,15 +739,28 @@ def answer(args: argparse.Namespace, message: dict[str, Any]) -> None:
         text = "Could not run: the `claude` command was not found on this machine."
     else:
         role = agent["role"] or ""
-        how = "Act as the orchestrator of the skill sdd:kiro-orchestration." if role == "orchestrator" else ""
+        folder = plugin_folder(claude)
+        # The files are named, because the skill of the orchestrator can only be started by a person.
+        named = [f"`{(folder / file).as_posix()}`" for file in (WORK.get(role), "rules/dashboard.md") if file] if folder else []
+        how = f" Before your first step in this session, read {' and '.join(named)} with the Read tool, and work by them from then on: the comment below is the request. `${{CLAUDE_PLUGIN_ROOT}}`, and the folder that `rules/…` is in, is `{folder.as_posix()}`." if folder else ""
+        python = "python" if os.name == "nt" else "python3"
+        script = (agent["folder"].parent.parent / "sdd_agent.py").resolve().as_posix()
+        client = f"{python} {shlex.quote(script)} --as {agent['id']}"
         session = agent["folder"] / "session"
         resumed = session.exists()
-        fresh = "" if resumed or not where else f"This session is new: first run `ticket {where}`, which prints the notes kept on the issue and the comments you have not read. "
-        prompt = CALLED.format(name=agent["name"], role=role, project=agent["project"], how=how, fresh=fresh,
+        fresh = "" if resumed or not where else f"This session is new: first run `{client} ticket {where}`, which prints the notes kept on the issue and the comments you have not read. "
+        prompt = CALLED.format(name=agent["name"], role=role, project=agent["project"], how=how, fresh=fresh, client=client,
                                where=where or "(a message)", by=message.get("by") or "a user", text=message["text"])  # fmt: skip
         if not resumed:
             session.write_text(str(uuid.uuid4()), encoding="utf-8")
         command = [claude, "-p", "--permission-mode", args.permission_mode]
+        # What the prompt tells it to do has to be allowed: reading the plugin's files, and its own issues.
+        allowed = [f"Bash({client} ticket *)"]
+        if folder:
+            drive = folder.drive.rstrip(":").lower()  # Windows: C:/x is //c/x in a permission rule
+            path = "/".join([drive, *folder.parts[1:]] if drive else folder.parts[1:])
+            allowed.append(f"Read(//{path}/**)")
+        command += ["--allowedTools", *allowed]
         command += ["--agent", f"sdd:kiro-{role}"] if role in ("spec-manager", "validator", "reflector") else []
         command += ["--resume" if resumed else "--session-id", session.read_text(encoding="utf-8").strip()]
         told(state="working", activity=where)
