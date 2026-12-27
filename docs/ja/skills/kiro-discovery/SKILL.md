@@ -13,7 +13,7 @@ argument-hint: <考えや依頼>
 - **スペックの必要な依頼には、常に新しいスペックを作る**。既存の機能を変えるときも同じである。Path A の代わりに Path C を使い、Path E の `## Existing Spec Updates` の項目も、それぞれ新しいスペックにする。機能の今の姿がある `.kiro/baseline/<feature>/` を元に書く(`${CLAUDE_PLUGIN_ROOT}/rules/baseline.md`)。完了したスペックを拡張しない。
 - **作業場所**: スペックの最初のファイルを書く前に、ブランチ `spec/<name>` とその git ワークツリーを用意し、そこで作業する(`${CLAUDE_PLUGIN_ROOT}/rules/workspace.md`)。
 - **あなたが決めて、質問せずに報告するもの**: Step 2 の進み方、スペックの数、スペックごとの変更サイズ(`${CLAUDE_PLUGIN_ROOT}/rules/change-size.md`)、Lean の対象かどうか(`${CLAUDE_PLUGIN_ROOT}/rules/lean.md`)。Step 8 で、すべてを理由と一緒にユーザーに伝える。ユーザーは、それを変えられる。
-- **聞き取り**(Step 4〜6): Claude Code の Skill ツールで `grilling` スキルを呼び、1問ずつではなく、回に分けて質問する。質問は、先に `.kiro/specs/<feature-name>/qa/` の QA の記録に書く(`${CLAUDE_PLUGIN_ROOT}/rules/qa-record.md`)。アプローチの選択も同じである。回の前に、でき上がったものをユーザーが初めて使う所から最後まで順にたどり、まだ決まっていないものを追加する。推奨案の回答にすべて従っても、成功することを確認する。すべての質問が確定したら、最後の確認を求めずに進む。確定していない質問がある間は、Step 7 に進まない。
+- **聞き取り**(Step 4〜6): Claude Code の Skill ツールで `grilling` スキルを呼び、1問ずつではなく、回に分けて質問する。質問は、先に `.kiro/specs/<feature-name>/qa/` の QA の記録に書く(`${CLAUDE_PLUGIN_ROOT}/rules/qa-record.md`)。アプローチの選択も同じである。回の前に、でき上がったものをユーザーが初めて使う所から最後まで順にたどり、まだ決まっていないものを追加する。推奨案の回答にすべて従っても、成功することを確認する。すべての質問が確定したら、最後の確認を求めずに進む。確定していない質問がある間は、Step 7 に進まない。 回答を待つ間は、ユーザーの言葉とそれまでの調査を、`interview.yaml` の `findings` に保存する。依頼に選択の余地がなければ Step 5 を省略し、その旨をブリーフに書く。`roadmap.md` の最後には、`## QA` と、聞き取りの記録のパスを置く。
 - **調査**: 似たシステム(Step 4)、技術の選択肢(Step 5)、実現できるか(Step 5)を、いつ、どう調査するかは、このスキルのフォルダの `rules/discovery-research.md` にある。Step 7 で、結果を `.kiro/specs/<feature>/research.md` に書く。
 - **ブリーフ**: `## Scope` の項目は、どれも出典 `(request)` か `(Q-03)` で終える。依頼にも回答にもない項目は書かず、代わりに質問する。何かを削除する項目には、ユーザーが何をできなくなるかを書く。`## Constraints` の後に、次のセクションを追加する:
 

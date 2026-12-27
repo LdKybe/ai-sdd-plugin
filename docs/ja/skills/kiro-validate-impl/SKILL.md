@@ -16,7 +16,7 @@ argument-hint: <feature-name> [task-numbers]
 - **テスト**: 機能が追加するか変えたテストは `${CLAUDE_PLUGIN_ROOT}/rules/test-rules.md` に従う。ルールを破っていたら `NO-GO` である。
 - **品質ゲート**: `${CLAUDE_PLUGIN_ROOT}/rules/quality.md` を、`.kiro/settings/quality.yaml` の `final` の範囲で行う(カバレッジ、ミューテーションテスト、関数のサイズ)。不合格は `NO-GO` である。「測っていない」も不合格である。
 - **Lean**: 対象のスペックでは、`${CLAUDE_PLUGIN_ROOT}/rules/lean.md` の「最終検証」を行う。
-- **既存の動作**: `${CLAUDE_PLUGIN_ROOT}/rules/behavior.md` の「最終検証のとき」にある、前のテストの実行と読み合わせを、`spec.json` の `baseline_start` から `HEAD` まで行う。なくなったのに書かれていない動作があれば `NO-GO` である。
+- **既存の動作**: `${CLAUDE_PLUGIN_ROOT}/rules/behavior.md` の「最終検証のとき」にある、前のテストの実行と読み合わせを、`spec.json` の `baseline_start` から `HEAD` まで行う。なくなったのに書かれていない動作があれば `NO-GO` である。この範囲にある、他のスペックのコミットと、どのスペックにも属さないコミットは、指摘にしない。後者は1行で列挙する。
 - **完了していないもの**: ブロックされたタスクと一緒に、`qa/` の回答の出ていない質問と、レビューが必要だったのに `_Reviewed:_` のないメジャータスクを列挙する。
 - **報告**: `## Validation Report` に次の行を追加する:
 

@@ -16,7 +16,7 @@ The text outside these marks is that of cc-sdd 3.1.0, with only names and paths 
 - **Tests**: the tests the feature added or changed follow `${CLAUDE_PLUGIN_ROOT}/rules/test-rules.md`. A broken rule is `NO-GO`.
 - **Quality gate**: run `${CLAUDE_PLUGIN_ROOT}/rules/quality.md` with the `final` scopes of `.kiro/settings/quality.yaml` (coverage, mutation testing, function size). A failure, also "not measured", is `NO-GO`.
 - **Lean**: for a target, "Final validation" in `${CLAUDE_PLUGIN_ROOT}/rules/lean.md`.
-- **Existing behavior**: the old tests and the reading of "At the final validation" in `${CLAUDE_PLUGIN_ROOT}/rules/behavior.md`, from `baseline_start` in `spec.json` to `HEAD`. Behavior that is gone and not listed is `NO-GO`.
+- **Existing behavior**: the old tests and the reading of "At the final validation" in `${CLAUDE_PLUGIN_ROOT}/rules/behavior.md`, from `baseline_start` in `spec.json` to `HEAD`. Behavior that is gone and not listed is `NO-GO`. Commits in that range that belong to another spec, or to no spec, are not findings; list the latter in one line.
 - **Open ends**: list open questions in `qa/`, and major tasks without `_Reviewed:_` where a review was due, with the blocked tasks.
 - **Report**: add these lines to `## Validation Report`:
 

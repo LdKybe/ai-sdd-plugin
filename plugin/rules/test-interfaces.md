@@ -63,7 +63,35 @@ A spec whose code crosses no boundary has one line in place of the table: `No te
 
 ## Tasks
 
-The phases are Foundation, Skeleton, Core, Integration, Validation.
+Tasks follow this phase order:
+
+1. **Foundation**: environment setup, test infrastructure, shared utilities, database schema, configuration
+2. **Skeleton**: the new and extended interfaces of the design, returning fixed values and wired end to end (see "Skeleton task"; only when the design has such interfaces)
+3. **Core**: the feature itself, built behind the interfaces the skeleton connected (parallel-capable tasks sit here)
+4. **Integration**: connections the skeleton did not make: wiring to other features, external systems, and components outside the interface list
+5. **Validation**: tests that cross the finished behaviors through the design's test interfaces, and regression checks (the edge cases of one behavior are tested in the task that builds it)
+
+Setup placed early keeps later tasks from being blocked. The skeleton connects the interfaces before any behavior exists, so each Core task fills in behavior behind an interface that is already reachable from the outside, and no code is left orphaned; integration tasks wire whatever the skeleton does not cover. Tasks respect the boundaries of `design.md`: its Boundary Commitments and File Structure Plan, and the Architecture Pattern & Boundary Map and interface contracts when the design has them.
+
+An executable task stays inside one responsibility boundary. Work that must cross boundaries becomes the skeleton task or an explicit integration task, so cross-boundary coordination is never hidden inside a task that looks local.
+
+```markdown
+- [ ] 2. Skeleton: interfaces with fixed values, wired end to end
+- [ ] 2.1 Sub-task description
+  - The interfaces built, each returning its fixed value; no implementation behind them
+  - Observable completion condition: the fixed value is visible from the outermost interface
+  - _Boundary: API Layer, AuthService_
+  - _Interfaces: POST /auth/login, AuthService.login_
+  - _Requirements: Y.Y, Z.Z_
+
+- [ ] 3. Core feature A
+- [ ] 3.1 (P) Sub-task description
+  - Detail items...
+  - Observable completion condition
+  - _Boundary: API Layer_
+  - _Interfaces: POST /auth/login_
+  - _Requirements: Y.Y_
+```
 
 ### Skeleton task
 
@@ -104,4 +132,4 @@ Tests call only the interfaces in the design's Test Interfaces table and replace
 
 ## Review
 
-A skeleton task is reviewed for the reverse of the usual: fixed values and wiring only. The checks of RED evidence, of whether the tests prove the behavior, and of failure handling do not apply to it, and it only has to make the interfaces its requirements will go through reachable. For every other task, no fixed value is left in behavior the task owns.
+A skeleton task is reviewed for the reverse of the usual: fixed values and wiring only. The checks of RED evidence, of whether the tests prove the behavior, and of failure handling do not apply to it, and it only has to make the interfaces its requirements will go through reachable. For every other task that changes behavior, the `Red:` line shows an assertion failing for the right reason, and `n/a` rejects. In every other task, no fixed value is left in behavior the task owns.

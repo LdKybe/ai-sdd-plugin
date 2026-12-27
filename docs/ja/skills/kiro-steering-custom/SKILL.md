@@ -6,6 +6,14 @@ metadata:
   shared-rules: "steering-principles.md"
 ---
 
+<!-- sdd:begin -->
+## sdd プラグインの追加分
+
+このマーカーの外の文章は cc-sdd 3.1.0 のもので、名前とパスだけを合わせてある。マーカーの外の文章と追加分が違うときは、追加分に従う。`${CLAUDE_PLUGIN_ROOT}` は、このプラグインのフォルダを指す。プラグインのルールとテンプレートのファイルの中にある `rules/…`、`templates/…`、`scripts/…` は、このプラグインの同じ名前のフォルダを指す。
+
+- **テンプレート `testing.md`**: スペックのテストは `${CLAUDE_PLUGIN_ROOT}/rules/test-rules.md` に従う。テンプレートの "Test Types" と "Mocking & Data" がこれと違う箇所では、`test-rules.md` の内容を書く。最も外側の関数を呼び出す動作テスト、`boundary` マーカー付きの少数の確認、設計に列挙した境界だけのフェイクである。
+<!-- sdd:end -->
+
 # kiro-steering-custom スキル
 
 ## 役割

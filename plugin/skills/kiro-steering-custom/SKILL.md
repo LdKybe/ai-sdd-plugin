@@ -6,6 +6,14 @@ metadata:
   shared-rules: "steering-principles.md"
 ---
 
+<!-- sdd:begin -->
+## Additions of the sdd plugin
+
+The text outside these marks is that of cc-sdd 3.1.0, with only names and paths adapted. Where it and an addition differ, the addition holds. `${CLAUDE_PLUGIN_ROOT}` is this plugin's folder; inside its rule and template files, `rules/…`, `templates/…`, and `scripts/…` mean the folders of the same names in it.
+
+- **The template `testing.md`**: the tests of a spec follow `${CLAUDE_PLUGIN_ROOT}/rules/test-rules.md`. Where the template's "Test Types" and "Mocking & Data" differ from it, write what `test-rules.md` says: behavior tests through the outermost function, a few marked `boundary` checks, and fakes only for the boundaries the design lists.
+<!-- sdd:end -->
+
 # kiro-steering-custom Skill
 
 ## Role
