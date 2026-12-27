@@ -1,19 +1,93 @@
 # Full Discovery Process for Technical Design
 
-For new features and complex integrations. The goal is a design based on what is actually true of the codebase and of the technologies involved today, not on memory. Do the parts that apply; skip what `research.md` already answers.
+## Objective
+Conduct comprehensive research and analysis to ensure the technical design is based on complete, accurate, and up-to-date information.
 
-## What to establish
+## Discovery Steps
 
-1. **Technical needs of the requirements**: the functional requirements, the non-functional ones (performance, security, scalability), the constraints and dependencies, and the core technical challenges.
-2. **The existing system** (when modifying or extending): structure and architecture patterns, reusable components and utilities, domain boundaries and data flows, integration points, and the approach that follows from them: extend, refactor, or wrap.
-3. **External dependencies**: for each external service or library, verify against official documentation and the repository rather than recall: API signatures and authentication, version compatibility with the current stack, rate limits and usage constraints, known issues, security considerations. Note anything that still needs investigation during implementation.
-4. **Architecture pattern and boundaries**: compare the patterns that plausibly fit, against the existing architecture and steering. Identify the domain boundaries and ownership seams needed to keep work from colliding. Record the preferred pattern and the rejected alternatives.
-5. **Risks**: performance bottlenecks, security exposure, integration complexity and coupling, technical debt created or resolved.
+### 1. Requirements Analysis
+**Map Requirements to Technical Needs**
+- Extract all functional requirements from EARS format
+- Identify non-functional requirements (performance, security, scalability)
+- Determine technical constraints and dependencies
+- List core technical challenges
 
-## Web research
+### 2. Existing Implementation Analysis
+**Understand Current System** (if modifying/extending):
+- Analyze codebase structure and architecture patterns
+- Map reusable components, services, utilities
+- Identify domain boundaries and data flows
+- Document integration points and dependencies
+- Determine approach: extend vs refactor vs wrap
 
-When the design depends on an external API, library, or service, search for its current documentation, versions, and migration paths; recall goes stale without notice. Search also for security practice when the feature handles authentication, authorization, or sensitive data, for compliance requirements of the domain, and for performance techniques once you have identified a bottleneck. Prefer official documentation and repositories, then recent articles, then similar open-source implementations.
+### 3. Technology Research
+**Investigate Best Practices and Solutions**:
+- **Use WebSearch** to find:
+  - Latest architectural patterns for similar problems
+  - Industry best practices for the technology stack
+  - Recent updates or changes in relevant technologies
+  - Common pitfalls and solutions
 
-## What to record in `research.md`
+- **Use WebFetch** to analyze:
+  - Official documentation for frameworks/libraries
+  - API references and usage examples
+  - Migration guides and breaking changes
+  - Performance benchmarks and comparisons
 
-Using the shared template: the findings that affect architecture, technology choices, and contracts; constraints discovered; the selected pattern with its rationale and the rejected alternatives (Design Decisions); boundaries that inform the components and their contracts; risks with mitigations; and open points for implementation.
+### 4. External Dependencies Investigation
+**For Each External Service/Library**:
+- Search for official documentation and GitHub repositories
+- Verify API signatures and authentication methods
+- Check version compatibility with existing stack
+- Investigate rate limits and usage constraints
+- Find community resources and known issues
+- Document security considerations
+- Note any gaps requiring implementation investigation
+
+### 5. Architecture Pattern & Boundary Analysis
+**Evaluate Architectural Options**:
+- Compare relevant patterns (MVC, Clean, Hexagonal, Event-driven)
+- Assess fit with existing architecture and steering principles
+- Identify domain boundaries and ownership seams required to avoid team conflicts
+- Consider scalability implications and operational concerns
+- Evaluate maintainability and team expertise
+- Document preferred pattern and rejected alternatives in `research.md`
+
+### 6. Risk Assessment
+**Identify Technical Risks**:
+- Performance bottlenecks and scaling limits
+- Security vulnerabilities and attack vectors
+- Integration complexity and coupling
+- Technical debt creation vs resolution
+- Knowledge gaps and training needs
+
+## Research Guidelines
+
+### When to Search
+**Always search for**:
+- External API documentation and updates
+- Security best practices for authentication/authorization
+- Performance optimization techniques for identified bottlenecks
+- Latest versions and migration paths for dependencies
+
+**Search if uncertain about**:
+- Architectural patterns for specific use cases
+- Industry standards for data formats/protocols
+- Compliance requirements (GDPR, HIPAA, etc.)
+- Scalability approaches for expected load
+
+### Search Strategy
+1. Start with official sources (documentation, GitHub)
+2. Check recent blog posts and articles (last 6 months)
+3. Review Stack Overflow for common issues
+4. Investigate similar open-source implementations
+
+## Output Requirements
+Capture all findings that impact design decisions in `research.md` using the shared template:
+- Key insights affecting architecture, technology alignment, and contracts
+- Constraints discovered during research
+- Recommended approaches and selected architecture pattern with rationale
+- Rejected alternatives and trade-offs (documented in the Design Decisions section)
+- Updated domain boundaries that inform Components & Interface Contracts
+- Risks and mitigation strategies
+- Gaps requiring further investigation during implementation

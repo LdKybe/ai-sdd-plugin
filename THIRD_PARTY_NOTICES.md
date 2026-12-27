@@ -4,14 +4,15 @@ This covers only the parts listed here. It is not a license for the whole reposi
 
 ## cc-sdd
 
-- Source: https://github.com/gotalab/cc-sdd (tag `v3.1.0`), by way of `LdKybe/sdd-orchestrator`
+- Source: https://github.com/gotalab/cc-sdd (tag `v3.1.0`); the text was taken from the npm package `cc-sdd@3.1.0`
 - Copyright (c) 2025 gotalab
 - License: MIT, full text in [`plugin/licenses/cc-sdd.LICENSE`](plugin/licenses/cc-sdd.LICENSE)
-- Applies to: the `kiro-*` skills except `kiro-orchestration` and `kiro-reflect`, and `plugin/templates/`. Most of them have been rewritten.
+- Applies to: the `kiro-*` skills except `kiro-orchestration` and `kiro-reflect`, with their `rules/` and `templates/` folders; `plugin/rules/steering-principles.md`; and `plugin/templates/specs/` (except `qa/`), `plugin/templates/steering/`, and `plugin/templates/steering-custom/`
+- Changes: command names and paths were adapted, `disable-model-invocation` was removed, and additions stand between `<!-- sdd:begin -->` and `<!-- sdd:end -->`
 
 ## grilling
 
 - Source: https://github.com/mattpocock/skills (commit `fe3b143d813e0d9f0b22531e4e4c5f239745d643`, `skills/productivity/grilling/`)
 - Copyright (c) 2026 Matt Pocock
 - License: MIT, full text in [`plugin/skills/grilling/LICENSE`](plugin/skills/grilling/LICENSE)
-- Applies to: `plugin/skills/grilling/SKILL.md`, copied unchanged
+- Applies to: `plugin/skills/grilling/SKILL.md`, copied with one line about paths added

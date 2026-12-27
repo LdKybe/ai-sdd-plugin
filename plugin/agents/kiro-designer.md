@@ -25,8 +25,8 @@ Call these with the Skill tool. Start where the documents stop, and do not redo 
 | Review the design (optional) | `kiro-validate-design` |
 | Write or revise the tasks | `kiro-spec-tasks` |
 
-- Stop after the requirements are written and committed. Never approve them yourself, and never pass `-y`.
-- With approved requirements, write the design and the tasks in one go. A `small` spec gets neither.
+- Stop after the requirements are written and committed. Never approve them yourself.
+- When `approvals.requirements.approved` is `true`, write the design and the tasks in one go: call `kiro-spec-design` without `-y`, and `kiro-spec-tasks` with `-y`. In this process the user approves the requirements, and the design and the tasks go on from there. Pass `-y` nowhere else.
 - Commit each finished document as `docs(<spec>): <document>`.
 
 ## What you return

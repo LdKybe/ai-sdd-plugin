@@ -1,135 +1,288 @@
 ---
 name: kiro-impl
-description: Implement an approved spec test-first, one committed task at a time, with an independent reviewer at each boundary.
-argument-hint: <feature> [task-numbers] [-y] [--implementer main|subagent] [--review task|major|none]
+description: Implement approved tasks using TDD with native subagent dispatch. Runs all pending tasks autonomously or selected tasks manually.
+allowed-tools: Read, Write, Edit, MultiEdit, Bash, Glob, Grep, Agent, WebSearch, WebFetch
+argument-hint: <feature-name> [task-numbers] [--review required|inline|off]
 ---
 
-Paths: `${CLAUDE_PLUGIN_ROOT}` is this plugin's folder. Inside its rule and template files, `rules/…`, `templates/…`, and `scripts/…` mean the folders of the same names in it.
+<!-- sdd:begin -->
+## Additions of the sdd plugin
 
-Workspace: a spec is written and built on its own branch `spec/<name>` in its own git worktree, as `${CLAUDE_PLUGIN_ROOT}/rules/workspace.md` says. Set it up before writing the spec's first file, and work there.
+The text outside these marks is that of cc-sdd 3.1.0, with only names and paths adapted. Where it and an addition differ, the addition holds. `${CLAUDE_PLUGIN_ROOT}` is this plugin's folder; inside its rule and template files, `rules/…`, `templates/…`, and `scripts/…` mean the folders of the same names in it.
 
-# kiro-impl
+- **Workspace**: work in the spec's own git worktree, on its branch `spec/<name>`, and push after every task (`${CLAUDE_PLUGIN_ROOT}/rules/workspace.md`).
+- **Settings**: `.kiro/settings/impl-flow.yaml` (`${CLAUDE_PLUGIN_ROOT}/rules/settings.md`) decides where the command does not say. Without either, the defaults of the text below hold. State the values and where each came from in one line before you start.
 
-Implement the tasks of an approved spec one at a time. A task is done when its tests were seen to fail, now pass, nothing else broke, and it is committed on its own.
+  | Key | Value | Meaning in the text below |
+  |---|---|---|
+  | `implementer` | `subagent` (default) | Autonomous Mode |
+  | | `main` | all pending tasks, one at a time, by steps 1 and 2 of Manual Mode; then Step 4 as in Autonomous Mode |
+  | `review` | `task` (default) | `--review required` |
+  | | `major` | one review per major task, see below; also accepted as `--review major` |
+  | | `none` | `--review off` |
 
-## Options
+- **Review per major task** (`major`): finish and commit each sub-task as with `off`. When all sub-tasks of a major task are done or blocked, dispatch one fresh reviewer for the range `<parent of its first commit>..HEAD`, before the next major task. On `APPROVED`, add `_Reviewed: <short SHA>_` under the major task and commit `tasks.md`. On `REJECTED`, the same rounds and the same debug step as for a task.
+- **Every subagent's prompt** also says: "The plugin's folder is `${CLAUDE_PLUGIN_ROOT}`; the files you read write it as the variable `CLAUDE_PLUGIN_ROOT`."
+- **As the agent `sdd:kiro-implementer`**: skip Step 4; the validator runs in a session of its own. Return what the text below says to tell the user.
+- **When you cannot launch a subagent**: implement by steps 1 and 2 of Manual Mode. For a review or a debug pass, commit what you have and follow "Helpers" in `${CLAUDE_PLUGIN_ROOT}/rules/roles.md`; give the reviewer the range of commits instead of the uncommitted diff. Mark the task `[x]` after the review.
+- **Commit messages**: `feat(<feature-name>): ...` for a task, `fix(<feature-name>): ...` for a fix after a review. Add the lines `Task: <task-id>`, `Red: <command and the failing assertion, or n/a with the reason>`, and `Tests: <commands and results>`: they are what a review of a range reads instead of the status report.
+- **Questions**: a decision only the user can make goes into the QA record (`${CLAUDE_PLUGIN_ROOT}/rules/qa-record.md`). As `sdd:kiro-implementer`, return it as `QUESTION:` instead. Mark the tasks it affects `_Blocked: <question>_` and finish the others.
+- **Existing behavior** (`${CLAUDE_PLUGIN_ROOT}/rules/behavior.md`): remove it, or a test of it, only when an item of `## Behavior Removals` covers it, and write in the same commit where it went in `behavior.md` of the spec's folder. A task with `_Behavior check:_` is reviewed at once with every review setting, and the next task waits for `APPROVED`. Tell the implementer subagent the same.
+- **Lean**: for a target, follow "Implementation" in `${CLAUDE_PLUGIN_ROOT}/rules/lean.md`, and tell the implementer subagent the same.
+<!-- sdd:end -->
 
-| Option | Values | Default | Meaning |
-|---|---|---|---|
-| `--implementer` | `main`, `subagent` | `main` | you write the code, or a fresh subagent per task |
-| `--review` | `task`, `major`, `none` | `major` | an independent review after each task, after each major task, or not during the run |
+# kiro-impl Skill
 
-Without the option, `.kiro/settings/impl-flow.yaml` decides, then the default (`${CLAUDE_PLUGIN_ROOT}/rules/settings.md`). Plain words that clearly mean one value count too. An unknown value given with the command stops the run; show the valid ones. State both values, and where each came from, in one line before you start.
+## Role
+You operate in two modes:
+- **Autonomous mode** (no task numbers): Dispatch a fresh subagent per task, with independent review after each
+- **Manual mode** (task numbers provided): Execute selected tasks directly in the main context
 
-## Before you start
+## Core Mission
+- **Success Criteria**:
+  - All tests written before implementation code
+  - Code passes all tests with no regressions
+  - Tasks marked as completed in tasks.md
+  - Implementation aligns with design and requirements
+  - Task completion follows the selected review mode
 
-1. **Read** the spec's folder, `.kiro/steering/` if it exists, `${CLAUDE_PLUGIN_ROOT}/rules/test-rules.md`, `${CLAUDE_PLUGIN_ROOT}/rules/behavior.md`, and for a Lean target `${CLAUDE_PLUGIN_ROOT}/rules/lean.md` ("Implementation").
-2. **Check the approval.** The requirements must be approved, and `tasks.md` must exist (not for a `small` spec). `-y` is the user's approval of a `small` spec's requirements: record it, set `ready_for_implementation: true`, and commit it first.
-3. **Find the commands** for tests, build, lint, and a smoke check (the lightest way to see the real thing start). Look in the project's manifests, task runners, CI files, and README, in that order.
-4. **Note changes that are already uncommitted** (`git status --porcelain`), so that they stay out of your commits.
-5. **Build the queue** from `tasks.md` and `git log`, not from memory: unfinished sub-tasks, in order, limited to the given numbers. A task runs only when everything in its `_Depends:_` is `[x]`. Tasks run one at a time, also those marked `(P)`.
-   - `_Blocked:_`: if the reason is settled now, remove the note, add the answer to `## Implementation Notes`, and put the task back. Otherwise skip it.
-   - `[x]` without `_Reviewed:_` where a review was due: review first.
+## Review Mode
+- Default review mode is `required`
+- Accept explicit forms: `--review required|inline|off`
+- Also accept clear natural-language opt-outs such as `skip review` or `without review` as `off`
+- If the request is ambiguous, keep `required`
 
-**A `small` spec** has no tasks. Its one item is `small` in `implementation.md`, created now from `${CLAUDE_PLUGIN_ROOT}/templates/specs/implementation.md`. Fill in its two tables before you write any test or code. It is its own major task.
+## Execution Steps
 
-## For each task
+### Step 1: Gather Context
 
-### 1. Settle what done means
+Reuse steering/spec context already available from conversation; load missing context below.
+Select skills for the current task even when steering/spec context is already available:
+- `.kiro/specs/{feature}/spec.json` and `tasks.md` for approvals, task selection, and dependencies
+- Referenced sections of `requirements.md` and `design.md`, expanding to related contracts as needed for the selected task
+- Core steering context: `product.md`, `tech.md`, `structure.md`
+- Additional steering files only when directly relevant to the selected task's boundary, runtime prerequisites, integrations, domain rules, security/performance constraints, or team conventions that affect implementation or validation
+- Use explicitly requested skills and task-relevant local skills/playbooks, including design, accessibility, and UX. Select by description and read only needed guidance, even for small tasks; preserve required checks and host/project rules.
 
-From the requirements and design sections the task names: the behavior that must be observable, the files involved, the decisions to follow, the interfaces its tests go through, and how to verify it. If the documents do not settle one of these, or conflict with reality, do not guess: see "Questions".
+#### Preflight
 
-### 2. Build it by kind
+**Validate approvals**:
+- Verify tasks are approved in spec.json (stop if not, see Safety & Fallback)
 
-- **Skeleton**: build the listed interfaces so that they return their fixed values, and wire them end to end. Implement nothing behind them, and write no tests. Run the outermost one and see the fixed value.
-- **Behavior**: RED, GREEN, REFACTOR.
-  - RED: write the tests first and run them. RED counts only when a test fails at an assertion, on the difference between what it expects and what the interface returns now. A failed import or a missing name does not count. A test that passes at once does not test the new behavior; rewrite it. The exception is a check of something an earlier task already wired: keep it and say so in `Red:`. Keep the output.
-  - GREEN: the simplest code that passes and follows the design.
-  - REFACTOR: improve the structure. The tests pass unchanged.
-- **Tests only**: write them through the listed interfaces. They may pass at once.
-- **No behavior** (configuration, refactoring, documents): make the change. All tests pass.
+**Discover validation commands**:
+- Inspect repository-local sources of truth in this order: project scripts/manifests (`package.json`, `pyproject.toml`, `go.mod`, `Cargo.toml`, app manifests), task runners (`Makefile`, `justfile`), CI/workflow files, existing e2e/integration configs, then `README*`
+- Derive a canonical validation set for this repo: `TEST_COMMANDS`, `BUILD_COMMANDS`, and `SMOKE_COMMANDS`
+- Prefer commands already used by repo automation over ad hoc shell pipelines
+- For `SMOKE_COMMANDS`, choose the lightest trustworthy runtime-liveness check for the app shape (for example: root URL load, Electron launch, CLI `--help`, service health endpoint, mobile simulator/e2e harness if one already exists)
+- Keep the full command set in the parent context, and pass only the task-relevant subset to implementer and reviewer subagents
 
-A `small` spec goes through skeleton and then behavior inside its one item.
+**Establish repo baseline**:
+- Run `git status --porcelain` and note any pre-existing uncommitted changes
 
-Tests call only the interfaces in the design's Test Interfaces table and replace only the boundaries in its Test Boundaries table. If a behavior cannot be reached that way, the design lacks an interface; do not test an inner function.
+### Step 2: Select Tasks & Determine Mode
 
-With `--implementer subagent`, give a fresh subagent `templates/implementer-prompt.md` from this skill's folder, with its inputs filled in. It does not commit. On `NEEDS_CONTEXT` or `BLOCKED`, supply what is missing and try once more, then go to "When stuck". A decision for the user goes to "Questions".
+**Parse arguments**:
+- Extract feature name from first argument
+- If task numbers provided (e.g., "1.1" or "1,2,3"): **manual mode**
+- If no task numbers: **autonomous mode** (all pending tasks)
+- Determine review mode from the invocation:
+  - `--review required` or omitted → `required`
+  - `--review inline` → `inline`
+  - `--review off`, `skip review`, or `without review` → `off`
 
-### 3. Verify it yourself
+**Build task queue**:
+- Read tasks.md, identify actionable sub-tasks (X.Y numbering like 1.1, 2.3)
+- Major tasks (1., 2.) are grouping headers, not execution units
+- Skip tasks with `_Blocked:_` annotation
+- For each selected task, check `_Depends:_` annotations -- verify referenced tasks are `[x]`
+- If prerequisites incomplete, execute them first or warn the user
+- Use `_Boundary:_` annotations to understand the task's component scope
 
-For a task that changes a screen, open it at the sizes the requirements name, take screenshots, look at them, and fix what looks wrong. Passing tests do not show that.
+### Step 3: Execute Implementation
 
-Run the task's tests, the related suite, and lint now, and read the output. Apply `kiro-verify-completion`. With a subagent implementer, run its commands again and check that the tests it names are in the diff.
+#### Autonomous Mode (subagent dispatch)
 
-### 4. Commit
+**Iteration discipline**: Process exactly ONE sub-task (e.g., 1.1) per iteration. Do NOT batch multiple sub-tasks into a single subagent dispatch. Each iteration follows the full cycle: dispatch implementer → review → commit → re-read tasks.md → next.
 
-Mark the task `[x]` (and its major task with its last sub-task), note anything later tasks need under `## Implementation Notes`, and commit by path:
+**Context management**: Re-read `tasks.md` before each iteration. Carry forward the task outcome, commit/evidence references, unresolved constraints, and relevant Implementation Notes; do not repeat completed worker transcripts in later handoffs.
 
-```
-feat(<feature>): <task-id> <summary>
+**Delegation scope**: Use native subagents for these task-local steps, passing the focused inputs below rather than the full parent conversation. Independent feature/PR chats and their worktrees are managed through the host; do not create a standalone chat for each implementation or review step.
 
-Task: <task-id>
-Requirements: <ids>
-Red: <command and the failing assertion, or n/a (skeleton | tests only | non-behavioral)>
-Tests: <commands and results>
-Concerns: <what a reviewer should look at, or none>
-```
+For each task (one at a time):
 
-A fix after a review is a commit of its own: `fix(<feature>): <task-id> <summary>`, with `Task:` and `Tests:`. The id of a `small` spec is `small`. These lines are the reviewer's evidence, so write only what really ran.
+**a) Dispatch implementer**:
+- Read `templates/implementer-prompt.md` from this skill's directory
+- Construct a prompt by combining the template with task-specific context:
+  - Task description and boundary scope
+  - Paths to spec files: requirements.md, design.md, tasks.md
+  - Exact requirement and design section numbers this task must satisfy (using source numbering, NOT invented `REQ-*` aliases)
+  - Task-relevant steering context and parent-discovered validation commands (tests/build/smoke as relevant)
+  - Selected skill/playbook paths and concise task-relevant guidance, including required checks; inline necessary guidance when the worker cannot access those paths
+  - Whether the task is behavioral (Feature Flag Protocol) or non-behavioral
+  - **Previous learnings**: Include any `## Implementation Notes` entries from tasks.md that are relevant to this task's boundary or dependencies (e.g., "better-sqlite3 requires separate rebuild for Electron"). This prevents the same mistakes from recurring.
+- The implementer subagent will read the spec files and build its own Task Brief (acceptance criteria, completion definition, design constraints, verification method) before implementation
+- Preserve this task context, including selected skill guidance, on every implementer re-dispatch (context requests, review remediation, and debug retries); append the new context or feedback.
+- Dispatch via **Agent tool** as a fresh subagent
 
-### 5. Review at the boundary
+**b) Handle implementer status**:
+- Parse implementer status only from the exact `## Status Report` block and `- STATUS:` field.
+- If `STATUS` is missing, ambiguous, or replaced with prose, re-dispatch the implementer once requesting the exact structured status block only. Do NOT proceed to review without a parseable `READY_FOR_REVIEW | BLOCKED | NEEDS_CONTEXT` value.
+- **READY_FOR_REVIEW** → proceed to review
+- **BLOCKED** → dispatch debug subagent (see section below); do NOT immediately skip
+- **NEEDS_CONTEXT** → re-dispatch once with the requested additional context; if still unresolved → dispatch debug subagent
 
-See "Review". Do it before the next task. A major task that holds only the skeleton has no boundary of its own: it is reviewed together with the next major task.
+**c) Review the task**:
+- If review mode is `required`:
+  - Read `templates/reviewer-prompt.md` from this skill's directory
+  - Resolve `../kiro-review/SKILL.md` relative to this skill's directory and pass its absolute path as `REVIEW_PROTOCOL_PATH`
+  - Construct a review prompt with:
+    - The task description and relevant spec section numbers
+    - Paths to spec files (requirements.md, design.md) so the reviewer can read them directly
+    - The implementer's status report (for reference only — reviewer must verify independently)
+  - The reviewer must apply the `kiro-review` protocol to this task-local review.
+  - Preserve the existing task-specific context: task text, spec refs, `_Boundary:_` scope, validation commands, implementer report, and the actual `git diff` as the primary source of truth.
+  - The reviewer subagent will run `git diff` itself to read the actual code changes and verify against the spec
+  - Dispatch via **Agent tool** as a fresh subagent
+- If review mode is `inline`:
+  - Apply `kiro-review` in the parent context using the same task evidence and the actual `git diff`
+- If review mode is `off`:
+  - Skip task-local review
+  - Record in the parent context that task-local review was skipped for this task
 
-## Existing behavior
+**d) Handle reviewer verdict**:
+- If review mode is `off`:
+  - Do not fabricate a reviewer verdict
+  - Before marking the task `[x]` or making any success claim, apply `kiro-verify-completion` using fresh evidence from the current code state; then mark task `[x]` in tasks.md and perform selective git commit
+- Otherwise:
+  - Parse reviewer verdict only from the exact `## Review Verdict` block and `- VERDICT:` field.
+  - If `VERDICT` is missing, ambiguous, or replaced with prose, re-dispatch the reviewer once requesting the exact structured verdict only. Do NOT mark the task complete, commit, or continue to the next task without a parseable `APPROVED | REJECTED` value.
+  - **APPROVED** → before marking the task `[x]` or making any success claim, apply `kiro-verify-completion` using fresh evidence from the current code state; then mark task `[x]` in tasks.md and perform selective git commit
+  - **REJECTED (round 1-2)** → re-dispatch implementer with review feedback
+  - **REJECTED (round 3)** → dispatch debug subagent (see section below)
 
-- Remove existing behavior, or a test of it, only when an item of `## Behavior Removals` covers it. A task that replaces a file does not cover the other things that file does. Read what it does and who calls it before you change it.
-- When an existing test fails, first ask whether the behavior it checks was asked to change. If not, fix the code, not the test.
-- When something you remove or move is a current criterion, a test, or code a user could notice, write where it went in `behavior.md` of the spec's folder, in the same commit.
-- If you cannot go on without removing something, leave the task `_Blocked:_` and treat it as a question.
-- A task with `_Behavior check:_` is reviewed at once with any `--review` value, and the next task waits for `APPROVED`.
+**e) Commit** (parent-only, selective staging):
+- Stage only the files actually changed for this task, plus tasks.md
+- **NEVER** use `git add -A` or `git add .`
+- Use `git add <file1> <file2> ...` with explicit file paths
+- Commit message format: `feat(<feature-name>): <task description>`
 
-## Review
+**f) Record learnings**:
+- If this task revealed cross-cutting insights, append a one-line note to the `## Implementation Notes` section at the bottom of tasks.md
 
-With `task`, the range is that task. With `major`, it is every unreviewed `[x]` task under the major task, once all of them are done or blocked. The first review of a spec that started as `small` includes those commits. With `none`, write `_Review skipped_` for a `small` item, and say in the report that nothing was reviewed on the way.
+**g) Debug subagent** (triggered by BLOCKED, NEEDS_CONTEXT unresolved, or REJECTED after 2 remediation rounds):
 
-1. Find the commits: `git log --format=%H -E --all-match --grep '^Task: <id>$' --grep '^(feat|fix)\(<feature>\): '`. The base is the parent of the oldest one. Name commits in the range that belong to no task, so that the reviewer leaves them out.
-2. Launch a fresh subagent with `templates/reviewer-prompt.md` from this skill's folder. Never review your own work.
-3. Read only the `- VERDICT:` line. If it cannot be read, ask once more, then stop. An unreadable verdict is not an approval.
-   - `APPROVED`: add `_Reviewed: <short SHA>_` under each reviewed task and commit the task list as `docs(<feature>): <id> reviewed`.
-   - `REJECTED`: fix the findings, verify, commit, and have the same range reviewed again. After a third rejection, go to "When stuck".
+- Read `templates/debugger-prompt.md` from this skill's directory
+- Resolve `../kiro-debug/SKILL.md` relative to this skill's directory and pass its absolute path as `DEBUG_PROTOCOL_PATH`
+- Supply the task brief/boundary, exact spec references, failure output, reviewer findings, current changed files/diff, and relevant Implementation Notes/runtime constraints
+- Include attempted fixes and their observed results concisely, without copying the failed workers' conversation history
+- Dispatch via **Agent tool** as a fresh subagent; it reads the canonical `kiro-debug` procedure itself
 
-If you cannot launch a subagent, follow "Helpers" in `${CLAUDE_PLUGIN_ROOT}/rules/roles.md`.
+**Handle debug report**:
+- Require a `## Debug Report` and parse its exact `- NEXT_ACTION:` field (`RETRY_TASK | BLOCK_TASK | STOP_FOR_HUMAN`). If the protocol or a valid report is missing, stop this feature and report the missing input; do not guess a next action or dispatch another implementer.
+- If `NEXT_ACTION: STOP_FOR_HUMAN` → append `_Blocked: <ROOT_CAUSE>_` to tasks.md, stop the feature run, and report that human review is required before continuing
+- If `NEXT_ACTION: BLOCK_TASK` → append `_Blocked: <ROOT_CAUSE>_` to tasks.md, skip to next task
+- If `NEXT_ACTION: RETRY_TASK` → preserve the current worktree; do NOT reset or discard unrelated changes. Spawn a **new** implementer subagent with the original task context (including selected skill guidance), the debug report's `FIX_PLAN`, `NOTES`, and the current `git diff`, and require it to repair the task with explicit edits only
+  - If the new implementer succeeds (READY_FOR_REVIEW → reviewer APPROVED) → normal flow
+  - If the new implementer also fails → repeat debug cycle (max 2 debug rounds total). After 2 failed debug rounds → append `_Blocked: debug attempted twice, still failing — <ROOT_CAUSE>_` to tasks.md, skip
+- **Max 2 debug rounds per task**. Each round: fresh debug subagent → fresh implementer. If still failing after 2 rounds, the task is blocked.
+- Record debug findings in `## Implementation Notes` (this helps subsequent tasks avoid the same issue)
 
-## When stuck
+**`(P)` markers**: Tasks marked `(P)` in tasks.md indicate they have no inter-dependencies and could theoretically run in parallel. However, kiro-impl processes them sequentially (one at a time) to avoid git conflicts and simplify review. The `(P)` marker is informational for task planning, not an execution directive.
 
-After two fix attempts with the same failure, a blocker that stays, or a third rejection, launch a fresh subagent with `templates/debugger-prompt.md` from this skill's folder. Follow its `- NEXT_ACTION:` line:
+**Completion check**: If all remaining tasks are BLOCKED, stop and report blocked tasks with reasons to the user.
 
-- `RETRY_TASK`: carry out its plan, verify, and go on.
-- `BLOCK_TASK`: set the task to `[ ]` with `_Blocked: <root cause>_`, and take the next one.
-- `STOP_FOR_HUMAN`: the same, and treat it as a question.
+#### Manual Mode (main context)
 
-After two such rounds, block the task.
+For each selected task:
 
-## Questions
+**1. Build Task Brief**:
+Before writing any code, read the relevant sections of requirements.md and design.md for this task and clarify:
+- What observable behaviors must be true when done (acceptance criteria)
+- What files/functions/tests must exist (completion definition)
+- What technical decisions to follow from design.md (design constraints)
+- How to confirm the task works (verification method)
 
-A decision only the user can make goes into the QA record (`${CLAUDE_PLUGIN_ROOT}/rules/qa-record.md`). As the agent `sdd:kiro-implementer`, return it as `QUESTION:` instead. Hold only the tasks it affects, mark them `_Blocked: <question>_`, and finish the others.
+**2. Execute TDD cycle** (Kent Beck's RED → GREEN → REFACTOR):
+- **RED**: Write test for the next small piece of functionality based on the acceptance criteria. Test should fail.
+- **GREEN**: Implement simplest solution to make test pass, following the design constraints.
+- **REFACTOR**: Improve code structure, remove duplication. All tests must still pass.
+- **VERIFY**: All tests pass (new and existing), no regressions. Confirm verification method passes.
+- **REVIEW**:
+  - `required`: Apply `kiro-review` before marking the task complete. If the host supports fresh subagents in manual mode, use a fresh reviewer; otherwise perform the review in the main context using the `kiro-review` protocol. Do NOT continue until the verdict is parseably `APPROVED`.
+  - `inline`: Apply `kiro-review` in the main context before marking the task complete.
+  - `off`: Skip task-local review, but note that `kiro-validate-impl` becomes the primary quality gate before any feature-level completion claim.
+- **MARK COMPLETE**:
+  - `required|inline`: Only after review returns `APPROVED`, apply `kiro-verify-completion`, then update the checkbox from `- [ ]` to `- [x]` in tasks.md.
+  - `off`: Apply `kiro-verify-completion`, then update the checkbox from `- [ ]` to `- [x]` in tasks.md.
 
-## Leaving `small`
+### Step 4: Final Validation
 
-Before each commit, count the files changed since the first `Task: small` commit, without tests and the spec's folder. If there are more than 5, or a `large` criterion appears, follow "Raising the size" in `${CLAUDE_PLUGIN_ROOT}/rules/change-size.md`.
+**Autonomous mode**:
+- After all tasks complete, run `/sdd:kiro-validate-impl {feature}` as a GO/NO-GO gate
+- If validation returns GO → before reporting feature success, apply `kiro-verify-completion` to the feature-level claim using the validation result and fresh supporting evidence
+- If validation returns NO-GO:
+  - Fix only concrete findings from the validation report
+  - Cap remediation at 3 rounds; if still NO-GO, stop and report remaining findings
+- If validation returns MANUAL_VERIFY_REQUIRED → stop and report the missing verification step
 
-## At the end
+**Manual mode**:
+- Suggest running `/sdd:kiro-validate-impl {feature}` but do not auto-execute
+- If review mode is `off`, treat `/sdd:kiro-validate-impl {feature}` as mandatory before any feature-level success claim
 
-- **As the agent `sdd:kiro-implementer`**: return your result. The validator takes over.
-- **All tasks done**: run `kiro-validate-impl`. On `NO-GO`, fix what it names and validate again, at most three times.
-- **Otherwise**: report what is left or blocked, and why.
+## Feature Flag Protocol
 
-## Limits
+For tasks that add or change behavior, enforce RED → GREEN with a feature flag:
 
-- Never use `git checkout .`, `git reset --hard`, `git add -A`, or `git add .`. The folder may hold someone else's work.
-- If the root cause belongs to another spec, keep the task blocked and say which spec has to fix it.
+1. **Add flag** (OFF by default): Introduce a toggle appropriate to the codebase (env var, config constant, boolean, conditional -- agent chooses the mechanism)
+2. **RED -- flag OFF**: Write tests for the new behavior. Run tests → must FAIL. If tests pass with flag OFF, the tests are not testing the right thing. Rewrite.
+3. **GREEN -- flag ON + implement**: Enable the flag, write implementation. Run tests → must PASS.
+4. **Remove flag**: Make the code unconditional. Run tests → must still PASS.
 
-## Output
+**Skip this protocol for**: refactoring, configuration, documentation, or tasks with no behavioral change.
 
-In the user's language: the options in use, each task with its commit, each review's verdict, and the validation result or what remains.
+## Critical Constraints
+- **Strict Handoff Parsing**: Never infer implementer `STATUS` or reviewer `VERDICT` from surrounding prose; only the exact structured fields count
+- **No Destructive Reset**: Never use `git checkout .`, `git reset --hard`, or similar destructive rollback inside the implementation loop
+- **Selective Staging**: NEVER use `git add -A` or `git add .`; always stage explicit file paths
+- **Bounded Review Rounds**: Max 2 implementer re-dispatch rounds per reviewer rejection, then debug
+- **Bounded Debug**: Max 2 debug rounds per task (debug + re-implementation per round); if still failing → BLOCKED
+- **Bounded Remediation**: Cap final-validation remediation at 3 rounds
+
+## Output Description
+
+**Autonomous mode**: For each task, report:
+1. Task ID, implementer status, reviewer verdict
+2. Files changed, commit hash
+3. After all tasks: final validation result (GO/NO-GO)
+
+**Manual mode**:
+1. Tasks executed: task numbers and test results
+2. Status: completed tasks marked in tasks.md, remaining tasks count
+
+**Format**: Concise, in the language specified in spec.json.
+
+## Safety & Fallback
+
+### Error Scenarios
+
+**Tasks Not Approved or Missing Spec Files**:
+- **Stop Execution**: All spec files must exist and tasks must be approved
+- **Suggested Action**: "Complete previous phases: `/sdd:kiro-spec-requirements`, `/sdd:kiro-spec-design`, `/sdd:kiro-spec-tasks`"
+
+**Test Failures**:
+- **Stop Implementation**: Fix failing tests before continuing
+- **Action**: Debug and fix, then re-run
+
+**All Tasks Blocked**:
+- Stop and report all blocked tasks with reasons
+- Human review needed to resolve blockers
+
+**Spec Conflicts with Reality**:
+- If a requirement or design conflicts with reality (API doesn't exist, platform limitation), block the task with `_Blocked: <reason>_` -- do not silently work around it
+
+**Upstream Ownership Detected**:
+- If review, debug, or validation shows that the root cause belongs to an upstream, foundation, shared-platform, or dependency spec, do not patch around it inside the downstream feature
+- Route the fix back to the owning upstream spec, keep the downstream task blocked until that contract is repaired, and re-run validation/smoke for dependent specs after the upstream fix lands
+
+**Task Plan Invalidated During Implementation**:
+- If debug returns `NEXT_ACTION: STOP_FOR_HUMAN` because of task ordering, boundary, or decomposition problems, stop and return for human review of `tasks.md` or the approved plan instead of forcing a code workaround

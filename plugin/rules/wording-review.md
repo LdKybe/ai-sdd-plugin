@@ -7,7 +7,7 @@ The user reads the spec documents and questions. Before the user is told about o
 - the documents in `review.documents` of `.kiro/settings/wording.yaml` (default: `brief.md`, `requirements.md`, `design.md`, `tasks.md`, `research.md`), whenever they were written or changed
 - the text of every question that is not settled, together with its review in `qa-review.md`
 
-Not reviewed: `implementation.md`, notes added while implementing, chat replies, and reports between agents.
+Not reviewed: notes added while implementing, chat replies, and reports between agents.
 
 ## Steps
 

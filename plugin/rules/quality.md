@@ -12,9 +12,9 @@ The result comes from a command that ran, not from an impression. Whoever measur
 
 Work in a copy outside the repository (`git worktree add --detach` or a plain copy) and remove it afterwards.
 
-## Which tool
+## Which command measures
 
-In this order: the target's command in the settings; the project's own tool; what the language brings along (for example `node --test --experimental-test-coverage`, `go test -cover`, Python's `trace`); for coverage and function size only, a throwaway script. Mutation testing has its own order below. Say which was used. Add a dependency to the project only with the user's word.
+In this order: the target's command in the settings; the command the project already uses for it (its scripts, task runner, or CI); what the language brings along (for example `node --test --experimental-test-coverage`, `go test -cover`, Python's `trace`); for coverage and function size only, a throwaway script. Mutation testing has its own order below. Say which command was used. Add a dependency to the project only with the user's word.
 
 ## Coverage
 
@@ -22,21 +22,21 @@ Lines the tests ran out of lines that can run. Below `threshold` fails; name the
 
 ## Mutation testing
 
-Shows whether the tests would notice a mistake. The breaks are made by a tool, never by a script written for the occasion: two people who measure the same code must get the same list.
+Shows whether the tests would notice a mistake. The breaks are made by a mutation testing program, never by a script written for the occasion: two people who measure the same code must get the same list.
 
-- The target's `mutation` command in the settings, or the project's own mutation tool: use it.
+- The target's `mutation` command in the settings, or the mutation testing program the project already uses: use it.
 - Python with neither: the plugin's `scripts/sdd_mutate.py` (standard library only). At the top of the project:
   ```bash
   python <plugin>/scripts/sdd_mutate.py --tests "<the project's test command>" [--base <start of the range>] <source files>
   ```
   `--base` is the `diff` scope: it breaks every function and module-level statement the change touched, as a whole. It works in a copy of its own, prints the breaks no test noticed as JSON, and exits 0 only when there is none. `python sdd_mutate.py -h` says the rest.
-- Another language with neither: mutation is **not measured**, which fails, with the tool that would measure it (for example StrykerJS). Have the user add it or turn the measurement off.
+- Another language with neither: mutation is **not measured**, which fails, with the name of a program that would measure it (for example StrykerJS). Have the user add it or turn the measurement off.
 
-What the tool breaks, one at a time: a condition always true and always false; `<` and `<=`, equal and not equal, "and" and "or" swapped; an arithmetic operator replaced; a constant moved by one, and a limit (the other side of a comparison, an argument of `range`) moved by one; a function that returns at once, returns its input, or returns nothing; a statement with an effect deleted; an `else` branch or one entry of a list or a table removed. For a screen, the project's tool has to cover event handlers, guards such as `preventDefault`, and the style rules a criterion depends on.
+What the mutation testing program breaks, one at a time: a condition always true and always false; `<` and `<=`, equal and not equal, "and" and "or" swapped; an arithmetic operator replaced; a constant moved by one, and a limit (the other side of a comparison, an argument of `range`) moved by one; a function that returns at once, returns its input, or returns nothing; a statement with an effect deleted; an `else` branch or one entry of a list or a table removed. For a screen, the project's mutation testing program has to cover event handlers, guards such as `preventDefault`, and the style rules a criterion depends on.
 
-A break that keeps the code from loading does not count. A run that hangs counts as noticed. Do not add breaks of your own to the count, and do not leave any of the tool's out. Look at each break no test noticed:
+A break that keeps the code from loading does not count. A run that hangs counts as noticed. Do not add breaks of your own to the count, and do not leave any of the program's out. Look at each break no test noticed:
 
-- **equivalent**: no input through a test interface can show a difference, in any setting the requirements or the design name (an environment variable or an interpreter setting the design gives as the reason for the code is such a setting). Say why in one sentence. What only an import nobody is promised shows (`__all__`, a `__main__` guard that is true on import) is equivalent.
+- **equivalent**: no input through an interface the design gives can show a difference, in any setting the requirements or the design name (an environment variable or an interpreter setting the design gives as the reason for the code is such a setting). Say why in one sentence. What only an import nobody is promised shows (`__all__`, a `__main__` guard that is true on import) is equivalent.
 - **survivor**: everything else, and every case of doubt. One survivor fails the gate.
 
 ## Function size
@@ -52,11 +52,11 @@ Cyclomatic complexity, statements, arguments, and nesting depth of each function
 
 Fix the change, not the gate:
 
-- coverage: tests that run the missed lines, through the listed test interfaces
+- coverage: tests that run the missed lines, through an interface the design gives
 - a survivor: a test that fails for that break, or simpler code without the part nobody can observe
 - function size: split by responsibility, not to get under the number
-- not measured: make the tool run, or have the user decide to turn the measurement off
+- not measured: make the command run, or have the user decide to turn the measurement off
 
 ## Report
 
-Per target: the tool, the scope, and the numbers (coverage; breaks, noticed, equivalent with reasons, survivors with file, line, and break; functions over a limit). Then every new exclusion comment with its reason, and every loosened setting as `<key>: <old> -> <new>`.
+Per target: the command, the scope, and the numbers (coverage; breaks, noticed, equivalent with reasons, survivors with file, line, and break; functions over a limit). Then every new exclusion comment with its reason, and every loosened setting as `<key>: <old> -> <new>`.

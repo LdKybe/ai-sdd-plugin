@@ -25,7 +25,7 @@ rules:
   loosened_settings: true     # list changes that loosen these settings
   function_size_tool: true    # function size is measured by a linter or a script, not by reading
 
-# How to measure each group of source files. Without a target, the checker finds the project's own tools,
+# How to measure each group of source files. Without a target, the checker finds the commands the project already uses,
 # or uses the ways in quality.md that need none, and says which it used.
 # Mutation testing without a target: Python is measured with the plugin's scripts/sdd_mutate.py; another language is not measured, which fails.
 targets: []

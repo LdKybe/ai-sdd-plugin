@@ -25,7 +25,7 @@ Bring `.kiro/baseline/` up to date with the spec `$ARGUMENTS`. Read `${CLAUDE_PL
    - Added: append with `Next number`, in the spec's order, and raise `Next number`.
    - Removed: delete the block.
    - Write `_From: <spec> requirement <n>_` under each block you wrote. Raise `Revision` by one and add a row to `## Change History`.
-4. **Update `design.md` of each feature** (template: `${CLAUDE_PLUGIN_ROOT}/templates/baseline/design.md`). Change only what this spec changed in the boundary, the structure, and the decisions, and mark each decision `_From: <spec>_`. For a `small` spec, take this from the requirements, `implementation.md`, and the code. For a feature with a Lean model, copy the present statements into its `## Lean Model` section.
+4. **Update `design.md` of each feature** (template: `${CLAUDE_PLUGIN_ROOT}/templates/baseline/design.md`). Change only what this spec changed in the boundary, the structure, and the decisions, and mark each decision `_From: <spec>_`. For a feature with a Lean model, copy the present statements into its `## Lean Model` section.
 5. **Check the difference.** Read `git diff -- .kiro/baseline/`. Every changed line must come from this spec; undo the rest. Compare each written block with the spec's requirement word for word.
 6. **Record and commit.** Set `baseline_reflected`, `archived_at`, and `updated_at` in `spec.json`, and commit it with the baselines, by path, as `docs(baseline): reflect <spec>`.
 
