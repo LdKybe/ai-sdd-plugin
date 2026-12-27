@@ -16,7 +16,7 @@ Write `.kiro/specs/{feature}/requirements.md`: what the feature must do, as numb
 - Existing behavior stays unless the user asked to remove it (`${CLAUDE_PLUGIN_ROOT}/rules/behavior.md`).
 - Judgment questions go into the QA record (`${CLAUDE_PLUGIN_ROOT}/rules/qa-record.md`). While one is unsettled, `requirements.md` stays a draft: do not mark it generated or ask for approval.
 - Scope, visible behavior, business rules, limits, and edge cases are the user's decisions. Technology, architecture, and data design are not asked here; they belong to the design.
-- Write in the language of the spec, headings and sentence patterns included (`${CLAUDE_PLUGIN_ROOT}/rules/spec-language.md`).
+- Write in the language of the spec, and keep the template's headings, labels, and EARS words in English (`${CLAUDE_PLUGIN_ROOT}/rules/spec-language.md`).
 
 ## Steps
 
@@ -36,7 +36,7 @@ Write the draft to `requirements.md`, keeping the project description. It is a d
 
 - Group related behavior into requirements with numeric IDs. Each criterion states one observable behavior, in EARS form, and ends with its source mark.
 - Put the baseline mark right after each heading, and list removed current requirements under `## Baseline Removals`.
-- Fill in `Boundary Context`. `Out of scope` is never empty.
+- Fill in `Boundary Context`, continuing the brief's `Boundary Candidates`. `Out of scope` is never empty.
 - Look for existing behavior that would be gone if the draft were followed as written: compare every criterion you replace, and ask what a user can do today that they could not do afterwards. Without a ground, write a requirement that keeps it, or prepare a question. List what the user did ask to remove under `## Behavior Removals`, and write in `behavior.md` where each current criterion went that is no longer there word for word.
 
 ### 3. Check, then mark it generated

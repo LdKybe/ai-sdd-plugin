@@ -17,7 +17,7 @@ Write `.kiro/specs/{feature}/design.md`: how the approved requirements are reali
 - **No removal is decided here.** The design removes only what `## Behavior Removals` lists (`${CLAUDE_PLUGIN_ROOT}/rules/behavior.md`).
 - **Judgment questions** go into the QA record (`${CLAUDE_PLUGIN_ROOT}/rules/qa-record.md`): a gap in the requirements, or a trade-off only the user can make. While one is unsettled, do not write `design.md`. A gap in the requirements is fixed there first.
 - The design does not wait for approval. `/sdd:kiro-spec-tasks` records it as approved.
-- Refer to requirements by their IDs (`1.1`). Write in the language of the spec (`${CLAUDE_PLUGIN_ROOT}/rules/spec-language.md`).
+- Refer to requirements by their IDs (`1.1`). Write in the language of the spec, and keep the template's headings, table headers, and labels in English (`${CLAUDE_PLUGIN_ROOT}/rules/spec-language.md`).
 
 ## Steps
 

@@ -64,7 +64,7 @@ Prefer small increments with clean seams. For several specs, decide the split an
 
 ### Step 7: Write the files
 
-For each spec, write `.kiro/specs/<feature>/brief.md` in the user's language, headings included (`${CLAUDE_PLUGIN_ROOT}/rules/spec-language.md`), with these sections:
+For each spec, write `.kiro/specs/<feature>/brief.md` in the user's language, with these sections; `${CLAUDE_PLUGIN_ROOT}/rules/spec-language.md` says what stays in English:
 
 ```markdown
 # Brief: <feature>
@@ -85,10 +85,18 @@ For each spec, write `.kiro/specs/<feature>/brief.md` in the user's language, he
 - **Out**:
   - <the same>
 
-## Dependencies
+## Boundary Candidates
+- <each place where the responsibility could be split>
+
+## Out of Boundary
+- <what this spec does not own, even though it is related>
+
+## Upstream / Downstream
 - **Upstream**: <what this depends on>
 - **Downstream**: <what will depend on this>
-- **Adjacent**: <neighbors not to overlap with>
+
+## Existing Spec Touchpoints
+- **Adjacent**: <neighboring specs or modules not to overlap with>
 
 ## Baseline
 - **Changes**: <existing features this changes, and whether they have a baseline>

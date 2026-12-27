@@ -4,7 +4,8 @@
 EARS (Easy Approach to Requirements Syntax) is the standard format for acceptance criteria in spec-driven development.
 
 EARS patterns describe the logical structure of a requirement (condition + subject + response) and are not tied to any particular natural language.  
-Write each criterion as one natural sentence in the spec's language, keeping the pattern's order: the condition, the system as the subject, then the response. Use the same wording for the same pattern throughout, so that a reader can tell an event, a state, an unwanted case, and an option apart. In a language other than English, do not leave `When`, `If`, `While`, `Where`, or `shall` in the sentence.
+All acceptance criteria should be written in the target language configured for the specification (`language` in `spec.json`).  
+Keep EARS trigger keywords and fixed phrases in English (`When`, `If`, `While`, `Where`, `The system shall`, `The [system] shall`) and localize only the variable parts (`[event]`, `[precondition]`, `[trigger]`, `[feature is included]`, `[response/action]`) into the target language. Do not interleave target-language text inside the trigger or fixed English phrases themselves.
 
 ## Primary EARS Patterns
 
