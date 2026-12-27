@@ -26,7 +26,7 @@ metadata:
 
 ### Step 1: 文脈を収集する
 
-`spec.json`、`requirements.md`、`design.md`、既存の `tasks.md`(あれば、新しい内容と統合する)。`.kiro/steering/` の `product.md`、`tech.md`、`structure.md`。このスキルのフォルダの `rules/tasks-generation.md` と `rules/tasks-parallel-analysis.md`。`${CLAUDE_PLUGIN_ROOT}/rules/test-interfaces.md` の「タスク」。形式は `${CLAUDE_PLUGIN_ROOT}/templates/specs/tasks.md`。テンプレートかルールのファイルがなければ、パスと一緒にそう伝え、基本的な構成で続ける。会話にすでにあるものは再利用する。他のステアリング文書は、この作業に必要な分だけを読む(要件を満たすこと、設計の境界、実行時の前提、チームの規約)。ユーザーが依頼したスキルと、タスクの分野に合うスキル(デザイン、アクセシビリティ、UX)は、説明を見て選んで使う。小さなタスクでも、文脈が読み込み済みでも同じである。読むのは必要なガイドだけにする。必須の確認と、実行環境とプロジェクトのルールは守る。
+`spec.json`、`requirements.md`、`design.md`、既存の `tasks.md`(あれば、新しい内容と統合する)。`.kiro/steering/` の `product.md`、`tech.md`、`structure.md`。このスキルのフォルダの `rules/tasks-generation.md` と `rules/tasks-parallel-analysis.md`。`${CLAUDE_PLUGIN_ROOT}/rules/test-interfaces.md` の「タスク」。形式は `${CLAUDE_PLUGIN_ROOT}/templates/specs/tasks.md`。テンプレートかルールのファイルがなければ、パスと一緒にそう伝え、基本的な構成で続ける。会話にすでにあるものは再利用する。他のステアリング文書は、要件を満たすこと、設計の境界、実行時の前提、タスクを実行できるかに影響するチームの規約に直接関係するときだけ読む。ユーザーが依頼したスキルと、タスクの分野に合うスキル(デザイン、アクセシビリティ、UX)は、説明を見て選んで使う。小さなタスクでも、文脈が読み込み済みでも同じである。読むのは必要なガイドだけにする。必須の確認と、実行環境とプロジェクトのルールは守る。
 
 ### Step 2: 下書きする
 

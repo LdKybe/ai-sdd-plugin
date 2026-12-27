@@ -36,7 +36,7 @@ argument-hint: <feature-name> [task-numbers] [-y] [--implementer main|subagent] 
 
 ## 開始する前に
 
-1. **読む**: `spec.json`、`tasks.md`、`requirements.md` と `design.md` のうちタスクが挙げるセクションと、それが依存する契約、`.kiro/steering/` の `product.md`、`tech.md`、`structure.md`、`${CLAUDE_PLUGIN_ROOT}/rules/test-rules.md`、`${CLAUDE_PLUGIN_ROOT}/rules/test-interfaces.md` の「実装」、`${CLAUDE_PLUGIN_ROOT}/rules/behavior.md`、Lean の対象なら `${CLAUDE_PLUGIN_ROOT}/rules/lean.md` の「実装」。会話にすでにあるものは再利用する。他のステアリング文書は、この作業に必要な分だけを読む(タスクの責任境界、規約、実行環境)。ユーザーが依頼したスキルと、タスクの分野に合うスキル(デザイン、アクセシビリティ、UX)は、説明を見て選んで使う。小さなタスクでも、文脈が読み込み済みでも同じである。読むのは必要なガイドだけにする。必須の確認と、実行環境とプロジェクトのルールは守る。
+1. **読む**: `spec.json`、`tasks.md`、`requirements.md` と `design.md` のうちタスクが挙げるセクションと、それが依存する契約、`.kiro/steering/` の `product.md`、`tech.md`、`structure.md`、`${CLAUDE_PLUGIN_ROOT}/rules/test-rules.md`、`${CLAUDE_PLUGIN_ROOT}/rules/test-interfaces.md` の「実装」、`${CLAUDE_PLUGIN_ROOT}/rules/behavior.md`、Lean の対象なら `${CLAUDE_PLUGIN_ROOT}/rules/lean.md` の「実装」。会話にすでにあるものは再利用する。他のステアリング文書は、選んだタスクの責任境界、実行時の前提、連携、ドメインのルール、セキュリティや性能の制約、実装や検証に影響するチームの規約に直接関係するときだけ読む。ユーザーが依頼したスキルと、タスクの分野に合うスキル(デザイン、アクセシビリティ、UX)は、説明を見て選んで使う。小さなタスクでも、文脈が読み込み済みでも同じである。読むのは必要なガイドだけにする。必須の確認と、実行環境とプロジェクトのルールは守る。
 2. **承認を確認する。** スペックのファイルが足りないか、タスクが未承認なら停止し、完了させるフェーズのコマンドを示す(`/sdd:kiro-spec-requirements`、`/sdd:kiro-spec-design`、`/sdd:kiro-spec-tasks`)。
 3. **コマンドを見つける**: テスト、ビルド、スモークチェック(実物が起動することを確認する、信頼できる最も軽い方法。ルート URL を読み込む、アプリを起動する、CLI を `--help` で実行する、ヘルスエンドポイントを呼び出す)。プロジェクトのマニフェスト、タスクランナー、CI のファイル、既存の e2e の設定、README の順に探す。リポジトリの自動化がすでに使っているものを優先する。
 4. **すでにあるコミットしていない変更を記録し**(`git status --porcelain`)、自分のコミットに入れない。

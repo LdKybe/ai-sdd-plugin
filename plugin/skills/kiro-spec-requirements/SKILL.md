@@ -34,7 +34,7 @@ Requirements describe what a user can observe. If a criterion can be written wit
 - `product.md`, `tech.md`, and `structure.md` in `.kiro/steering/`; when there are none, say that this may lower the quality
 - `${CLAUDE_PLUGIN_ROOT}/rules/baseline.md`, `.kiro/baseline/<feature>/requirements.md` of each feature the spec changes, and the source files that make those features behave as they do now, with their callers
 
-Reuse what the conversation already holds. Read further steering files only as far as this work needs them (scope, personas, business rules, compliance, security, operations, existing product boundaries). Use the skills the user asked for and those that fit the task's domain (design, accessibility, UX), chosen by their description, also for a small task and when the context is already loaded; read only the guidance you need. Required checks, host rules, and project rules stay.
+Reuse what the conversation already holds. Read further steering files only when they are directly relevant to feature scope, user personas, business or domain rules, compliance or security constraints, operational constraints, or existing product boundaries. Use the skills the user asked for and those that fit the task's domain (design, accessibility, UX), chosen by their description, also for a small task and when the context is already loaded; read only the guidance you need. Required checks, host rules, and project rules stay.
 
 ### Step 2: Read the rules, and research
 
