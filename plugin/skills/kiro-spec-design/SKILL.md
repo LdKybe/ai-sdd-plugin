@@ -31,13 +31,13 @@ Write `.kiro/specs/{feature}/design.md`: how the approved requirements are reali
 - `product.md`, `tech.md`, and `structure.md` in `.kiro/steering/` (when they are missing, go on and say so), and `.kiro/baseline/<feature>/design.md` of each feature the spec changes
 - `${CLAUDE_PLUGIN_ROOT}/templates/specs/design.md` and `${CLAUDE_PLUGIN_ROOT}/templates/specs/research.md`, and `rules/design-principles.md` in this skill's folder. If a template is missing, say so with its path, and go on with a basic structure
 
-Reuse what the conversation already holds. Read further steering files only as far as this work needs them (requirement coverage, boundaries, integrations, runtime prerequisites, security, performance, team conventions). Use the skills the user asked for and those that fit the task's domain (design, accessibility, UX), chosen by their description, also for a small task and when the context is already loaded; read only the guidance you need. Required checks, host rules, and project rules stay. Consult the skills of the domain also when you build by hand without a new library.
+Reuse what the conversation already holds. Read further steering files only when they are directly relevant to requirement coverage, architecture boundaries, integrations, runtime prerequisites, security or performance constraints, or team conventions that affect implementation readiness. Use the skills the user asked for and those that fit the task's domain (design, accessibility, UX), chosen by their description, also for a small task and when the context is already loaded; read only the guidance you need. Required checks, host rules, and project rules stay. Consult the skills of the domain also when you build by hand without a new library.
 
 ### Step 2: Research
 
 Classify the feature and read the rule that fits, in this skill's folder:
 - **New feature or complex integration**: `rules/design-discovery-full.md`, with WebSearch and WebFetch for current practice, dependencies (APIs, versions, compatibility), official documentation, known issues, performance, and security
-- **Extension**: `rules/design-discovery-light.md`, with a look at the integration points and existing patterns in the code
+- **Extension**: `rules/design-discovery-light.md`, with a look at the integration points, existing patterns, code conventions, and compatibility
 - **Simple addition** (CRUD, UI): a quick check of the existing patterns, without subagents
 
 Codebase analysis and outside research do not depend on each other. Give them to subagents where that keeps raw data out of this conversation, and ask for a summary of findings.
@@ -61,11 +61,11 @@ Follow the structure and instructions of the template. Keep the draft in the con
 - **`## Testing Strategy`** starts with the tables of `${CLAUDE_PLUGIN_ROOT}/rules/test-interfaces.md`, "Design". Derive each item from an acceptance criterion: name the component and behavior, and what is verified and why, not "test login works". Tests follow `${CLAUDE_PLUGIN_ROOT}/rules/test-rules.md`.
 - **Without `## Requirements Traceability`**, each requirement ID stands on the entry of the File Structure Plan or the decision that realizes it, and on the item of the Testing Strategy that verifies it.
 - **Types**: strong typing in the way of the project's language. Explicit types and no unsafe casts in statically typed ones, never `any` in TypeScript, type hints and validation at the boundaries in dynamic ones. Public interfaces are documented.
-- Use the findings of Steps 2 and 3 throughout, and diagrams where the architecture is complex.
+- The design aligns with the steering context and the existing patterns. Use the findings of Steps 2 and 3 throughout, and diagrams where the architecture is complex.
 
 ### Step 5: Review the draft
 
-Run `rules/design-review-gate.md` on the sections the design has; a section left out by its size is not a finding. Repair what is local to the draft and review again, at most 2 repair passes. A real gap in the requirements stops the design: name it, and say to run this skill again once `requirements.md` is fixed.
+Run `rules/design-review-gate.md` on the sections the design has; a section left out by its size is not a finding. Verify requirements coverage, architecture readiness, and implementation executability before you finalize the design. Repair what is local to the draft and review again, at most 2 repair passes. A real gap in the requirements stops the design: name it, and say to run this skill again once `requirements.md` is fixed.
 
 Then write `design.md` and `research.md`, leave `spec.json` as it is, and have both files reviewed for wording by a fresh subagent (`${CLAUDE_PLUGIN_ROOT}/rules/wording-review.md`). If you cannot launch one, commit and follow "Helpers" in `${CLAUDE_PLUGIN_ROOT}/rules/roles.md`.
 
