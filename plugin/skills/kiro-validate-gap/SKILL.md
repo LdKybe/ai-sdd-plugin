@@ -28,15 +28,15 @@ Compare the requirements of a spec with the existing codebase and write what you
 Reuse what the conversation already holds and load only what is missing:
 - `.kiro/specs/{feature}/spec.json` and `.kiro/specs/{feature}/requirements.md`
 - Steering: `product.md`, `tech.md`, `structure.md` (when there are none, say that this may lower the quality); other steering files only when they bear on the feature's domain rules, integrations, runtime prerequisites, compliance or security constraints, or existing product boundaries
-- Skills the user asked for, and local skills or playbooks relevant to the feature's domain (design, accessibility, UX); read only the guidance you need, and keep the project's required checks
+- Skills the user asked for, and local skills or playbooks relevant to the feature's domain (design, accessibility, UX); chosen by their description, also for a small task and when the context is already loaded; read only the guidance you need, and keep the required checks, host rules, and project rules
 - `.kiro/baseline/<feature>/` of each feature the spec changes
 - `rules/gap-analysis.md` from this skill's directory (what to investigate and what the analysis contains)
 
 ### 2. Investigate
 
 Following `rules/gap-analysis.md`:
-- **The codebase**: existing implementations, architecture patterns, integration points, and where it can be extended.
-- **External dependencies**, when the feature has any: compatibility, version constraints, known integration problems. Search the web when recall may be stale or uncertain.
+- **The codebase**, searched thoroughly: existing implementations, architecture patterns, integration points, and where it can be extended.
+- **External dependencies**, when the feature has any: compatibility, version constraints, known integration problems, best practices. Search the web when needed, and when recall may be stale or uncertain.
 - **Approaches**: compare extending existing components, creating new ones, and a hybrid.
 
 A complex integration that stays unclear is flagged for research in the design phase; it does not block the analysis.
@@ -47,4 +47,4 @@ Write the analysis, with the contents listed in the rule file's Output Checklist
 
 ## Output
 
-In the language of `spec.json`, under 300 words: a summary of 3-5 bullets (scope, main challenges, recommendations for the design phase), where the analysis was written, and the next step: `/sdd:kiro-spec-design {feature}`, or `/sdd:kiro-spec-design {feature} -y` to approve the requirements and go straight on.
+In the language of `spec.json`, under 300 words, with Markdown headings: a summary of 3-5 bullets (scope, main challenges, recommendations for the design phase), where the analysis was written and which approach it used, and the next step: `/sdd:kiro-spec-design {feature}`, or `/sdd:kiro-spec-design {feature} -y` to approve the requirements and go straight on.

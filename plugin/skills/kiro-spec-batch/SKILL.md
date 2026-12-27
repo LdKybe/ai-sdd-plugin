@@ -17,7 +17,7 @@ Stay the coordinator: read the roadmap and check that files exist; the subagents
 1. Without `roadmap.md`, stop and point to `/sdd:kiro-discovery`.
 2. From `## Specs (dependency order)`, take each feature's name, line, dependencies, and state. Skip what is `[x]` or has a `tasks.md`.
 3. `## Existing Spec Updates` and `## Direct Implementation Candidates`, if present, are context only. They are not part of the waves; leave them as they are.
-4. When a pending feature has no `.kiro/specs/<feature>/brief.md`, stop, list them, and point to `/sdd:kiro-discovery`. When the dependencies form a cycle, show it and stop.
+4. When a pending feature has no `.kiro/specs/<feature>/brief.md`, stop, list them, and point to `/sdd:kiro-discovery`. When the dependencies form a cycle, show it, say that the order in `roadmap.md` has to be fixed, and stop.
 
 ## Step 2: Build the waves
 
@@ -25,7 +25,7 @@ A feature belongs to the first wave after everything it depends on. Show the pla
 
 ## Step 3: Run each wave
 
-Start a wave only when the ones before it are finished, apart from features that are held. Launch the subagents of a wave twice, each time one per feature and all in parallel:
+Start a wave only when the ones before it are finished, apart from features that are held or have failed. Launch the subagents of a wave twice, each time one per feature and all in parallel:
 
 **First, the requirements:**
 
@@ -37,8 +37,8 @@ Bind the feature argument in each phase to "{feature-name}" (including `$1` or `
 2. For each phase, read the skill's SKILL.md and follow it completely, with its templates, rules, and review gates:
    a. Initialize: ${CLAUDE_PLUGIN_ROOT}/skills/kiro-spec-init/SKILL.md, with the brief as the project description, in the brief's folder. If spec.json already exists, use that spec as it is.
    b. Requirements: ${CLAUDE_PLUGIN_ROOT}/skills/kiro-spec-requirements/SKILL.md
-3. If a review fails or needs a person, stop and report it; do not set an approval to true.
-4. Return the list of files, the requirement areas, and what the user will no longer be able to do.
+3. If a review fails or needs a person, stop, report it, and do not set that phase's approval to true. A phase that succeeds records its approvals as its skill says.
+4. Return the list of files, the number of requirements, components, and tasks written, the requirement areas, and what the user will no longer be able to do.
 
 This has priority over what the skills say, because other specs are being written at the same time: change only `.kiro/specs/{feature-name}/`, do not set up a branch or a worktree, and do not commit. If a question for the user is open, stop and return its number. If you need a subagent and cannot launch one, return `HELPER_NEEDED` with its full prompt. The plugin's folder is `${CLAUDE_PLUGIN_ROOT}`; the files you read write it as the variable `CLAUDE_PLUGIN_ROOT`.
 ```
@@ -53,10 +53,10 @@ This has priority over what the skills say, because other specs are being writte
 ```
 
 - **`HELPER_NEEDED`**: launch the subagent it describes yourself, then launch the feature's subagent again with the result.
-- **Held**: a feature with an open question or without approval waits, with everything that depends on it.
+- **Held**: a feature with an open question, without approval, or that failed waits, with everything that depends on it.
 - **A `small` feature** (`${CLAUDE_PLUGIN_ROOT}/rules/change-size.md`) is finished with its requirements: do not expect a `design.md` or `tasks.md` of it.
-- **After each wave**: check that every feature has `spec.json`, `requirements.md`, `design.md`, and `tasks.md`, commit each feature's folder yourself, one commit per feature, and say that the wave is complete.
-- **A feature that fails** does not stop the others of its wave. Report it, and suggest `/sdd:kiro-spec-quick <feature> --auto` for it.
+- **After each wave**: check that every feature has `spec.json`, `requirements.md`, `design.md`, and `tasks.md`, commit each feature's folder yourself, one commit per feature, and say which features of the wave are complete and that their files were checked.
+- **A feature that fails** stops neither the others of its wave nor later waves. Report it, and suggest `/sdd:kiro-spec-quick <feature> --auto` for it.
 
 ## Step 4: Review across specs
 
@@ -90,4 +90,4 @@ Return:
 
 ## Step 5: Finish
 
-Check phase and approvals in each `spec.json`, mark the completed features `[x]` in the roadmap, and commit it. Report per feature the number of requirements, design components, and tasks, or why it is held or failed; the result of the review across specs; and what is left under the other two roadmap sections. Next: review the specs, then `/sdd:kiro-impl <feature>`.
+Check phase and approvals in each `spec.json`, mark the completed features `[x]` in the roadmap, and commit it. Report per feature the number of requirements, design components, and tasks, or why it is held or failed; the totals; the result of the review across specs, with the issues found and fixed; and what is left under the other two roadmap sections. Next: review the specs, then `/sdd:kiro-impl <feature>`.

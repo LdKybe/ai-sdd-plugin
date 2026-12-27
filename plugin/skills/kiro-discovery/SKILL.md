@@ -24,29 +24,29 @@ Turn a request into something the spec skills can continue from: `brief.md` per 
 
 ### Step 1: Look around
 
-Read only the outline: name, phase, and approvals in each `.kiro/specs/*/spec.json`, which files exist in `.kiro/steering/`, `roadmap.md` if there is one, and the top-level folders. An existing `roadmap.md` restores the context of the project: read it before you ask anything, and take the next spec from the state of the finished ones.
+Read only the outline: name, phase, and approvals in each `.kiro/specs/*/spec.json`, which files exist in `.kiro/steering/`, `roadmap.md` if there is one, and what is in the top folder, no deeper. With neither specs nor steering, it is a new project. An existing `roadmap.md` restores the context of the project: read it before you ask anything, and take the next spec from the state of the finished ones.
 
 ### Step 2: Decide the path
 
 - **No spec**: a bug fix, a config change, a simple refactoring, or a trivial addition, with no part that needs a spec. Recommend doing it directly, and stop.
-- **One spec**: the request fits inside one responsibility boundary.
-- **Several specs**: it spans several, or one spec would need 20 tasks or more. Small items that need no spec are listed separately.
+- **One spec**: the request does not overlap with an existing spec and fits in one spec, also when that spec has several seams inside.
+- **Several specs**: it spans several domains, or one spec would need 20 tasks or more. Small items that need no spec are listed separately.
 
 ### Step 3: Load what the interview needs
 
-Read `product.md`, `tech.md`, the requirements of neighboring specs, and `.kiro/baseline/<feature>/requirements.md` of each feature that changes. Unless the request is small or obvious, have a subagent explore the code and return a summary under 200 lines: stack, structure, conventions, the areas the request touches, and for several specs the natural boundaries. Keep what you load yourself under about 500 lines.
+Read `product.md`, `tech.md`, the requirements of neighboring specs, and `.kiro/baseline/<feature>/requirements.md` of each feature that changes. Unless the request is small or obvious, have a subagent explore the code and return a summary under 200 lines: stack, structure, conventions, the areas the request touches, and for several specs the natural boundaries, the existing module separation, and what extends an existing feature or is new. Keep what you load yourself under about 500 lines.
 
 ### Step 4: Interview
 
-Call the `grilling` skill with the Skill tool and ask in rounds, not one question at a time. Before a round, walk through the finished thing as the user would use it, from first use to last, and add what is still undecided. Check that following every recommended answer works. When every question is settled, go on without asking for a last confirmation.
+Steps 4 to 6 are one interview: call the `grilling` skill with the Skill tool and ask in rounds, not one question at a time. Before a round, walk through the finished thing as the user would use it, from first use to last, and add what is still undecided. Check that following every recommended answer works. When every question is settled, go on without asking for a last confirmation.
 
-Cover, boundaries before details: who has the problem and what it costs them; what should be true when it is done; where the work could be split; what is out; what extends existing features and what is new; what it depends on and what will depend on it; constraints. Ask only what you cannot infer from what you loaded.
+Cover, boundaries before details: who has the problem and what it costs them; what should be true when it is done; where the work could be split (look for seams, do not assign owners yet); what is out; what extends existing features and what is new; what it depends on and what will depend on it; constraints (technology, timeline, compatibility). Ask only what you cannot infer from what you loaded, and do not fill a gap with your own assumption. When the description is already clear, go on to Step 5.
 
 `rules/discovery-research.md` in this skill's folder says when to research similar systems (here), technology options and viability (Step 5), and how.
 
 ### Step 5: Approaches
 
-Propose 2-3 concrete approaches, each with a one-line summary, how it works, pros, cons, and rough effort. Recommend one and say why. Once the user chose, run the viability check; if it finds a problem, show it and choose again.
+Propose 2-3 concrete approaches, each with a one-line summary, how it works (2-3 sentences), pros, cons, and rough effort (small, medium, large). Recommend one and say why. Answer the user's questions about them. Once the user chose, run the viability check; if it finds a problem, show it and choose again.
 
 Skip this step when the request leaves nothing to choose, and say so in the brief.
 

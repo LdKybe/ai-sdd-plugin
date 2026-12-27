@@ -17,7 +17,7 @@ allowed-tools: Read, Glob, Grep, Agent
 1. `roadmap.md` がなければ停止し、`/sdd:kiro-discovery` を案内する。
 2. `## Specs (dependency order)` から、機能ごとの名前、説明、依存先、状態を読む。`[x]` のものと `tasks.md` のあるものは飛ばす。
 3. `## Existing Spec Updates` と `## Direct Implementation Candidates` があれば、文脈としてだけ読む。ウェーブには入れず、そのまま残す。
-4. 完了していない機能に `.kiro/specs/<feature>/brief.md` がなければ停止し、列挙して `/sdd:kiro-discovery` を案内する。依存関係が循環していれば、それを示して停止する。
+4. 完了していない機能に `.kiro/specs/<feature>/brief.md` がなければ停止し、列挙して `/sdd:kiro-discovery` を案内する。依存関係が循環していれば、それを示し、`roadmap.md` の順番の修正が必要だと伝えて停止する。
 
 ## Step 2: ウェーブを作る
 
@@ -25,7 +25,7 @@ allowed-tools: Read, Glob, Grep, Agent
 
 ## Step 3: ウェーブを実行する
 
-前のウェーブが、保留の機能を除いてすべて終わってから、次のウェーブを開始する。ウェーブのサブエージェントは2回起動する。どちらも機能ごとに1つで、すべてを並行して起動する:
+前のウェーブが、保留の機能と失敗した機能を除いてすべて終わってから、次のウェーブを開始する。ウェーブのサブエージェントは2回起動する。どちらも機能ごとに1つで、すべてを並行して起動する:
 
 **1回目は要件:**
 
@@ -37,8 +37,8 @@ Bind the feature argument in each phase to "{feature-name}" (including `$1` or `
 2. For each phase, read the skill's SKILL.md and follow it completely, with its templates, rules, and review gates:
    a. Initialize: ${CLAUDE_PLUGIN_ROOT}/skills/kiro-spec-init/SKILL.md, with the brief as the project description, in the brief's folder. If spec.json already exists, use that spec as it is.
    b. Requirements: ${CLAUDE_PLUGIN_ROOT}/skills/kiro-spec-requirements/SKILL.md
-3. If a review fails or needs a person, stop and report it; do not set an approval to true.
-4. Return the list of files, the requirement areas, and what the user will no longer be able to do.
+3. If a review fails or needs a person, stop, report it, and do not set that phase's approval to true. A phase that succeeds records its approvals as its skill says.
+4. Return the list of files, the number of requirements, components, and tasks written, the requirement areas, and what the user will no longer be able to do.
 
 (訳: ブリーフとロードマップを読み、初期化と要件のスキルに、レビューゲートも含めて完全に従う。レビューに不合格か、人が必要なら、停止して報告し、承認を true にしない。ファイル、要件の領域、ユーザーができなくなることを返す。) This has priority over what the skills say, because other specs are being written at the same time: change only `.kiro/specs/{feature-name}/`, do not set up a branch or a worktree, and do not commit. If a question for the user is open, stop and return its number. If you need a subagent and cannot launch one, return `HELPER_NEEDED` with its full prompt. The plugin's folder is `${CLAUDE_PLUGIN_ROOT}`; the files you read write it as the variable `CLAUDE_PLUGIN_ROOT`. (訳: 他のスペックも同時に書かれているので、次をスキルの指示より優先する。自分のフォルダだけを変え、ブランチもワークツリーも作らず、コミットしない。未回答の質問があれば停止して番号を返す。サブエージェントを起動できなければ `HELPER_NEEDED` を返す。)
 ```
@@ -53,10 +53,10 @@ Bind the feature argument in each phase to "{feature-name}" (including `$1` or `
 ```
 
 - **`HELPER_NEEDED`**: 書かれているサブエージェントを自分で起動し、結果を付けて、その機能のサブエージェントをもう一度起動する。
-- **保留**: 未回答の質問があるか未承認の機能は、それに依存するすべてと一緒に待つ。
+- **保留**: 未回答の質問があるか、未承認か、失敗した機能は、それに依存するすべてと一緒に待つ。
 - **`small` の機能**(`${CLAUDE_PLUGIN_ROOT}/rules/change-size.md`)は、要件で完了である。`design.md` や `tasks.md` がなくてよい。
-- **ウェーブごとの終わりに**: どの機能にも `spec.json`、`requirements.md`、`design.md`、`tasks.md` があることを確認し、機能のフォルダを自分で、機能ごとに1つのコミットにし、ウェーブが完了したと伝える。
-- **失敗した機能**があっても、同じウェーブの他の機能は止めない。報告し、その機能には `/sdd:kiro-spec-quick <feature> --auto` を案内する。
+- **ウェーブごとの終わりに**: どの機能にも `spec.json`、`requirements.md`、`design.md`、`tasks.md` があることを確認し、機能のフォルダを自分で、機能ごとに1つのコミットにし、ウェーブのどの機能が完了し、ファイルを確認したかを伝える。
+- **失敗した機能**があっても、同じウェーブの他の機能も、後のウェーブも止めない。報告し、その機能には `/sdd:kiro-spec-quick <feature> --auto` を案内する。
 
 ## Step 4: スペックをまたぐレビュー
 
@@ -90,4 +90,4 @@ Return: (以下は訳)
 
 ## Step 5: 完了させる
 
-それぞれの `spec.json` のフェーズと承認を確認し、完了した機能をロードマップで `[x]` にし、コミットする。機能ごとに、要件、設計のコンポーネント、タスクの数か、保留または失敗の理由を報告する。スペックをまたぐレビューの結果と、ロードマップの他の2つのセクションに残っているものも報告する。次は、スペックを確認してから `/sdd:kiro-impl <feature>`。
+それぞれの `spec.json` のフェーズと承認を確認し、完了した機能をロードマップで `[x]` にし、コミットする。機能ごとに、要件、設計のコンポーネント、タスクの数か、保留または失敗の理由を報告する。合計と、スペックをまたぐレビューの結果(見つけた問題と修正した問題の数)と、ロードマップの他の2つのセクションに残っているものも報告する。次は、スペックを確認してから `/sdd:kiro-impl <feature>`。

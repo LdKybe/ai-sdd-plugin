@@ -16,7 +16,7 @@ Write `.kiro/specs/{feature}/requirements.md`: what the feature must do, as numb
 
 - **Every acceptance criterion names its source, and nothing without a source enters `requirements.md`** (`${CLAUDE_PLUGIN_ROOT}/rules/requirement-sources.md`). End each criterion with its mark: `(brief)`, `(request)`, `(Q-03)`, or several. What you find by research, in the code, or by your own judgment is not a source: it is a proposal, and the user is asked about it. This also holds where the review gate says to repair missing coverage: a journey, an error case, or an edge condition that no source covers is a proposal, not a repair.
 - **Existing behavior** the user did not ask to remove stays (`${CLAUDE_PLUGIN_ROOT}/rules/behavior.md`). For each criterion you replace, ask what a user can do today that they could not do afterwards.
-- **Questions** go into the QA record (`${CLAUDE_PLUGIN_ROOT}/rules/qa-record.md`). Ask the proposals and the questions of the draft in one round, as many as are needed; do not write your own assumption instead. While one is not settled, do not carry out Step 5 or ask for the approval.
+- **Questions** go into the QA record (`${CLAUDE_PLUGIN_ROOT}/rules/qa-record.md`). Ask the proposals and the questions of the draft in one round, as many as are needed; do not write your own assumption instead. Where the description can be read in several ways on scope, behavior, or a boundary condition, ask before you write that requirement. While one is not settled, do not carry out Step 5 or ask for the approval.
 - **Language**: headings, labels, and the EARS words stay in English; the content is written in the language of `spec.json` (English when it names none; `${CLAUDE_PLUGIN_ROOT}/rules/spec-language.md`).
 
 ## What belongs here
@@ -34,20 +34,20 @@ Requirements describe what a user can observe. If a criterion can be written wit
 - `product.md`, `tech.md`, and `structure.md` in `.kiro/steering/`; when there are none, say that this may lower the quality
 - `${CLAUDE_PLUGIN_ROOT}/rules/baseline.md`, `.kiro/baseline/<feature>/requirements.md` of each feature the spec changes, and the source files that make those features behave as they do now, with their callers
 
-Reuse what the conversation already holds. Read further steering files, and skills the user asked for or that fit the task's domain (design, accessibility, UX), only as far as this work needs them, also for a small task; required checks and project rules stay.
+Reuse what the conversation already holds. Read further steering files only as far as this work needs them (scope, personas, business rules, compliance, security, operations, existing product boundaries). Use the skills the user asked for and those that fit the task's domain (design, accessibility, UX), chosen by their description, also for a small task and when the context is already loaded; read only the guidance you need. Required checks, host rules, and project rules stay.
 
 ### Step 2: Read the rules, and research
 
-Read `rules/ears-format.md` and `rules/requirements-review-gate.md` in this skill's folder, and `${CLAUDE_PLUGIN_ROOT}/templates/specs/requirements.md`.
+Read `rules/ears-format.md` and `rules/requirements-review-gate.md` in this skill's folder, and `${CLAUDE_PLUGIN_ROOT}/templates/specs/requirements.md`. If the template is missing, say so with its path, and use a basic structure.
 
-Where it keeps exploration out of this conversation, have subagents return short summaries (under 150 lines): existing features, interfaces, and patterns in the code that the requirements touch; outside knowledge of the domain, such as standards; the parts of many steering files that matter here. Not for a new project with little code.
+Where it keeps exploration out of this conversation, have subagents return short summaries (under 150 lines): existing features, interfaces, and patterns in the code that the requirements touch; outside knowledge of the domain, such as standards; the parts of many steering files that matter here. Not for a new project with little code. Bring the results together before you draft.
 
 ### Step 3: Draft
 
 Keep the draft in the conversation until the review gate passes.
 
 - Group related behavior into requirements. Each heading starts with a numeric ID ("Requirement 1"), never a letter; change existing ones to numbers and keep the mapping.
-- Every criterion is in EARS form, testable, and has one meaning, with the system or service as its subject.
+- Every criterion is in EARS form, testable, and has one meaning, with a fitting subject (for software, the system or service).
 - Besides the template's sections, the document has:
   - `## Project Description (Input)`, kept as it is, before `## Introduction`
   - `## Boundary Context` always, and its **Out of scope** is never empty; when the sources do not say what is out, ask. It says what the feature covers and expects from its neighbors, not who owns which component
@@ -65,12 +65,12 @@ Write the final `requirements.md`. In `spec.json`, set `phase: "requirements-gen
 
 ## Output
 
-Under 300 words, in the language of `spec.json`:
+Under 300 words, not counting the removals, with Markdown headings, in the language of `spec.json`:
 - the requirement areas in 3-5 bullets, the files written, and that the review gate passed
 - every item of `## Behavior Removals` in full, or that nothing is removed
 - the change size with its reason, when it is known
-- a request to approve, or to say what is missing or has to change
+- a request to approve, or to say what is missing or has to change. For changes, run this skill again.
 
 **Approval**: when the user approves in this conversation, set `approvals.requirements.approved: true` and `updated_at` (for a `small` spec also `ready_for_implementation: true`), and commit it as `docs(<feature>): requirements approved`.
 
-Next: `/sdd:kiro-spec-design {feature}`. A `small` spec goes straight on to `/sdd:kiro-impl {feature}` (`${CLAUDE_PLUGIN_ROOT}/rules/change-size.md`). In existing code, `/sdd:kiro-validate-gap {feature}` first is recommended, but optional.
+Next: `/sdd:kiro-spec-design {feature}`, or with `-y` to approve the requirements and go straight on. A `small` spec goes straight on to `/sdd:kiro-impl {feature}` (`${CLAUDE_PLUGIN_ROOT}/rules/change-size.md`). In existing code, `/sdd:kiro-validate-gap {feature}` first is recommended, but optional.

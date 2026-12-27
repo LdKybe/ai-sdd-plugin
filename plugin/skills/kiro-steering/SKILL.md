@@ -51,5 +51,5 @@ Look at `.kiro/steering/`. If it is empty or any core file (`product.md`, `tech.
 
 A chat summary; the files themselves are written directly.
 
-- Bootstrap: the files generated with one line each on what they capture, and a request to review them as the source of truth.
+- Bootstrap: the files generated with one line each on what they capture, and a request to review and approve them as the source of truth.
 - Sync: what changed per file, the code drift found, and recommendations (for example a custom steering file worth adding).

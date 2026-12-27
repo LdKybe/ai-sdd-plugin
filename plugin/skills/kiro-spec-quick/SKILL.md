@@ -11,7 +11,7 @@ Workspace: work in the spec's own git worktree, on its branch `spec/<name>` (`${
 
 # kiro-spec-quick
 
-Write a whole spec from one description. This skill runs the phases in order with the Skill tool; each phase follows its own skill, with its reviews. Ignore the "next step" a phase names, and between phases write one line of progress ("Phase 2/4 complete: requirements generated") and go on without asking.
+Write a whole spec from one description. Begin by saying which mode runs (interactive or `--auto`), and that gap analysis and design validation are skipped, with `--auto` also the approval, while the reviews still run. Then run the phases in order with the Skill tool; each phase follows its own skill, with its reviews. Ignore the "next step" a phase names, and after each phase write one line of progress ("Phase 1/4 complete: spec initialized at .kiro/specs/{feature}/") and go on without asking.
 
 Without `--auto`, the only stop is the user's approval of the requirements. `--auto` is that approval in advance. It does not approve a removal of existing behavior that has no ground (`${CLAUDE_PLUGIN_ROOT}/rules/behavior.md`).
 
@@ -21,10 +21,10 @@ Without `--auto`, the only stop is the user's approval of the requirements. `--a
 4. **Tasks**: `/sdd:kiro-spec-tasks {feature} -y`.
 5. **Final sanity review**, also with `--auto`, by a fresh subagent; without one, "Helpers" in `${CLAUDE_PLUGIN_ROOT}/rules/roles.md`. Give it only the paths of `requirements.md`, `design.md`, `tasks.md`, and `brief.md` as context, and these questions: do the three tell one coherent story? Are there contradictions, missing prerequisites, or design work without a task? Are `_Depends:_`, `_Boundary:_`, and `(P)` plausible?
    - Only the task plan is affected: repair `tasks.md` once, commit it, and have it reviewed again.
-   - A real gap in the requirements or the design: stop and say so. Do not call the spec ready for implementation.
+   - A real gap in the requirements or the design, or a finding left after the repair: stop, name the exact finding and the command that fixes it (`/sdd:kiro-spec-design {feature}` or `/sdd:kiro-spec-tasks {feature}`). Do not call the spec ready for implementation.
 
-**When a phase stops**, with an open question in the QA record (`${CLAUDE_PLUGIN_ROOT}/rules/qa-record.md`), a failed review, or an error, the run ends there, also with `--auto`. Say which phase stopped, what is done, what is open, and the command to continue with.
+**When a phase stops**, with an open question in the QA record (`${CLAUDE_PLUGIN_ROOT}/rules/qa-record.md`), a failed review, an error, or the user's no, the run ends there, also with `--auto`. Say which phase stopped and why, with the error, what is done, what is open, and the command to continue with.
 
 ## Output
 
-In the language of `spec.json`: the files with the number of requirements, components, and tasks; every item of `## Behavior Removals`, or that nothing is removed; the sanity review (`PASSED` or `FOLLOW-UP REQUIRED`); that gap analysis and design validation were skipped, with their commands (`/sdd:kiro-validate-gap {feature}`, `/sdd:kiro-validate-design {feature}`); and the next command, `/sdd:kiro-impl {feature}`.
+In the language of `spec.json`: the files with the number of requirements, components, endpoints, and tasks; every item of `## Behavior Removals`, or that nothing is removed; the sanity review (`PASSED` or `FOLLOW-UP REQUIRED`); that gap analysis and design validation were skipped, with their commands (`/sdd:kiro-validate-gap {feature}`, `/sdd:kiro-validate-design {feature}`); and what comes next: review the specs, especially `design.md`, then `/sdd:kiro-impl {feature}`.

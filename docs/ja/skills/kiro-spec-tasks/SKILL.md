@@ -15,7 +15,7 @@ metadata:
 
 ## 常に守るルール
 
-- **承認**: ユーザーが承認するのは要件だけである。要件が未承認か、`requirements.md` か `design.md` がなければ停止する。`-y` は、要件へのユーザーの承認である。このスキルを実行すると設計を承認済みと記録し、Step 4 で、質問せずにタスクを承認済みと記録する。`-y` でレビューを省略することはない。
+- **承認**: ユーザーが承認するのは要件だけである。要件が未承認なら停止し、`/sdd:kiro-spec-tasks {feature} -y` を案内する。`-y` は、要件へのユーザーの承認である。付いていれば、先に進む前に、要件と設計を承認済みと `spec.json` に記録する。`requirements.md` か `design.md` がなければ停止し、それを書くスキルを案内する。このスキルを実行すると設計を承認済みと記録し、Step 4 で、質問せずにタスクを承認済みと記録する。`-y` でレビューを省略することはない。
 - **`small` のスペックにはタスクを作らない**(`${CLAUDE_PLUGIN_ROOT}/rules/change-size.md`)。`/sdd:kiro-impl {feature}` を案内する。
 - **質問**は QA の記録に書く(`${CLAUDE_PLUGIN_ROOT}/rules/qa-record.md`)。確定していない質問がある間は `tasks.md` を書かない。
 - **要件か設計に抜けや矛盾があれば**、計画を停止する。それを示してユーザーをその文書に戻す。埋め合わせのタスクを作らない。
@@ -26,7 +26,7 @@ metadata:
 
 ### Step 1: 文脈を収集する
 
-`spec.json`、`requirements.md`、`design.md`、既存の `tasks.md`(あれば、新しい内容と統合する)。`.kiro/steering/` の `product.md`、`tech.md`、`structure.md`。このスキルのフォルダの `rules/tasks-generation.md` と `rules/tasks-parallel-analysis.md`。`${CLAUDE_PLUGIN_ROOT}/rules/test-interfaces.md` の「タスク」。形式は `${CLAUDE_PLUGIN_ROOT}/templates/specs/tasks.md`。会話にすでにあるものは再利用する。他のステアリング文書と、ユーザーが依頼したスキルやタスクの分野に合うスキル(デザイン、アクセシビリティ、UX)は、小さなタスクでも、この作業に必要な分だけを読む。必須の確認とプロジェクトのルールは守る。
+`spec.json`、`requirements.md`、`design.md`、既存の `tasks.md`(あれば、新しい内容と統合する)。`.kiro/steering/` の `product.md`、`tech.md`、`structure.md`。このスキルのフォルダの `rules/tasks-generation.md` と `rules/tasks-parallel-analysis.md`。`${CLAUDE_PLUGIN_ROOT}/rules/test-interfaces.md` の「タスク」。形式は `${CLAUDE_PLUGIN_ROOT}/templates/specs/tasks.md`。テンプレートかルールのファイルがなければ、パスと一緒にそう伝え、基本的な構成で続ける。会話にすでにあるものは再利用する。他のステアリング文書は、この作業に必要な分だけを読む(要件を満たすこと、設計の境界、実行時の前提、チームの規約)。ユーザーが依頼したスキルと、タスクの分野に合うスキル(デザイン、アクセシビリティ、UX)は、説明を見て選んで使う。小さなタスクでも、文脈が読み込み済みでも同じである。読むのは必要なガイドだけにする。必須の確認と、実行環境とプロジェクトのルールは守る。
 
 ### Step 2: 下書きする
 
@@ -66,4 +66,4 @@ metadata:
 
 ## 出力
 
-`spec.json` の言語で200語未満: パス、メジャータスクとサブタスクの数、すべての要件を満たしていること、レビューの判定、次のコマンド `/sdd:kiro-impl {feature}`、または一部のタスクだけなら `/sdd:kiro-impl {feature} 1.1,1.2`。
+`spec.json` の言語で200語未満: パス、メジャータスクとサブタスクの数、メジャータスクの一覧、`(P)` のタスク、サブタスクの平均の大きさ、すべての要件と設計を満たしていること、依存関係と実行時の前提を確認したこと、テストがどこにあるか、レビューの判定、次のコマンド `/sdd:kiro-impl {feature}`、または一部のタスクだけなら `/sdd:kiro-impl {feature} 1.1,1.2`。

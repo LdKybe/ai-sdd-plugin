@@ -15,7 +15,7 @@ Write `.kiro/specs/{feature}/design.md`: how the approved requirements are reali
 
 ## Rules that always hold
 
-- **Approved requirements first.** When they are missing or not approved, stop and name `/sdd:kiro-spec-requirements {feature}`. `-y` is the user's approval: use it only when the user gave it, or when the skill that runs this one says so after the user agreed. It does not answer a question.
+- **Approved requirements first.** When they are missing, stop and name `/sdd:kiro-spec-requirements {feature}`; when they are not approved, stop, say so, and name `/sdd:kiro-spec-design {feature} -y`. `-y` is the user's approval: use it only when the user gave it, or when the skill that runs this one says so after the user agreed. With it, set `approvals.requirements.approved: true` in `spec.json` before you go on. It does not answer a question.
 - **Change size** (`${CLAUDE_PLUGIN_ROOT}/rules/change-size.md`): a `small` spec gets no design; stop and point to `/sdd:kiro-impl {feature}`. When `spec.json` has no `change_size`, decide `standard` or `large` now. As soon as a criterion for `large` holds, raise the size and fill in the rest.
 - **The design removes only what `## Behavior Removals` lists** (`${CLAUDE_PLUGIN_ROOT}/rules/behavior.md`). "Simplify" in `rules/design-synthesis.md` is about how things are built, not about what the user can do.
 - **Questions**: a gap in the requirements, or a trade-off only the user can decide, goes into the QA record (`${CLAUDE_PLUGIN_ROOT}/rules/qa-record.md`). While one is not settled, do not write `design.md`. A gap in the requirements is fixed in `requirements.md`, never papered over here.
@@ -29,9 +29,9 @@ Write `.kiro/specs/{feature}/design.md`: how the approved requirements are reali
 
 - `spec.json`, `requirements.md`, the QA record, `research.md`, and an existing `design.md`, which you revise instead of starting over
 - `product.md`, `tech.md`, and `structure.md` in `.kiro/steering/` (when they are missing, go on and say so), and `.kiro/baseline/<feature>/design.md` of each feature the spec changes
-- `${CLAUDE_PLUGIN_ROOT}/templates/specs/design.md` and `${CLAUDE_PLUGIN_ROOT}/templates/specs/research.md`, and `rules/design-principles.md` in this skill's folder
+- `${CLAUDE_PLUGIN_ROOT}/templates/specs/design.md` and `${CLAUDE_PLUGIN_ROOT}/templates/specs/research.md`, and `rules/design-principles.md` in this skill's folder. If a template is missing, say so with its path, and go on with a basic structure
 
-Reuse what the conversation already holds. Read further steering files, and skills the user asked for or that fit the task's domain (design, accessibility, UX), only as far as this work needs them, also for a small task; required checks and project rules stay. Consult the skills of the domain also when you build by hand without a new library.
+Reuse what the conversation already holds. Read further steering files only as far as this work needs them (requirement coverage, boundaries, integrations, runtime prerequisites, security, performance, team conventions). Use the skills the user asked for and those that fit the task's domain (design, accessibility, UX), chosen by their description, also for a small task and when the context is already loaded; read only the guidance you need. Required checks, host rules, and project rules stay. Consult the skills of the domain also when you build by hand without a new library.
 
 ### Step 2: Research
 
@@ -42,7 +42,7 @@ Classify the feature and read the rule that fits, in this skill's folder:
 
 Codebase analysis and outside research do not depend on each other. Give them to subagents where that keeps raw data out of this conversation, and ask for a summary of findings.
 
-Write to `research.md`: scope and key findings, what was investigated with sources and implications, the architecture options, decisions with their reasons, integration points, risks, boundary candidates and likely revalidation triggers, and the skills you consulted.
+Write to `research.md`: scope and key findings, what was investigated with sources and implications, API contracts and constraints, existing patterns to follow or extend, the architecture options, decisions with their reasons, integration points, risks with their mitigations, boundary candidates, what is out of the boundary, likely revalidation triggers, and the skills you consulted with the guidance used.
 
 ### Step 3: Synthesize
 
@@ -56,7 +56,7 @@ Follow the structure and instructions of the template. Keep the draft in the con
 
 - **Sections**: a `standard` design has `## Boundary Commitments`, `## File Structure Plan`, `## Design Decisions`, and `## Testing Strategy`, and another section of the template only when an implementer would build the wrong thing without it. A `large` design has them all.
 - **Boundary first**: before anything else, what this spec owns, what it does not own, which dependencies are allowed, and which changes make others validate again.
-- **File Structure Plan**: concrete paths, each with one clear responsibility, and whether the file is created or changed. It drives the `_Boundary:_` of the tasks; a vague one produces a vague implementation.
+- **File Structure Plan**: concrete paths, each with one clear responsibility, and whether the file is created or changed, as the codebase shows. It drives the `_Boundary:_` of the tasks; a vague one produces a vague implementation.
 - **`## Design Decisions`**, before `## File Structure Plan`: what a reader cannot recover from the code. Per decision, **Decision**, **Why**, and **Not chosen**. `research.md` keeps the investigation behind them. Work that destroys or converts something git does not hold gets a decision that names it.
 - **`## Testing Strategy`** starts with the tables of `${CLAUDE_PLUGIN_ROOT}/rules/test-interfaces.md`, "Design". Derive each item from an acceptance criterion: name the component and behavior, and what is verified and why, not "test login works". Tests follow `${CLAUDE_PLUGIN_ROOT}/rules/test-rules.md`.
 - **Without `## Requirements Traceability`**, each requirement ID stands on the entry of the File Structure Plan or the decision that realizes it, and on the item of the Testing Strategy that verifies it.
@@ -65,7 +65,7 @@ Follow the structure and instructions of the template. Keep the draft in the con
 
 ### Step 5: Review the draft
 
-Run `rules/design-review-gate.md` on the sections the design has; a section left out by its size is not a finding. Repair what is local to the draft and review again, at most 2 repair passes. A real gap in the requirements stops the design.
+Run `rules/design-review-gate.md` on the sections the design has; a section left out by its size is not a finding. Repair what is local to the draft and review again, at most 2 repair passes. A real gap in the requirements stops the design: name it, and say to run this skill again once `requirements.md` is fixed.
 
 Then write `design.md` and `research.md`, leave `spec.json` as it is, and have both files reviewed for wording by a fresh subagent (`${CLAUDE_PLUGIN_ROOT}/rules/wording-review.md`). If you cannot launch one, commit and follow "Helpers" in `${CLAUDE_PLUGIN_ROOT}/rules/roles.md`.
 

@@ -14,8 +14,8 @@ argument-hint: <プロジェクトの説明>
 `spec.json` と、プロジェクトの説明だけの入った `requirements.md` を作る。要件、設計、タスクは、後のスキルが書く。
 
 1. **説明。** `$ARGUMENTS` に当たる `.kiro/specs/{feature-name}/brief.md` があれば読む。それが説明になる。説明には、(a) 誰に問題があるか、(b) 今の状況、(c) 何を変えるべきか、が必要である。足りないものは、必要な数だけユーザーに質問する。抜けを自分の思い込みで埋めない。質問は QA の記録に書き(`${CLAUDE_PLUGIN_ROOT}/rules/qa-record.md`)、確定していないものがある間は、2つのファイルを書かない。
-2. **名前。** ケバブケースで2〜4語。決めにくければ、2〜3個の候補を示して質問する。`spec.json` のまだないフォルダがあれば、それを使う。discovery が作ったものである。別のスペックが同じ名前なら、`-2` を付けて、そう伝える。
-3. **ファイル。** `${CLAUDE_PLUGIN_ROOT}/templates/specs/` の `init.json` と `requirements-init.md` を埋め、`spec.json` と `requirements.md` として `.kiro/specs/{feature-name}/` に書く。テンプレートがないか、ファイルを書けなければ、どのパスかを伝える。
+2. **名前。** ケバブケースで2〜4語。決めにくければ、2〜3個の候補を示して質問する。`spec.json` のまだないフォルダがあれば、それを使う。discovery が作ったものである。別のスペックが同じ名前なら、`-2`、`-3` … を付けて、そう伝える。
+3. **ファイル。** `${CLAUDE_PLUGIN_ROOT}/templates/specs/` の `init.json` と `requirements-init.md` を埋め、`spec.json` と `requirements.md` として `.kiro/specs/{feature-name}/` に書く。テンプレートがないか、ファイルを書けなければ、エラーとして停止し、パスと確認すること(プラグインのインストール、権限、ディスクの空き)を伝える。
    - `{{FEATURE_NAME}}`: 名前
    - `{{TIMESTAMP}}`: 今の時刻。ISO 8601(`date -u +"%Y-%m-%dT%H:%M:%SZ"`)
    - `{{LANG_CODE}}`: ユーザーが書いている言語のコード。分からなければ `en`
@@ -25,4 +25,4 @@ argument-hint: <プロジェクトの説明>
    - ブリーフに `## Change Size` があるとき: `change_size` と `change_size_reason`
    - ブリーフに `## Lean` があるとき: `lean_target`(`true` か `false`)と `lean_target_reason`
 
-`spec.json` の言語で、250語未満で報告する: 名前と理由、プロジェクトの1文の要約、ファイルとパス、次のコマンド `/sdd:kiro-spec-requirements <feature-name>`。
+`spec.json` の言語で、250語未満で、Markdown の見出しを付け、コマンドはコードブロックに入れて報告する: 名前と理由、プロジェクトの1文の要約、ファイルとパス、次のコマンド `/sdd:kiro-spec-requirements <feature-name>`。

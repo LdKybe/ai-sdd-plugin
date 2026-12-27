@@ -31,7 +31,7 @@ Review a technical design with the user and decide whether it is solid enough to
 Reuse what the conversation already holds and load only what is missing:
 - `.kiro/specs/{feature}/spec.json`, `requirements.md`, and `.kiro/specs/{feature}/design.md`
 - Steering: `product.md`, `tech.md`, `structure.md` (when there are none, say that this may lower the quality); other steering files only when they bear on architecture boundaries, integrations, runtime prerequisites, domain rules, security or performance constraints, or team conventions that affect implementation readiness
-- Skills the user asked for, and local skills or playbooks relevant to the feature's domain (design, accessibility, UX); read only the guidance you need, and keep the project's required checks
+- Skills the user asked for, and local skills or playbooks relevant to the feature's domain (design, accessibility, UX); chosen by their description, also for a small task and when the context is already loaded; read only the guidance you need, and keep the required checks, host rules, and project rules
 - `rules/design-review.md` from this skill's directory (review criteria, process, and output format)
 - The codebase: the existing architecture patterns, naming conventions, and component structure the design has to fit
 
@@ -45,7 +45,7 @@ Follow the process in `rules/design-review.md`: Analysis → Critical Issues →
 ### 3. Decide and point to the next step
 
 Give a clear GO/NO-GO decision with its rationale, then:
-- **GO**: apply agreed improvements if any, then `/sdd:kiro-spec-tasks {feature}`, which records the design as approved when it starts (`-y` would only approve the requirements).
+- **GO**: apply agreed improvements if any, then `/sdd:kiro-spec-tasks {feature}`, which records the design as approved (`-y` would only approve the requirements).
 - **NO-GO**: address the critical issues, re-run `/sdd:kiro-spec-design {feature}`, then validate again with `/sdd:kiro-validate-design {feature}`.
 
 ## Output

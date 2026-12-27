@@ -15,7 +15,7 @@ Write `.kiro/specs/{feature}/tasks.md`: the requirements and the design as tasks
 
 ## Rules that always hold
 
-- **Approvals**: the user approves the requirements only. Stop when they are not approved, or when `requirements.md` or `design.md` is missing; `-y` is the user's approval of them. Running this skill records the design as approved, and Step 4 records the tasks as approved, without asking. `-y` never skips a review.
+- **Approvals**: the user approves the requirements only. When they are not approved, stop and name `/sdd:kiro-spec-tasks {feature} -y`: `-y` is the user's approval of the requirements. With it, record the requirements and the design as approved in `spec.json` before you go on. When `requirements.md` or `design.md` is missing, stop and name the skill that writes it. Running this skill records the design as approved, and Step 4 records the tasks as approved, without asking. `-y` never skips a review.
 - **A `small` spec gets no tasks** (`${CLAUDE_PLUGIN_ROOT}/rules/change-size.md`). Point to `/sdd:kiro-impl {feature}`.
 - **Questions** go into the QA record (`${CLAUDE_PLUGIN_ROOT}/rules/qa-record.md`). While one is not settled, do not write `tasks.md`.
 - **A gap or a contradiction in the requirements or the design** stops the plan. Name it and send the user back to that document; do not invent filler tasks.
@@ -26,7 +26,7 @@ Write `.kiro/specs/{feature}/tasks.md`: the requirements and the design as tasks
 
 ### Step 1: Gather context
 
-`spec.json`, `requirements.md`, `design.md`, and an existing `tasks.md`, which you merge with the new content; `product.md`, `tech.md`, and `structure.md` in `.kiro/steering/`; `rules/tasks-generation.md` and `rules/tasks-parallel-analysis.md` in this skill's folder; `${CLAUDE_PLUGIN_ROOT}/rules/test-interfaces.md`, "Tasks"; and `${CLAUDE_PLUGIN_ROOT}/templates/specs/tasks.md` for the format. Reuse what the conversation already holds. Read further steering files, and skills the user asked for or that fit the task's domain (design, accessibility, UX), only as far as this work needs them, also for a small task; required checks and project rules stay.
+`spec.json`, `requirements.md`, `design.md`, and an existing `tasks.md`, which you merge with the new content; `product.md`, `tech.md`, and `structure.md` in `.kiro/steering/`; `rules/tasks-generation.md` and `rules/tasks-parallel-analysis.md` in this skill's folder; `${CLAUDE_PLUGIN_ROOT}/rules/test-interfaces.md`, "Tasks"; and `${CLAUDE_PLUGIN_ROOT}/templates/specs/tasks.md` for the format. If the template or a rule file is missing, say so with its path, and go on with a basic structure. Reuse what the conversation already holds. Read further steering files only as far as this work needs them (requirement coverage, design boundaries, runtime prerequisites, team conventions). Use the skills the user asked for and those that fit the task's domain (design, accessibility, UX), chosen by their description, also for a small task and when the context is already loaded; read only the guidance you need. Required checks, host rules, and project rules stay.
 
 ### Step 2: Draft
 
@@ -66,4 +66,4 @@ Only after `PASS` and once the wording is settled: in `spec.json`, set `phase: "
 
 ## Output
 
-Under 200 words, in the language of `spec.json`: the path, the number of major tasks and sub-tasks, that every requirement is covered, the verdicts of the reviews, and the next command: `/sdd:kiro-impl {feature}`, or `/sdd:kiro-impl {feature} 1.1,1.2` for some tasks only.
+Under 200 words, in the language of `spec.json`: the path, the number of major tasks and sub-tasks, the major groups, which tasks are `(P)`, the average size of a sub-task, that every requirement and the design are covered, that the dependencies and runtime prerequisites were checked, where the tests are, the verdicts of the reviews, and the next command: `/sdd:kiro-impl {feature}`, or `/sdd:kiro-impl {feature} 1.1,1.2` for some tasks only.

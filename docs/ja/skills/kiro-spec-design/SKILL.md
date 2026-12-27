@@ -15,7 +15,7 @@ metadata:
 
 ## 常に守るルール
 
-- **承認された要件が先。** 要件がないか未承認なら停止し、`/sdd:kiro-spec-requirements {feature}` を案内する。`-y` はユーザーの承認である。ユーザーが付けたときか、このスキルを実行するスキルが、ユーザーの同意の後でそう書いているときだけ使う。質問への回答にはならない。
+- **承認された要件が先。** 要件がなければ停止し、`/sdd:kiro-spec-requirements {feature}` を案内する。未承認なら停止してそう伝え、`/sdd:kiro-spec-design {feature} -y` を案内する。`-y` はユーザーの承認である。ユーザーが付けたときか、このスキルを実行するスキルが、ユーザーの同意の後でそう書いているときだけ使う。付いていれば、先に進む前に `spec.json` に `approvals.requirements.approved: true` を入れる。質問への回答にはならない。
 - **変更サイズ**(`${CLAUDE_PLUGIN_ROOT}/rules/change-size.md`): `small` のスペックには設計を作らない。停止し、`/sdd:kiro-impl {feature}` を案内する。`spec.json` に `change_size` がなければ、ここで `standard` か `large` かを決める。`large` の基準に1つでも当たったら、すぐにサイズを上げ、残りを埋める。
 - **設計が削除するのは、`## Behavior Removals` に列挙したものだけである**(`${CLAUDE_PLUGIN_ROOT}/rules/behavior.md`)。`rules/design-synthesis.md` の "Simplify" は、作り方を簡単にすることであり、ユーザーのできることを減らすことではない。
 - **質問**: 要件の抜けと、ユーザーにしか決められないトレードオフは、QA の記録に入れる(`${CLAUDE_PLUGIN_ROOT}/rules/qa-record.md`)。確定していない質問がある間は、`design.md` を書かない。要件の抜けは `requirements.md` で修正し、ここでごまかさない。
@@ -29,9 +29,9 @@ metadata:
 
 - `spec.json`、`requirements.md`、QA の記録、`research.md`、既存の `design.md`(あれば、作り直さずに改訂する)
 - `.kiro/steering/` の `product.md`、`tech.md`、`structure.md`(なければ、そう伝えて続ける)と、スペックが変える機能ごとの `.kiro/baseline/<feature>/design.md`
-- `${CLAUDE_PLUGIN_ROOT}/templates/specs/design.md` と `${CLAUDE_PLUGIN_ROOT}/templates/specs/research.md`、このスキルのフォルダの `rules/design-principles.md`
+- `${CLAUDE_PLUGIN_ROOT}/templates/specs/design.md` と `${CLAUDE_PLUGIN_ROOT}/templates/specs/research.md`、このスキルのフォルダの `rules/design-principles.md`。テンプレートがなければ、パスと一緒にそう伝え、基本的な構成で続ける
 
-会話にすでにあるものは再利用する。他のステアリング文書と、ユーザーが依頼したスキルやタスクの分野に合うスキル(デザイン、アクセシビリティ、UX)は、小さなタスクでも、この作業に必要な分だけを読む。必須の確認とプロジェクトのルールは守る。新しいライブラリを使わずに自分で作るときも、その分野のスキルを参照する。
+会話にすでにあるものは再利用する。他のステアリング文書は、この作業に必要な分だけを読む(要件を満たすこと、責任境界、連携、実行時の前提、セキュリティ、性能、チームの規約)。ユーザーが依頼したスキルと、タスクの分野に合うスキル(デザイン、アクセシビリティ、UX)は、説明を見て選んで使う。小さなタスクでも、文脈が読み込み済みでも同じである。読むのは必要なガイドだけにする。必須の確認と、実行環境とプロジェクトのルールは守る。新しいライブラリを使わずに自分で作るときも、その分野のスキルを参照する。
 
 ### Step 2: 調査する
 
@@ -42,7 +42,7 @@ metadata:
 
 コードベースの分析と外部の調査は、互いに依存しない。生のデータをこの会話に入れずに済むときは、サブエージェントに渡し、結果の要約を求める。
 
-`research.md` に書くもの: 範囲と主な結果、調べたことと出典と意味、アーキテクチャの選択肢、決定と理由、連携点、リスク、責任境界の候補と再検証の条件になりそうなもの、参照したスキル。
+`research.md` に書くもの: 範囲と主な結果、調べたことと出典と意味、API の契約と制約、従うか拡張する既存のパターン、アーキテクチャの選択肢、決定と理由、連携点、リスクとその対策、責任境界の候補、境界の外としたもの、再検証の条件になりそうなもの、参照したスキルと使ったガイド。
 
 ### Step 3: まとめる
 
@@ -56,7 +56,7 @@ metadata:
 
 - **セクション**: `standard` の設計には `## Boundary Commitments`、`## File Structure Plan`、`## Design Decisions`、`## Testing Strategy` を置き、テンプレートの他のセクションは、それがないと実装担当が違うものを作ってしまうときだけ追加する。`large` の設計にはすべてを置く。
 - **責任境界が先**: 何よりも先に、このスペックが持つもの、持たないもの、許される依存先、他の再検証が必要になる変更を書く。
-- **File Structure Plan**: 具体的なパスと、それぞれの明確な1つの責任、作るファイルか変えるファイルか。タスクの `_Boundary:_` の元になる。あいまいだと、実装もあいまいになる。
+- **File Structure Plan**: 具体的なパスと、それぞれの明確な1つの責任、作るファイルか変えるファイルか(コードベースで確認する)。タスクの `_Boundary:_` の元になる。あいまいだと、実装もあいまいになる。
 - **`## Design Decisions`**(`## File Structure Plan` の前に置く): 読む人がコードからは分からないこと。決定ごとに、**Decision**(決定)、**Why**(理由)、**Not chosen**(選ばなかったもの)。元になった調査は `research.md` に置く。git に残っていないものを壊すか作り替える作業には、それを書いた決定を置く。
 - **`## Testing Strategy`** は、`${CLAUDE_PLUGIN_ROOT}/rules/test-interfaces.md` の「設計」の表で開始する。項目は受け入れ条件から作る。「ログインが動くことをテストする」ではなく、コンポーネントと動作、何をなぜ確認するかを書く。テストは `${CLAUDE_PLUGIN_ROOT}/rules/test-rules.md` に従う。
 - **`## Requirements Traceability` を置かないとき**は、どの要件の ID も、それを実現する File Structure Plan の項目か決定と、それを確認する Testing Strategy の項目に書く。
@@ -65,7 +65,7 @@ metadata:
 
 ### Step 5: 下書きをレビューする
 
-設計にあるセクションについて `rules/design-review-gate.md` を実行する。サイズによって省略したセクションは、指摘にしない。下書きだけの問題は修正し、もう一度レビューする。修正は最大2回とする。要件に実際の抜けがあれば、設計を停止する。
+設計にあるセクションについて `rules/design-review-gate.md` を実行する。サイズによって省略したセクションは、指摘にしない。下書きだけの問題は修正し、もう一度レビューする。修正は最大2回とする。要件に実際の抜けがあれば、設計を停止する。抜けを示し、`requirements.md` を修正してからこのスキルをもう一度実行するように伝える。
 
 その後、`design.md` と `research.md` を書き、`spec.json` は変えずに、両方のファイルの言葉づかいを新しいサブエージェントに点検させる(`${CLAUDE_PLUGIN_ROOT}/rules/wording-review.md`)。起動できないときは、コミットし、`${CLAUDE_PLUGIN_ROOT}/rules/roles.md` の「補助サブエージェント」に従う。
 

@@ -1,6 +1,6 @@
 ---
 name: kiro-debug
-description: 実装の失敗を、根本原因から先に調査する。実装担当が進めなくなったとき、検証に失敗したとき、修正を繰り返しても収まらないときに使う。
+description: 実装の失敗を、根本原因から先に調査する。実装担当が進めなくなったとき、検証に失敗したとき、修正を繰り返しても収まらないとき、タスクが実行環境やプラットフォームと矛盾するときに使う。
 allowed-tools: Read, Bash, Grep, Glob, WebSearch, WebFetch
 argument-hint: <失敗の要約>
 ---

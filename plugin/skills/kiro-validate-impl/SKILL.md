@@ -23,14 +23,14 @@ The last gate of a spec. Tasks were reviewed one by one; this looks for what sho
 ### 1. Read
 
 - **What to validate**: the feature given, or only the given tasks of it. Without a name, the features this conversation implemented or whose tasks are `[x]`; say which. Without any `[x]` task, report "No implementations detected".
-- `spec.json`, `requirements.md`, `design.md`, and `tasks.md`; stop when one is missing. `product.md`, `tech.md`, and `structure.md` in `.kiro/steering/`. Reuse what the conversation already holds. Read further steering files, and skills the user asked for or that fit the task's domain (design, accessibility, UX), only as far as this work needs them, also for a small task; required checks and project rules stay.
-- The commands for tests, build, and a smoke check, from the project's manifests, task runners, CI files, existing e2e configs, and README, in that order. Prefer what the repository's automation already runs, and the cheapest one that still exercises the real built artifact.
+- `spec.json`, `requirements.md`, `design.md`, and `tasks.md`; stop when one is missing. `product.md`, `tech.md`, and `structure.md` in `.kiro/steering/`. Reuse what the conversation already holds. Read further steering files only as far as this work needs them (the feature's boundary, integrations, runtime, conventions). Use the skills the user asked for and those that fit the task's domain (design, accessibility, UX), chosen by their description, also for a small task and when the context is already loaded; read only the guidance you need. Required checks, host rules, and project rules stay.
+- The commands for tests, build, and a smoke check, from the project's manifests, task runners, CI files, existing e2e configs, and README, in that order. Prefer what the repository's automation already runs. For the smoke check, take the cheapest one that still exercises the real built artifact.
 
 ### 2. Check
 
 The checks do not depend on each other. For a larger feature, give them to subagents that each return a summary of findings; for a small one, run them yourself. The decision stays with you. When reviews were skipped during the implementation, look harder for gaps inside single tasks and say so in the report.
 
-**Mechanical**
+**Mechanical** (the command's output decides)
 - **A. Tests**: the full suite. A failure is `NO-GO`.
 - **B. Leftovers**: `grep -rn "TBD\|TODO\|FIXME\|HACK\|XXX"` over the feature's files. What this feature added is a warning.
 - **C. Secrets**: `grep -rni "password\s*=\|api_key\s*=\|secret\s*=\|token\s*="` over the same files. A match that is not a reference to an environment variable is critical.
@@ -41,13 +41,13 @@ The checks do not depend on each other. For a larger feature, give them to subag
 Without a known command for A or D, or the environment it needs: `MANUAL_VERIFY_REQUIRED`, with the missing command.
 
 **Judgment**
-- **E. Integration**: data shapes, contracts, naming, error codes, and shared state (schemas, config, environment) agree between tasks, and they meet at the intended seams.
-- **F. Requirements**: map every acceptance criterion to the code that implements it and to a test or check that shows it. One without either is a gap, also when several tasks each cover a part.
+- **E. Integration**: data shapes, contracts, naming, error codes, and shared state (schemas, config, environment) agree between tasks, and they meet at the intended seams. No orphaned code and no conflicting or duplicate implementations are left.
+- **F. Requirements**: map every acceptance criterion to its completed task, to the code that implements it and to a test or check that shows it. One without either is a gap, also when several tasks each cover a part.
 - **G. Design**: components, integration patterns, dependency direction, and the File Structure Plan match `design.md`.
 - **Boundary**: compare with `Boundary Commitments`, `Out of Boundary`, `Allowed Dependencies`, and `Revalidation Triggers`. Look for responsibility one area took from another, workarounds for this feature placed upstream, and undeclared dependencies or shared ownership. When a trigger fired, check that the specs it affects were really checked again.
 - **Test rules**: the tests the feature added or changed follow `${CLAUDE_PLUGIN_ROOT}/rules/test-rules.md`. A broken rule is `NO-GO`.
 - **Existing behavior**: the old tests and the reading of "At the final validation" in `${CLAUDE_PLUGIN_ROOT}/rules/behavior.md`, from `baseline_start` in `spec.json` to `HEAD`. Behavior that is gone and not listed is `NO-GO`. Commits in that range that belong to another spec, or to no spec, are not findings; list the latter in one line.
-- **H. Open ends**: blocked tasks and what they mean for the feature, open questions in `qa/`, major tasks without `_Reviewed:_` where a review was due, and `## Implementation Notes` that still need action.
+- **H. Open ends**: unfinished tasks (no `GO` for the feature while there are any), blocked tasks with their reasons and what they mean for the feature, open questions in `qa/`, major tasks without `_Reviewed:_` where a review was due, and `## Implementation Notes` that still need action.
 
 Refer to requirements and design by their own section numbers.
 
@@ -93,6 +93,6 @@ In the language of `spec.json`:
 
 ### 5. Next
 
-- **`GO`**, with every task `[x]`: set `phase: "implementation-complete"` and `updated_at` in `spec.json`, commit that file as `docs(<feature>): validated`, and push. Next: `/sdd:kiro-reflect {feature}`.
+- **`GO`** for the whole feature, which needs every task `[x]`: set `phase: "implementation-complete"` and `updated_at` in `spec.json`, commit that file as `docs(<feature>): validated`, and push. Next: `/sdd:kiro-reflect {feature}`.
 - **`NO-GO`**: `/sdd:kiro-impl {feature} [tasks]` for the fixes, then validate again.
 - **`MANUAL_VERIFY_REQUIRED`**: the feature is not complete. Give the exact step or environment that is missing.
