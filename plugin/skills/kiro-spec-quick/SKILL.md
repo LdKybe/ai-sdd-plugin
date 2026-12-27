@@ -5,6 +5,21 @@ allowed-tools: Read, Skill, Bash, Write, Glob, Agent
 argument-hint: <project-description> [--auto]
 ---
 
+<!-- sdd:begin -->
+## Additions of the sdd plugin
+
+The text outside these marks is that of cc-sdd 3.1.0, with only names and paths adapted. Where it and an addition differ, the addition holds. `${CLAUDE_PLUGIN_ROOT}` is this plugin's folder; inside its rule and template files, `rules/…`, `templates/…`, and `scripts/…` mean the folders of the same names in it.
+
+- **Workspace**: before Phase 1 writes the spec's first file, set up its branch `spec/<name>` and its git worktree, and work there (`${CLAUDE_PLUGIN_ROOT}/rules/workspace.md`).
+- **Phase 1** follows `kiro-spec-init`, including its additions.
+- **Where it stops**: in Interactive Mode, only after Phase 2, for the user's approval of the requirements. Between the other phases, write one line of progress and go on without asking.
+- **A `small` spec** (`${CLAUDE_PLUGIN_ROOT}/rules/change-size.md`) ends with Phase 2; the next command is `/sdd:kiro-impl`.
+- **Questions**: a phase that stops with an open question in the QA record (`${CLAUDE_PLUGIN_ROOT}/rules/qa-record.md`) ends the run, also with `--auto`. Say which phase stopped, what is open, and the command to continue with.
+- **`--auto` is the user's approval in advance** of the requirements; record and commit it. It does not approve a removal of existing behavior that has no ground (`${CLAUDE_PLUGIN_ROOT}/rules/behavior.md`).
+- **Final sanity review**: by a fresh subagent; without one, "Helpers" in `${CLAUDE_PLUGIN_ROOT}/rules/roles.md`.
+- **Report as well**: every item of `## Behavior Removals`, or that nothing is removed.
+<!-- sdd:end -->
+
 # Quick Spec Generator
 
 <instructions>

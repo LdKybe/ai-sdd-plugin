@@ -7,6 +7,26 @@ metadata:
   shared-rules: "design-principles.md, design-discovery-full.md, design-discovery-light.md, design-synthesis.md, design-review-gate.md"
 ---
 
+<!-- sdd:begin -->
+## Additions of the sdd plugin
+
+The text outside these marks is that of cc-sdd 3.1.0, with only names and paths adapted. Where it and an addition differ, the addition holds. `${CLAUDE_PLUGIN_ROOT}` is this plugin's folder; inside its rule and template files, `rules/…`, `templates/…`, and `scripts/…` mean the folders of the same names in it.
+
+- **Change size** (`${CLAUDE_PLUGIN_ROOT}/rules/change-size.md`): a `small` spec gets no design; stop and point to `/sdd:kiro-impl {feature}`. When `spec.json` has no `change_size`, decide `standard` or `large` now. A `standard` design has `## Boundary Commitments`, `## File Structure Plan`, `## Design Decisions`, and `## Testing Strategy`, and another section of the template only when an implementer would build the wrong thing without it. A `large` design has them all. The review gate checks the sections the design has; a section left out by its size is not a finding. As soon as a criterion for `large` holds, raise the size and fill in the rest.
+- **`## Design Decisions`**, before `## File Structure Plan`: what a reader cannot recover from the code. Per decision, **Decision**, **Why**, and **Not chosen**. `research.md` keeps the investigation behind them.
+- **Without `## Requirements Traceability`**, each requirement ID stands on the entry of the File Structure Plan or the decision that realizes it, and on the item of the Testing Strategy that verifies it.
+- **Tests**: `## Testing Strategy` starts with the tables of `${CLAUDE_PLUGIN_ROOT}/rules/test-interfaces.md`, "Design". Tests follow `${CLAUDE_PLUGIN_ROOT}/rules/test-rules.md`.
+- **Language**: headings, table headers, and labels stay in English; the content is written in the language of `spec.json` (`${CLAUDE_PLUGIN_ROOT}/rules/spec-language.md`).
+- **`-y` is the user's approval** of the requirements. Use it only when the user gave it, or when the skill that runs this one says so after the user agreed. It does not answer a question.
+- **The design does not wait for the user's approval.** Report it and name the next command; `/sdd:kiro-spec-tasks` records it as approved.
+- **Questions**: a gap in the requirements, or a trade-off only the user can decide, goes into the QA record (`${CLAUDE_PLUGIN_ROOT}/rules/qa-record.md`). While one is not settled, do not write `design.md`.
+- **Read as well** (Step 1): the QA record, and `.kiro/baseline/<feature>/design.md` of each feature the spec changes.
+- **Existing behavior**: the design removes only what `## Behavior Removals` lists (`${CLAUDE_PLUGIN_ROOT}/rules/behavior.md`). "Simplify" in `rules/design-synthesis.md` is about how things are built, not about what the user can do. Work that destroys or converts something git does not hold gets a decision that names it.
+- **Lean**: when `spec.json` does not say whether the spec is a Lean target, decide it now. For a target, write the model and prove its conditions before Step 4, and add `## Lean Model` to `design.md` (`${CLAUDE_PLUGIN_ROOT}/rules/lean.md`, "Design").
+- **Before Step 6**: have `design.md` and `research.md` reviewed for wording by a fresh subagent (`${CLAUDE_PLUGIN_ROOT}/rules/wording-review.md`). If you cannot launch one, write the draft files, leave `spec.json` as it is, commit, and follow "Helpers" in `${CLAUDE_PLUGIN_ROOT}/rules/roles.md`.
+- **After Step 6**: commit the files by path and push. Report the change size and the Lean decision with their reasons.
+<!-- sdd:end -->
+
 # kiro-spec-design Skill
 
 ## Core Mission

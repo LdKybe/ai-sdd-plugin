@@ -7,6 +7,16 @@ metadata:
   shared-rules: "design-review.md"
 ---
 
+<!-- sdd:begin -->
+## Additions of the sdd plugin
+
+The text outside these marks is that of cc-sdd 3.1.0, with only names and paths adapted. Where it and an addition differ, the addition holds. `${CLAUDE_PLUGIN_ROOT}` is this plugin's folder; inside its rule and template files, `rules/…`, `templates/…`, and `scripts/…` mean the folders of the same names in it.
+
+- **Questions**: a decision only the user can make goes into the QA record (`${CLAUDE_PLUGIN_ROOT}/rules/qa-record.md`). As the agent `sdd:kiro-designer`, do not start a dialogue: return the review.
+- **Existing behavior**: a design that removes something `## Behavior Removals` does not list is a critical issue (`${CLAUDE_PLUGIN_ROOT}/rules/behavior.md`).
+- **A section a `standard` design leaves out** is not a finding (`${CLAUDE_PLUGIN_ROOT}/rules/change-size.md`).
+<!-- sdd:end -->
+
 # kiro-validate-design Skill
 
 ## Role

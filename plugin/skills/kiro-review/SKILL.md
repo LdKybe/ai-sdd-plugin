@@ -5,6 +5,27 @@ allowed-tools: Read, Bash, Grep, Glob
 argument-hint: <task-id>
 ---
 
+<!-- sdd:begin -->
+## Additions of the sdd plugin
+
+The text outside these marks is that of cc-sdd 3.1.0, with only names and paths adapted. Where it and an addition differ, the addition holds. `${CLAUDE_PLUGIN_ROOT}` is this plugin's folder; inside its rule and template files, `rules/…`, `templates/…`, and `scripts/…` mean the folders of the same names in it.
+
+- **Range**: when you are given commits or a range, read `git diff <base>..HEAD` and the messages of its commits instead of the uncommitted diff; the `Red:` lines are the RED evidence. For several tasks, check each one.
+- **A `small` spec** (`${CLAUDE_PLUGIN_ROOT}/rules/change-size.md`): the task is the whole change, every criterion of `requirements.md`, with the brief's scope as the boundary and the tables of `implementation.md` in place of the design's. A missing design or task list is not a finding.
+- **Tests**: read each added or changed test against `${CLAUDE_PLUGIN_ROOT}/rules/test-rules.md`. It calls only listed interfaces, replaces only listed boundaries, and does not wait for real time. A broken rule rejects. A skeleton task is reviewed as "Review" in `${CLAUDE_PLUGIN_ROOT}/rules/test-interfaces.md` says.
+- **Quality gate**: run `${CLAUDE_PLUGIN_ROOT}/rules/quality.md` with the `task` scopes of `.kiro/settings/quality.yaml`. A failure rejects. New exclusion comments and loosened settings are `FYI` findings.
+- **Lean**: for a target, "Review" in `${CLAUDE_PLUGIN_ROOT}/rules/lean.md`. A failure rejects.
+- **Existing behavior**: read every deleted or rewritten line. Behavior that is gone and that no item of `## Behavior Removals` covers rejects, and so does an untrue line in the spec's `behavior.md` (`${CLAUDE_PLUGIN_ROOT}/rules/behavior.md`). For a task with `_Behavior check:_`, do the reading of "At the final validation" over the whole spec so far, and check that the next task destroys no more than the design says.
+- **Output**: add these lines under `MECHANICAL_RESULTS`:
+
+  ```
+    - Test rules: FOLLOWED | <test and rule> | N/A
+    - Quality gate: PASS | FAIL (<what>) | NOT_MEASURED (<reason>)
+    - Lean: PASS | FAIL (<what>) | N/A
+    - Existing behavior: KEPT | <what is gone>
+  ```
+<!-- sdd:end -->
+
 # kiro-review
 
 ## Overview

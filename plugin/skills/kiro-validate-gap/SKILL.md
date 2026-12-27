@@ -7,6 +7,16 @@ metadata:
   shared-rules: "gap-analysis.md"
 ---
 
+<!-- sdd:begin -->
+## Additions of the sdd plugin
+
+The text outside these marks is that of cc-sdd 3.1.0, with only names and paths adapted. Where it and an addition differ, the addition holds. `${CLAUDE_PLUGIN_ROOT}` is this plugin's folder; inside its rule and template files, `rules/…`, `templates/…`, and `scripts/…` mean the folders of the same names in it.
+
+- **Language**: the text added to `research.md` follows `${CLAUDE_PLUGIN_ROOT}/rules/spec-language.md`.
+- **Read as well**: `.kiro/baseline/<feature>/` of each feature the spec changes.
+- **After Step 5**: commit `research.md` by path and push.
+<!-- sdd:end -->
+
 # kiro-validate-gap Skill
 
 ## Role

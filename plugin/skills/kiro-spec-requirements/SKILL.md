@@ -6,6 +6,27 @@ metadata:
   shared-rules: "ears-format.md, requirements-review-gate.md"
 ---
 
+<!-- sdd:begin -->
+## Additions of the sdd plugin
+
+The text outside these marks is that of cc-sdd 3.1.0, with only names and paths adapted. Where it and an addition differ, the addition holds. `${CLAUDE_PLUGIN_ROOT}` is this plugin's folder; inside its rule and template files, `rules/…`, `templates/…`, and `scripts/…` mean the folders of the same names in it.
+
+- **Every acceptance criterion names its source, and nothing without a source enters `requirements.md`** (`${CLAUDE_PLUGIN_ROOT}/rules/requirement-sources.md`). End each criterion with its mark: `(brief)`, `(request)`, `(Q-03)`, or several. What you find by research, in the code, or by your own judgment is not a source: it is a proposal, and the user is asked about it. This also holds where the text below or the review gate says to repair missing coverage: a journey, an error case, or an edge condition that no source covers is a proposal, not a repair.
+- **Language**: headings, labels, and the EARS words stay in English; the content is written in the language of `spec.json` (`${CLAUDE_PLUGIN_ROOT}/rules/spec-language.md`).
+- **Questions**: wherever the text below says to ask the user or to have them clarify, write the question into the QA record (`${CLAUDE_PLUGIN_ROOT}/rules/qa-record.md`). Ask the proposals and the questions of the draft in one round. While one is not settled, do not carry out Step 5 or ask for the approval.
+- **Read as well** (Step 1): the QA record, `${CLAUDE_PLUGIN_ROOT}/rules/baseline.md`, `.kiro/baseline/<feature>/requirements.md` of each feature the spec changes, and the source files that make those features behave as they do now, with their callers.
+- **Existing behavior** the user did not ask to remove stays (`${CLAUDE_PLUGIN_ROOT}/rules/behavior.md`). For each criterion you replace, ask what a user can do today that they could not do afterwards.
+- **`requirements.md`** has, besides the template's sections:
+  - `## Project Description (Input)`, kept as it is, before `## Introduction`
+  - `## Boundary Context` always, and its **Out of scope** is never empty; when the sources do not say what is out, ask
+  - on the line right after each requirement's heading, its baseline mark: `_Baseline: <feature> new_` or `_Baseline: <feature> R-<number>_`
+  - at the end, `## Behavior Removals` (`- none` when nothing is removed), and `## Baseline Removals` when the spec removes current requirements
+- **Reviews before Step 5**: write the draft to `requirements.md` so that the reviewers can read it, and leave `approvals.requirements.generated` at `false`. A fresh subagent each does the source review (`requirement-sources.md`), the reading of existing behavior (`behavior.md`, "Before the requirements go to the user"; not for a project that has no app and no baseline yet), and, once the text is final, the wording review (`${CLAUDE_PLUGIN_ROOT}/rules/wording-review.md`). If you cannot launch one, set `phase: "requirements-drafted"`, commit, and follow "Helpers" in `${CLAUDE_PLUGIN_ROOT}/rules/roles.md`.
+- **Step 5** also sets `approvals.requirements.approved: false`. Commit `requirements.md`, `spec.json`, and `qa/`, and push.
+- **Report as well**: every item of `## Behavior Removals` in full, or that nothing is removed; and the change size with its reason, when it is known.
+- **Approval**: when the user approves in this conversation, set `approvals.requirements.approved: true` and `updated_at` (for a `small` spec also `ready_for_implementation: true`), and commit it as `docs(<feature>): requirements approved`. A `small` spec goes straight on to `/sdd:kiro-impl {feature}` (`${CLAUDE_PLUGIN_ROOT}/rules/change-size.md`).
+<!-- sdd:end -->
+
 # kiro-spec-requirements Skill
 
 ## Core Mission

@@ -5,6 +5,33 @@ allowed-tools: Read, Bash, Grep, Glob, Agent
 argument-hint: <feature-name> [task-numbers]
 ---
 
+<!-- sdd:begin -->
+## Additions of the sdd plugin
+
+The text outside these marks is that of cc-sdd 3.1.0, with only names and paths adapted. Where it and an addition differ, the addition holds. `${CLAUDE_PLUGIN_ROOT}` is this plugin's folder; inside its rule and template files, `rules/…`, `templates/…`, and `scripts/…` mean the folders of the same names in it.
+
+- **Fix nothing here.** As the agent `sdd:kiro-validator`, return what the text below says to tell the user, and return a judgment question as `QUESTION:`.
+- **A `small` spec** (`${CLAUDE_PLUGIN_ROOT}/rules/change-size.md`) has no design and no tasks: skip check G, take the brief's scope as the boundary, and the item of `implementation.md` in place of the tasks. A section that a `standard` design leaves out is not a finding.
+- **Requirements**: map every acceptance criterion, not only every section, to the code that implements it and to a test or check that shows it.
+- **Tests**: the tests the feature added or changed follow `${CLAUDE_PLUGIN_ROOT}/rules/test-rules.md`. A broken rule is `NO-GO`.
+- **Quality gate**: run `${CLAUDE_PLUGIN_ROOT}/rules/quality.md` with the `final` scopes of `.kiro/settings/quality.yaml` (coverage, mutation testing, function size). A failure, also "not measured", is `NO-GO`.
+- **Lean**: for a target, "Final validation" in `${CLAUDE_PLUGIN_ROOT}/rules/lean.md`.
+- **Existing behavior**: the old tests and the reading of "At the final validation" in `${CLAUDE_PLUGIN_ROOT}/rules/behavior.md`, from `baseline_start` in `spec.json` to `HEAD`. Behavior that is gone and not listed is `NO-GO`.
+- **Open ends**: list open questions in `qa/`, and major tasks without `_Reviewed:_` where a review was due, with the blocked tasks.
+- **Report**: add these lines to `## Validation Report`:
+
+  ```
+  - TEST_RULES: <FOLLOWED, or each test and the rule it breaks; or N/A>
+  - QUALITY: <per target: the command, the scope, and the numbers of coverage, mutation testing, and function size>
+  - QUALITY_EXCLUSIONS: <each new exclusion comment with its reason, or none>
+  - QUALITY_LOOSENED: <key: old -> new, or none>
+  - LEAN: <the Lean check, comparison tests, tests for unproved conditions; or N/A>
+  - LEAN_CONDITIONS: <each condition with its meaning; or N/A>
+  - EXISTING_BEHAVIOR: <old tests: run, failed, not run and why; kept, or what is gone; who read it>
+  ```
+- **On `GO`**, with every task `[x]`: set `phase: "implementation-complete"` and `updated_at` in `spec.json`, commit that file as `docs(<feature>): validated`, and push. The next step is `/sdd:kiro-reflect {feature}`.
+<!-- sdd:end -->
+
 # kiro-validate-impl Skill
 
 ## Role

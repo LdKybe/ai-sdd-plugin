@@ -5,6 +5,15 @@ allowed-tools: Read, Bash, Grep, Glob
 argument-hint: <claim-type> <claim>
 ---
 
+<!-- sdd:begin -->
+## Additions of the sdd plugin
+
+The text outside these marks is that of cc-sdd 3.1.0, with only names and paths adapted. Where it and an addition differ, the addition holds. `${CLAUDE_PLUGIN_ROOT}` is this plugin's folder; inside its rule and template files, `rules/…`, `templates/…`, and `scripts/…` mean the folders of the same names in it.
+
+- **`FEATURE_GO` requires as well**: the result of the quality gate (`${CLAUDE_PLUGIN_ROOT}/rules/quality.md`), of the reading of existing behavior (`${CLAUDE_PLUGIN_ROOT}/rules/behavior.md`), and, for a Lean target, of the Lean check (`${CLAUDE_PLUGIN_ROOT}/rules/lean.md`).
+- **For a `small` spec** (`${CLAUDE_PLUGIN_ROOT}/rules/change-size.md`), `FEATURE_GO` has no tasks or design to assess. In their place: every acceptance criterion mapped to its implementation and to a test or check, the changed files inside the brief's `## Scope`, and the item `small` of `implementation.md` checked and free of `_Blocked:_`.
+<!-- sdd:end -->
+
 # kiro-verify-completion
 
 ## Overview

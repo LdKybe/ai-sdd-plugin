@@ -5,6 +5,20 @@ allowed-tools: Read, Glob, Grep
 argument-hint: <feature-name>
 ---
 
+<!-- sdd:begin -->
+## Additions of the sdd plugin
+
+The text outside these marks is that of cc-sdd 3.1.0, with only names and paths adapted. Where it and an addition differ, the addition holds. `${CLAUDE_PLUGIN_ROOT}` is this plugin's folder; inside its rule and template files, `rules/…`, `templates/…`, and `scripts/…` mean the folders of the same names in it.
+
+- **Report as well**:
+  - the change size and whether the spec is a Lean target, with the reasons
+  - what waits for the user: the approval of the requirements, and each question of `qa/` that is not settled, with its number and title
+  - for a `small` spec (`${CLAUDE_PLUGIN_ROOT}/rules/change-size.md`), the item of `implementation.md` in place of design and tasks
+  - whether it is reflected into `.kiro/baseline/` (`baseline_reflected` in `spec.json`), and other specs not reflected yet that change the same features (their `_Baseline:_` marks)
+- **Next command**: requirements approved: `/sdd:kiro-spec-design`, or `/sdd:kiro-impl` for a `small` spec; design written: `/sdd:kiro-spec-tasks`; tasks finished: `/sdd:kiro-validate-impl`; `phase` is `implementation-complete`: `/sdd:kiro-reflect`.
+- **Without a name**, put the specs that wait for the user first, and leave the archived ones (`archived_at` in `spec.json`) to a count at the end.
+<!-- sdd:end -->
+
 # kiro-spec-status Skill
 
 ## Core Mission

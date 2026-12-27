@@ -7,6 +7,24 @@ metadata:
   shared-rules: "tasks-generation.md, tasks-parallel-analysis.md"
 ---
 
+<!-- sdd:begin -->
+## Additions of the sdd plugin
+
+The text outside these marks is that of cc-sdd 3.1.0, with only names and paths adapted. Where it and an addition differ, the addition holds. `${CLAUDE_PLUGIN_ROOT}` is this plugin's folder; inside its rule and template files, `rules/…`, `templates/…`, and `scripts/…` mean the folders of the same names in it.
+
+- **A `small` spec gets no tasks** (`${CLAUDE_PLUGIN_ROOT}/rules/change-size.md`). Point to `/sdd:kiro-impl {feature}`.
+- **Approvals**: the user approves the requirements only. Stop when they are not approved; `-y` is the user's approval of them. Running this skill records the design as approved, and Step 4 records the tasks as approved (`approvals.tasks.approved: true`, `ready_for_implementation: true`) without asking.
+- **Tests**: the phases, the skeleton task, where tests are written, and `_Interfaces:_` follow "Tasks" in `${CLAUDE_PLUGIN_ROOT}/rules/test-interfaces.md`.
+- **Coverage without a components section** (a `standard` design): check it against every file of the File Structure Plan, every decision that constrains the implementation, and every item of the Testing Strategy. `_Boundary:_` then names a file or a directory of the File Structure Plan. Do not send a design back for a section its size leaves out.
+- **`## Release`**: when a requirement is met only by publishing, or by a check on a real device, put the steps in this section after the tasks, with who does each one and a line for its result. The implementer does not carry them out; the orchestrator and the user do, after the last review. A README the design names belongs to the task whose work it describes.
+- **Language**: headings and the annotation lines that begin with `_` stay in English; the content is written in the language of `spec.json` (`${CLAUDE_PLUGIN_ROOT}/rules/spec-language.md`).
+- **Questions** go into the QA record (`${CLAUDE_PLUGIN_ROOT}/rules/qa-record.md`). While one is not settled, do not write `tasks.md`.
+- **Existing behavior**: no task removes what `## Behavior Removals` does not list. Work that destroys something git does not hold is a task of its own (`${CLAUDE_PLUGIN_ROOT}/rules/behavior.md`, "Work git cannot undo").
+- **Lean**: for a target, add the tasks of `${CLAUDE_PLUGIN_ROOT}/rules/lean.md`, "Tasks".
+- **Reviews** (Step 3.5, and the wording review of the tasks before Step 4, `${CLAUDE_PLUGIN_ROOT}/rules/wording-review.md`): each by a fresh subagent, never by yourself. If you cannot launch one, write the draft to `tasks.md`, leave `spec.json` as it is, commit, and follow "Helpers" in `${CLAUDE_PLUGIN_ROOT}/rules/roles.md`.
+- **After Step 4**: commit both files and push.
+<!-- sdd:end -->
+
 # kiro-spec-tasks Skill
 
 ## Core Mission

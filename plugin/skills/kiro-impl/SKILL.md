@@ -5,6 +5,35 @@ allowed-tools: Read, Write, Edit, MultiEdit, Bash, Glob, Grep, Agent, WebSearch,
 argument-hint: <feature-name> [task-numbers] [--review required|inline|off]
 ---
 
+<!-- sdd:begin -->
+## Additions of the sdd plugin
+
+The text outside these marks is that of cc-sdd 3.1.0, with only names and paths adapted. Where it and an addition differ, the addition holds. `${CLAUDE_PLUGIN_ROOT}` is this plugin's folder; inside its rule and template files, `rules/…`, `templates/…`, and `scripts/…` mean the folders of the same names in it.
+
+- **Workspace**: work in the spec's own git worktree, on its branch `spec/<name>`, and push after every task (`${CLAUDE_PLUGIN_ROOT}/rules/workspace.md`).
+- **Settings**: `--implementer main|subagent` and `--review task|major|none` are accepted besides the forms below. Where the command does not say, `.kiro/settings/impl-flow.yaml` decides, then the default (`${CLAUDE_PLUGIN_ROOT}/rules/settings.md`). State the values and where each came from in one line before you start.
+
+  | Key | Value | Meaning in the text below |
+  |---|---|---|
+  | `implementer` | `main` (default) | all pending tasks, one at a time, by steps 1 and 2 of Manual Mode; then Step 4 as in Autonomous Mode |
+  | | `subagent` | Autonomous Mode |
+  | `review` | `major` (default) | one review per major task, see below |
+  | | `task` | `--review required` |
+  | | `none` | `--review off` |
+- **Review per major task** (`major`): finish and commit each sub-task as with `off`. When all sub-tasks of a major task are done or blocked, dispatch one fresh reviewer for the range `<parent of its first commit>..HEAD`, before the next major task. A major task that holds only the skeleton is reviewed with the next one. On `APPROVED`, add `_Reviewed: <short SHA>_` under the major task and commit `tasks.md`. On `REJECTED`, the same rounds and the same debug step as for a task.
+- **Tests** follow `${CLAUDE_PLUGIN_ROOT}/rules/test-rules.md`, and the kinds of tasks and RED follow "Implementation" in `${CLAUDE_PLUGIN_ROOT}/rules/test-interfaces.md`, which replaces the Feature Flag Protocol. Tell the implementer subagent the same, with the task's `_Interfaces:_`.
+- **A `small` spec** (`${CLAUDE_PLUGIN_ROOT}/rules/change-size.md`) has no design and no tasks. `-y` is the user's approval of its requirements: record it with `ready_for_implementation: true` and commit it first. Its one item is `small` in `implementation.md`, made from `${CLAUDE_PLUGIN_ROOT}/templates/specs/implementation.md`. Fill in the two tables before any test or code. It is its own major task, reviewed as a whole against every acceptance criterion; with `none`, write `_Review skipped_`. Before each commit, count the changed files as `change-size.md` says, and follow "Raising the size" when it no longer fits.
+- **A task that changes a screen**: open it at the sizes the requirements name, take screenshots, look at them, and fix what looks wrong, before you commit.
+- **`## Release`** in `tasks.md` is not yours: leave it to the orchestrator and the user.
+- **Every subagent's prompt** also says: "The plugin's folder is `${CLAUDE_PLUGIN_ROOT}`; the files you read write it as the variable `CLAUDE_PLUGIN_ROOT`."
+- **As the agent `sdd:kiro-implementer`**: skip Step 4; the validator runs in a session of its own. Return what the text below says to tell the user.
+- **When you cannot launch a subagent**: implement by steps 1 and 2 of Manual Mode. For a review or a debug pass, commit what you have and follow "Helpers" in `${CLAUDE_PLUGIN_ROOT}/rules/roles.md`; give the reviewer the range of commits instead of the uncommitted diff. Mark the task `[x]` after the review. Never review your own work: `--review inline` runs only when the user names it.
+- **Commit messages**: `feat(<feature-name>): ...` for a task, `fix(<feature-name>): ...` for a fix after a review. Add the lines `Task: <task-id>`, `Requirements: <ids>`, `Red: <command and the failing assertion, or n/a with the kind of task>`, `Tests: <commands and results>`, and `Concerns: <what a reviewer should look at, or none>`: they are what a review of a range reads instead of the status report.
+- **Questions**: a decision only the user can make goes into the QA record (`${CLAUDE_PLUGIN_ROOT}/rules/qa-record.md`). As `sdd:kiro-implementer`, return it as `QUESTION:` instead. Mark the tasks it affects `_Blocked: <question>_` and finish the others.
+- **Existing behavior** (`${CLAUDE_PLUGIN_ROOT}/rules/behavior.md`): remove it, or a test of it, only when an item of `## Behavior Removals` covers it, and write in the same commit where it went in `behavior.md` of the spec's folder. When an existing test fails, first ask whether the behavior it checks was asked to change; if not, fix the code, not the test. A task with `_Behavior check:_` is reviewed at once with every review setting, and the next task waits for `APPROVED`. Tell the implementer subagent the same.
+- **Lean**: for a target, follow "Implementation" in `${CLAUDE_PLUGIN_ROOT}/rules/lean.md`, and tell the implementer subagent the same.
+<!-- sdd:end -->
+
 # kiro-impl Skill
 
 ## Role

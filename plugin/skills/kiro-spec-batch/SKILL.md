@@ -4,6 +4,19 @@ description: Create complete specs (requirements, design, tasks) for all feature
 allowed-tools: Read, Glob, Grep, Agent
 ---
 
+<!-- sdd:begin -->
+## Additions of the sdd plugin
+
+The text outside these marks is that of cc-sdd 3.1.0, with only names and paths adapted. Where it and an addition differ, the addition holds. `${CLAUDE_PLUGIN_ROOT}` is this plugin's folder; inside its rule and template files, `rules/…`, `templates/…`, and `scripts/…` mean the folders of the same names in it.
+
+- **Use it only when the user asked for all specs at once.** For one after the other, use `/sdd:kiro-orchestration`.
+- **The user approves the requirements of each feature** before its design, so launch the subagents of a wave twice. The first prompt ends with step b, without the fast-track sentence. Then ask the user in one message: every open question of the wave, and for each finished feature its requirement areas and what the user will no longer be able to do. Record the answers and the approvals (`${CLAUDE_PLUGIN_ROOT}/rules/qa-record.md`). The second prompt has steps c and d for the approved features. When the user gave `-y`, the requirements are approved in advance; the questions are not.
+- **Held**: a feature with an open question or without approval waits, with everything that depends on it. A `small` feature (`${CLAUDE_PLUGIN_ROOT}/rules/change-size.md`) is finished with its requirements: do not expect a `design.md` or `tasks.md` of it.
+- **Add to each feature's prompt**: "Other specs are being written at the same time: change only `.kiro/specs/{feature-name}/`, do not set up a branch or a worktree, and do not commit. Follow the additions at the top of each SKILL.md too. If a question for the user is open, stop and return its number. If you need a subagent and cannot launch one, return `HELPER_NEEDED` with its full prompt. The plugin's folder is `${CLAUDE_PLUGIN_ROOT}`; the files you read write it as the variable `CLAUDE_PLUGIN_ROOT`."
+- **`HELPER_NEEDED`**: launch the subagent it describes yourself, then launch the feature's subagent again with the result.
+- **Commits**: after each wave, commit each feature's folder yourself, one commit per feature, and at the end the roadmap.
+<!-- sdd:end -->
+
 # kiro-spec-batch Skill
 
 ## Core Mission

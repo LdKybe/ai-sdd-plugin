@@ -5,6 +5,20 @@ allowed-tools: Bash, Read, Write, Glob, AskUserQuestion
 argument-hint: <project-description>
 ---
 
+<!-- sdd:begin -->
+## Additions of the sdd plugin
+
+The text outside these marks is that of cc-sdd 3.1.0, with only names and paths adapted. Where it and an addition differ, the addition holds. `${CLAUDE_PLUGIN_ROOT}` is this plugin's folder; inside its rule and template files, `rules/…`, `templates/…`, and `scripts/…` mean the folders of the same names in it.
+
+- **Workspace**: before writing the spec's first file, set up its branch `spec/<name>` and its git worktree, and work there (`${CLAUDE_PLUGIN_ROOT}/rules/workspace.md`).
+- **Questions**: what Step 2 has to clarify goes into the QA record (`${CLAUDE_PLUGIN_ROOT}/rules/qa-record.md`). While a question is not settled, do not write `spec.json` and `requirements.md`.
+- **`spec.json`** gets these keys as well:
+  - `baseline_start`: the output of `git rev-parse HEAD`. Leave it out when there is no commit yet, and say that the final check of existing behavior will have no starting point.
+  - when the brief has `## Change Size`: `change_size` and `change_size_reason`
+  - when the brief has `## Lean`: `lean_target` (`true` or `false`) and `lean_target_reason`
+- **Project Description** without a brief: the user's sentences exactly as written.
+<!-- sdd:end -->
+
 # Spec Initialization
 
 <instructions>

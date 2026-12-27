@@ -5,6 +5,39 @@ allowed-tools: Read, Write, Glob, Grep, Agent, WebSearch, WebFetch, AskUserQuest
 argument-hint: <idea-or-request>
 ---
 
+<!-- sdd:begin -->
+## Additions of the sdd plugin
+
+The text outside these marks is that of cc-sdd 3.1.0, with only names and paths adapted. Where it and an addition differ, the addition holds. `${CLAUDE_PLUGIN_ROOT}` is this plugin's folder; inside its rule and template files, `rules/…`, `templates/…`, and `scripts/…` mean the folders of the same names in it.
+
+- **Every request that needs a spec gets a new spec**, also when it changes an existing feature: Path C instead of Path A, and a new spec in the place of each `## Existing Spec Updates` entry of Path E. It is written against `.kiro/baseline/<feature>/`, which holds what the feature is now (`${CLAUDE_PLUGIN_ROOT}/rules/baseline.md`). A completed spec is never extended.
+- **Workspace**: before writing a spec's first file, set up its branch `spec/<name>` and its git worktree, and work there (`${CLAUDE_PLUGIN_ROOT}/rules/workspace.md`).
+- **Decided by you and reported, not asked**: the path of Step 2, how many specs, each spec's change size (`${CLAUDE_PLUGIN_ROOT}/rules/change-size.md`), and whether it is a Lean target (`${CLAUDE_PLUGIN_ROOT}/rules/lean.md`). Tell the user all of them, with the reasons, in Step 8. The user can still change them.
+- **Interview** (Steps 4 to 6): call the `grilling` skill with the Skill tool and ask in rounds, not one question at a time. Questions go into the QA record at `.kiro/specs/<feature-name>/qa/` first (`${CLAUDE_PLUGIN_ROOT}/rules/qa-record.md`), and so does the choice of the approach. Before a round, walk through the finished thing as the user would use it, from first use to last, and add what is still undecided. Check that following every recommended answer works. When every question is settled, go on without asking for a last confirmation. While one is not settled, do not go on to Step 7.
+- **Research**: `rules/discovery-research.md` in this skill's folder says when to research similar systems (Step 4), technology options (Step 5), and viability (Step 5), and how. Step 7 writes the results to `.kiro/specs/<feature>/research.md`.
+- **Brief**: end each item of `## Scope` with its source, `(request)` or `(Q-03)`. An item that neither the request nor an answer covers is not written; ask instead. An item that removes something says what the user can no longer do. After `## Constraints`, add these sections:
+
+  ```markdown
+  ## User's Words
+  - First request, YYYY-MM-DD: "[the sentences exactly as the user wrote them]"
+  - [each later instruction, the same way]
+  ## Baseline
+  - **Changes**: [existing features this spec changes, and whether they have a baseline]
+  - **New features**: [features this spec creates]
+  ## Change Size
+  - **Size**: small | standard | large
+  - **Reason**: [the criterion in ${CLAUDE_PLUGIN_ROOT}/rules/change-size.md]
+  ## Lean
+  - **Target**: yes | no
+  - **Reason**: [by the criteria of ${CLAUDE_PLUGIN_ROOT}/rules/lean.md]
+  ## QA
+  - Interview record: `.kiro/specs/<feature-name>/qa/` (or: none)
+  ```
+- **Existing behavior** the user did not ask to remove stays (`${CLAUDE_PLUGIN_ROOT}/rules/behavior.md`). Moving parts between specs does not create a removal.
+- **Before telling the user**: write as `${CLAUDE_PLUGIN_ROOT}/rules/spec-language.md` says, have each `brief.md` and `research.md` reviewed (`${CLAUDE_PLUGIN_ROOT}/rules/wording-review.md`), commit the files by path, and push the branch.
+- **Next step**: for several specs, `/sdd:kiro-spec-init` for the first in the order; `/sdd:kiro-spec-batch` only when the user wants all specs at once. Also mention `/sdd:kiro-orchestration`, which carries the specs to the end.
+<!-- sdd:end -->
+
 # kiro-discovery Skill
 
 ## Core Mission
