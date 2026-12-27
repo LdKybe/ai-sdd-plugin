@@ -25,7 +25,7 @@ A feature belongs to the first wave after everything it depends on. Show the pla
 
 ## Step 3: Run each wave
 
-Start a wave only when the ones before it are finished. Launch the subagents of a wave twice, each time one per feature and all in parallel:
+Start a wave only when the ones before it are finished, apart from features that are held. Launch the subagents of a wave twice, each time one per feature and all in parallel:
 
 **First, the requirements:**
 
@@ -40,7 +40,7 @@ Bind the feature argument in each phase to "{feature-name}" (including `$1` or `
 3. If a review fails or needs a person, stop and report it; do not set an approval to true.
 4. Return the list of files, the requirement areas, and what the user will no longer be able to do.
 
-Other specs are being written at the same time: change only `.kiro/specs/{feature-name}/`, do not set up a branch or a worktree, and do not commit. If a question for the user is open, stop and return its number. If you need a subagent and cannot launch one, return `HELPER_NEEDED` with its full prompt. The plugin's folder is `${CLAUDE_PLUGIN_ROOT}`; the files you read write it as the variable `CLAUDE_PLUGIN_ROOT`.
+This has priority over what the skills say, because other specs are being written at the same time: change only `.kiro/specs/{feature-name}/`, do not set up a branch or a worktree, and do not commit. If a question for the user is open, stop and return its number. If you need a subagent and cannot launch one, return `HELPER_NEEDED` with its full prompt. The plugin's folder is `${CLAUDE_PLUGIN_ROOT}`; the files you read write it as the variable `CLAUDE_PLUGIN_ROOT`.
 ```
 
 **Then ask the user** in one message: every open question of the wave, and for each finished feature its requirement areas and what the user will no longer be able to do. Record the answers and the approvals (`${CLAUDE_PLUGIN_ROOT}/rules/qa-record.md`). When the user gave `-y`, the requirements are approved in advance; the questions are not.

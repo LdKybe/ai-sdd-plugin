@@ -52,7 +52,7 @@ Apply `rules/design-synthesis.md` yourself; it needs the whole picture. Record t
 
 ### Step 4: Draft
 
-Follow the structure and instructions of the template. Keep the draft in the conversation until Step 5 passes.
+Follow the structure and instructions of the template. Keep the draft in the conversation until the review gate of Step 5 passes.
 
 - **Sections**: a `standard` design has `## Boundary Commitments`, `## File Structure Plan`, `## Design Decisions`, and `## Testing Strategy`, and another section of the template only when an implementer would build the wrong thing without it. A `large` design has them all.
 - **Boundary first**: before anything else, what this spec owns, what it does not own, which dependencies are allowed, and which changes make others validate again.
@@ -67,11 +67,11 @@ Follow the structure and instructions of the template. Keep the draft in the con
 
 Run `rules/design-review-gate.md` on the sections the design has; a section left out by its size is not a finding. Repair what is local to the draft and review again, at most 2 repair passes. A real gap in the requirements stops the design.
 
-Then have `design.md` and `research.md` reviewed for wording by a fresh subagent (`${CLAUDE_PLUGIN_ROOT}/rules/wording-review.md`). If you cannot launch one, write the draft files, leave `spec.json` as it is, commit, and follow "Helpers" in `${CLAUDE_PLUGIN_ROOT}/rules/roles.md`.
+Then write `design.md` and `research.md`, leave `spec.json` as it is, and have both files reviewed for wording by a fresh subagent (`${CLAUDE_PLUGIN_ROOT}/rules/wording-review.md`). If you cannot launch one, commit and follow "Helpers" in `${CLAUDE_PLUGIN_ROOT}/rules/roles.md`.
 
-### Step 6: Write
+### Step 6: Record
 
-Write `design.md` and `research.md`. In `spec.json`, set `phase: "design-generated"`, `approvals.design` to `generated: true` and `approved: false`, `approvals.requirements.approved: true`, and `updated_at`. Commit the files by path and push.
+Once the wording is settled, in `spec.json`, set `phase: "design-generated"`, `approvals.design` to `generated: true` and `approved: false`, `approvals.requirements.approved: true`, and `updated_at`. Commit the files by path and push.
 
 ## Output
 

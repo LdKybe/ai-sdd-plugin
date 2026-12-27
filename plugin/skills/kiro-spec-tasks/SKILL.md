@@ -30,7 +30,7 @@ Write `.kiro/specs/{feature}/tasks.md`: the requirements and the design as tasks
 
 ### Step 2: Draft
 
-Follow `rules/tasks-generation.md`. Keep the draft in the conversation; do not write `tasks.md` yet.
+Follow `rules/tasks-generation.md`. Keep the draft in the conversation; do not write `tasks.md` before the independent review returned `PASS`.
 
 - **Phases, the skeleton task, where tests are written, and `_Interfaces:_`** follow "Tasks" in `test-interfaces.md`.
 - **Size**: a sub-task is 1-3 hours of work inside one responsibility boundary, with a deliverable that can be verified and at least one detail bullet that says what "done" looks like. Work that crosses boundaries is an explicit integration task.
@@ -58,11 +58,11 @@ It returns `PASS`, `NEEDS_FIXES`, or `RETURN_TO_DESIGN`.
 - `NEEDS_FIXES`: repair the draft once and have it reviewed once more. If the second verdict is not `PASS`, stop without writing `tasks.md` or approving it, and report the findings.
 - `RETURN_TO_DESIGN`: stop without writing `tasks.md`, and name the exact gap.
 
-Then have the tasks reviewed for wording, by a fresh subagent as well (`${CLAUDE_PLUGIN_ROOT}/rules/wording-review.md`). If you cannot launch a subagent for either review, write the draft to `tasks.md`, leave `spec.json` as it is, commit, and follow "Helpers" in `${CLAUDE_PLUGIN_ROOT}/rules/roles.md`.
+After `PASS`, write `tasks.md`, leave `spec.json` as it is, and have the file reviewed for wording, by a fresh subagent as well (`${CLAUDE_PLUGIN_ROOT}/rules/wording-review.md`). If you cannot launch a subagent for either review, write the draft to `tasks.md`, leave `spec.json` as it is, commit, and follow "Helpers" in `${CLAUDE_PLUGIN_ROOT}/rules/roles.md`.
 
-### Step 4: Write
+### Step 4: Record
 
-Only after both reviews passed: write `tasks.md`. In `spec.json`, set `phase: "tasks-generated"`, `approvals.requirements.approved: true`, `approvals.design.approved: true`, `approvals.tasks` to `generated: true` and `approved: true`, `ready_for_implementation: true`, and `updated_at`. Commit both files and push.
+Only after `PASS` and once the wording is settled: in `spec.json`, set `phase: "tasks-generated"`, `approvals.requirements.approved: true`, `approvals.design.approved: true`, `approvals.tasks` to `generated: true` and `approved: true`, `ready_for_implementation: true`, and `updated_at`. Commit both files and push.
 
 ## Output
 

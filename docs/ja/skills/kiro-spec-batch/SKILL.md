@@ -4,182 +4,90 @@ description: roadmap.md にあるすべての機能のスペック(要件、設�
 allowed-tools: Read, Glob, Grep, Agent
 ---
 
-<!-- sdd:begin -->
-## sdd プラグインの追加分
+パス: `${CLAUDE_PLUGIN_ROOT}` は、このプラグインのフォルダを指す。プラグインのルールとテンプレートのファイルの中にある `rules/…`、`templates/…`、`scripts/…` は、プラグインの同じ名前のフォルダを指す。
 
-このマーカーの外の文章は cc-sdd 3.1.0 のもので、名前とパスだけを合わせてある。マーカーの外の文章と追加分が違うときは、追加分に従う。`${CLAUDE_PLUGIN_ROOT}` は、このプラグインのフォルダを指す。プラグインのルールとテンプレートのファイルの中にある `rules/…`、`templates/…`、`scripts/…` は、このプラグインの同じ名前のフォルダを指す。
+# kiro-spec-batch
 
-- **すべてのスペックを一度に作るようユーザーが依頼したときだけ使う。** 1つずつ作るには `/sdd:kiro-orchestration` を使う。
-- **ユーザーが、機能ごとの要件を、設計の前に承認する**。だから、1つのウェーブのサブエージェントを2回に分けて起動する。1回目のプロンプトは b で終え、早く進めるモードの文を入れない。その後、1つのメッセージでユーザーに質問する。ウェーブの回答の出ていない質問のすべてと、完了した機能ごとの、要件の分野とユーザーができなくなることである。回答と承認を記録する(`${CLAUDE_PLUGIN_ROOT}/rules/qa-record.md`)。2回目のプロンプトは、承認された機能について c と d を入れる。ユーザーが `-y` を付けたなら、要件は事前に承認されている。質問はされていない。
-- **待たせるもの**: 回答の出ていない質問があるか、承認されていない機能は待たせ、それに依存するものもすべて待たせる。`small` の機能(`${CLAUDE_PLUGIN_ROOT}/rules/change-size.md`)は、要件で終わりである。`design.md` や `tasks.md` を求めない。
-- **機能ごとのプロンプトに追加する文**: "Other specs are being written at the same time: change only `.kiro/specs/{feature-name}/`, do not set up a branch or a worktree, and do not commit. Follow the additions at the top of each SKILL.md too. If a question for the user is open, stop and return its number. If you need a subagent and cannot launch one, return `HELPER_NEEDED` with its full prompt. The plugin's folder is `${CLAUDE_PLUGIN_ROOT}`; the files you read write it as the variable `CLAUDE_PLUGIN_ROOT`."(他のスペックも同時に書かれているので、このスペックのフォルダだけを変え、ブランチもワークツリーも作らず、コミットもしない。各 SKILL.md の先頭の追加分にも従う。回答の出ていない質問があれば停止して番号を返す。サブエージェントを起動できなければ、プロンプトの全文を付けて `HELPER_NEEDED` を返す)
-- **`HELPER_NEEDED`**: 書かれているサブエージェントをあなたが起動し、結果を渡して、その機能のサブエージェントを再度起動する。
-- **コミット**: ウェーブが完了するたびに、機能ごとのフォルダを、機能1つにつき1つのコミットで、あなたがコミットする。最後にロードマップをコミットする。
-<!-- sdd:end -->
+`.kiro/steering/roadmap.md` の `## Specs (dependency order)` にある、完了していないすべての機能の要件、設計、タスクを、機能ごとに1つのサブエージェントで書き、スペックを互いに照らして確認する。ユーザーがすべてのスペックを一度に求めたときだけ使う。1つずつ進めるときは `/sdd:kiro-orchestration` を使う。
 
-# kiro-spec-batch スキル
+あなたは調整役にとどまる。ロードマップを読み、ファイルがあることを確認する。書くのはサブエージェントである。
 
-## 主な任務
-- **成功の条件**:
-  - すべての機能に、スペックのファイルがそろっている(spec.json、requirements.md、design.md、tasks.md)
-  - 依存の順番が守られている(下流より先に、上流のスペックが完了している)
-  - 互いに依存しない機能が、サブエージェントの起動で並行して進んでいる
-  - スペックの間の一貫性が確認できている(データモデル、インターフェイス、名前)
-  - 混ざった分け方のロードマップを、`## Specs (dependency order)` の読み取りを壊さずに理解している
-  - コントローラーの文脈が軽いままである(重い作業はサブエージェントが行う)
+## Step 1: ロードマップを読む
 
-## 実行の手順
+1. `roadmap.md` がなければ停止し、`/sdd:kiro-discovery` を案内する。
+2. `## Specs (dependency order)` から、機能ごとの名前、説明、依存先、状態を読む。`[x]` のものと `tasks.md` のあるものは飛ばす。
+3. `## Existing Spec Updates` と `## Direct Implementation Candidates` があれば、文脈としてだけ読む。ウェーブには入れず、そのまま残す。
+4. 完了していない機能に `.kiro/specs/<feature>/brief.md` がなければ停止し、列挙して `/sdd:kiro-discovery` を案内する。依存関係が循環していれば、それを示して停止する。
 
-### Step 1: ロードマップを読み、確認する
+## Step 2: ウェーブを作る
 
-1. `.kiro/steering/roadmap.md` を読む
-2. `## Specs (dependency order)` のセクションを読み取り、次を取り出す:
-   - 機能の名前
-   - 1行の説明
-   - 機能ごとの依存
-   - 完了したかどうか(`[x]` = 済み、`[ ]` = まだ)
-3. あれば、文脈として次も読む:
-   - `## Existing Spec Updates`
-   - `## Direct Implementation Candidates`
-   これらは、依存のウェーブの実行には入れない。順番と一貫性のレビューのために、知っておくだけの入力である。
-4. `## Specs (dependency order)` のまだ完了していない機能ごとに、`.kiro/specs/<feature>/brief.md` があることを確認する
-5. brief.md が1つでもなければ、停止して報告する: 「brief.md がありません: [一覧]。先に `/sdd:kiro-discovery` を実行してブリーフを作ってください。」
+機能は、依存するものがすべて終わった後の、最初のウェーブに入れる。計画を示す。ウェーブごとの機能、合計、この一括作成に含まれない項目である。
 
-### Step 2: 依存のウェーブを作る
+## Step 3: ウェーブを実行する
 
-まだ完了していない機能を、依存に基づいてウェーブに分ける:
+前のウェーブが、保留の機能を除いてすべて終わってから、次のウェーブを開始する。ウェーブのサブエージェントは2回起動する。どちらも機能ごとに1つで、すべてを並行して起動する:
 
-- **Wave 1**: 依存のない機能(または、依存がすべて `[x]` で完了している機能)
-- **Wave 2**: 依存がすべて Wave 1 にあるか、すでに完了している機能
-- **Wave N**: 依存がすべて、前のウェーブにあるか、すでに完了している機能
-
-実行の計画を表示する:
-```
-Spec Batch Plan:
-  Wave 1 (parallel): app-foundation
-  Wave 2 (parallel): block-editor, page-management
-  Wave 3 (parallel): sidebar-navigation, database-views
-  Wave 4 (parallel): cli-integration
-  Total: 6 specs across 4 waves
-```
-
-ロードマップに `## Existing Spec Updates` か `## Direct Implementation Candidates` があれば、まとめて作る対象ではない項目として別に書き、ユーザーが分け方の全体を見られるようにする。
-
-### Step 3: ウェーブを実行する
-
-ウェーブごとに、そのウェーブのすべての機能を、Agent ツールで**並行するサブエージェント**として起動する。
-
-**ウェーブの機能ごとに**、次のプロンプトでサブエージェントを起動する:
+**1回目は要件:**
 
 ```
-機能 "{feature-name}" の完全なスペックを作る。
-各フェーズの機能の引数を "{feature-name}" にする(`$1` や `{feature}` の参照も含む)。このまとめ作成は、既存の早く進めるモードを使う。設計とタスクには、承認の確認に入る前に `-y` を渡す。各フェーズに決められたレビューゲートは、それでも行う。
+Write the specification of feature "{feature-name}" up to its requirements.
+Bind the feature argument in each phase to "{feature-name}" (including `$1` or `{feature}` references).
 
-1. 機能の文脈として、.kiro/specs/{feature-name}/brief.md のブリーフを読む
-2. プロジェクトの文脈として、.kiro/steering/roadmap.md のロードマップを読む
-3. スペックのすべてのフェーズを実行する。フェーズごとに、対応するスキルの SKILL.md を読み、指示のすべて(テンプレート、ルール、レビューゲート)に従う:
-   a. 準備: spec.json がすでにあれば、作り直しも名前の変更もせず、そのスペックを使う。なければ ${CLAUDE_PLUGIN_ROOT}/skills/kiro-spec-init/SKILL.md を読み、ブリーフをプロジェクトの説明として使い、ブリーフのあるフォルダに spec.json と requirements.md を作る。後のフェーズは、自分の成果物を更新してよい。
-   b. 要件を作る: ${CLAUDE_PLUGIN_ROOT}/skills/kiro-spec-requirements/SKILL.md を読み、機能 "{feature-name}" について実行する
-   c. 設計を作る: ${CLAUDE_PLUGIN_ROOT}/skills/kiro-spec-design/SKILL.md を読み、引数 "{feature-name} -y" で実行する。必須の設計レビューも行う
-   d. タスクを作る: ${CLAUDE_PLUGIN_ROOT}/skills/kiro-spec-tasks/SKILL.md を読み、引数 "{feature-name} -y" で実行する。必須のタスクレビューも行う
-4. 成功したフェーズが、書かれている早く進める流れで承認を記録するようにする。フェーズのレビューが不合格か、人の入力が必要なら、この機能を停止して理由を報告する。承認を無理に true にしない
-5. 完了したら、ファイルの一覧とタスクの数を報告する
+1. Read .kiro/specs/{feature-name}/brief.md and .kiro/steering/roadmap.md.
+2. For each phase, read the skill's SKILL.md and follow it completely, with its templates, rules, and review gates:
+   a. Initialize: ${CLAUDE_PLUGIN_ROOT}/skills/kiro-spec-init/SKILL.md, with the brief as the project description, in the brief's folder. If spec.json already exists, use that spec as it is.
+   b. Requirements: ${CLAUDE_PLUGIN_ROOT}/skills/kiro-spec-requirements/SKILL.md
+3. If a review fails or needs a person, stop and report it; do not set an approval to true.
+4. Return the list of files, the requirement areas, and what the user will no longer be able to do.
+
+(訳: ブリーフとロードマップを読み、初期化と要件のスキルに、レビューゲートも含めて完全に従う。レビューに不合格か、人が必要なら、停止して報告し、承認を true にしない。ファイル、要件の領域、ユーザーができなくなることを返す。) This has priority over what the skills say, because other specs are being written at the same time: change only `.kiro/specs/{feature-name}/`, do not set up a branch or a worktree, and do not commit. If a question for the user is open, stop and return its number. If you need a subagent and cannot launch one, return `HELPER_NEEDED` with its full prompt. The plugin's folder is `${CLAUDE_PLUGIN_ROOT}`; the files you read write it as the variable `CLAUDE_PLUGIN_ROOT`. (訳: 他のスペックも同時に書かれているので、次をスキルの指示より優先する。自分のフォルダだけを変え、ブランチもワークツリーも作らず、コミットしない。未回答の質問があれば停止して番号を返す。サブエージェントを起動できなければ `HELPER_NEEDED` を返す。)
 ```
 
-**ウェーブのサブエージェントがすべて完了したら**:
-1. 機能ごとに spec.json、requirements.md、design.md、tasks.md があることを確認する
-2. 失敗した機能があれば、エラーを報告し、成功した機能で続ける
-3. ウェーブの終わりを表示する: "Wave N complete: [features]. Files verified."
-4. 次のウェーブに進む
+**次に、ユーザーに1つのメッセージで質問する**: ウェーブの未回答の質問のすべてと、完了した機能ごとに、要件の領域とユーザーができなくなること。回答と承認を記録する(`${CLAUDE_PLUGIN_ROOT}/rules/qa-record.md`)。ユーザーが `-y` を付けたときは、要件は事前に承認されている。質問はそうではない。
 
-### Step 4: スペックをまたぐレビュー
-
-すべてのウェーブが完了したら、**サブエージェントを1つだけ**起動し、スペックの間の一貫性をレビューさせる。スペックごとのレビューゲートでは見つからない問題を見つける、最も価値の高い品質ゲートである。
-
-**サブエージェントのプロンプト**:
+**2回目は、承認された機能の設計とタスク:** 同じプロンプトで、最初の行を "Write the design and the tasks of feature "{feature-name}"; its requirements are approved." にし、a と b の代わりに次を入れる:
 
 ```
-あなたは、スペックをまたぐレビュー担当である。作られたスペックを**すべて**読み、プロジェクトの全体で一貫しているかを確認する。
-
-ロードマップの機能ごとに、次のファイルを読む:
-- .kiro/specs/*/design.md(最も重要。インターフェイス、データモデル、アーキテクチャがある)
-- .kiro/specs/*/requirements.md(範囲と受け入れ条件のため)
-- .kiro/specs/*/tasks.md(責任境界の注釈のためだけ。_Boundary:_ の行を読み、タスクの説明は省略する)
-- .kiro/steering/roadmap.md
-
-読む優先順位: design.md を中心に読む(インターフェイス、データモデル、アーキテクチャがある)。requirements.md はセクションの見出しと受け入れ条件、tasks.md は _Boundary:_ の注釈を中心に読む。
-
-次を確認する:
-
-1. **データモデルの一貫性**: 同じもの(表、型、インターフェイス)を参照するすべてのスペックが、同じように定義しているか。項目の名前、型、関係はそろっているか。
-
-2. **インターフェイスの一致**: スペック A の出力をスペック B が使う所(API、イベント、共有の状態)で、契約が正確に一致するか。要求と応答の形、イベントの内容、エラーコードは一貫しているか。
-
-3. **働きの重複がないこと**: 同じ働きが、2つ以上のスペックに書かれていないか。重なりを指摘する。
-
-4. **依存の漏れがないこと**: どのスペックの design.md も、正しい上流のスペックを参照しているか。roadmap.md に書かれていない、暗黙の依存はないか。
-
-5. **名前の付け方**: コンポーネントの名前、ファイルのパス、API の経路、データベースの表の名前は、すべてのスペックで一貫しているか。
-
-6. **共有の基盤**: 共有の事柄(認証、エラー処理、ログ、設定)が1つのスペックで扱われ、ほかから正しく参照されているか。
-
-7. **タスクの責任境界の一致**: スペックをまたいだタスクの _Boundary:_ の注釈で、コードベースがきれいに分かれているか。複数のスペックが担当すると言うファイルはないか。
-8. **ロードマップの境界の一貫性**: ロードマップに `Existing Spec Updates` か `Direct Implementation Candidates` があるとき、新しいスペックが、うっかりその作業まで取り込んでいないか。
-9. **アーキテクチャの責任境界の健全さ**: スペックが、明確な責任の境界を保ち、担当の共有を避け、依存方向をそろえ、下流への影響に気づけるだけの再検証のきっかけを持っているか。
-10. **変えやすい分け方**: 分けるべき独立した境界を、1つのスペックがいくつも抱えていないか。
-
-出力の形:
-- CONSISTENT: [よくそろっている部分を列挙する]
-- ISSUES: [問題ごとに、どのスペックか、何が一貫していないか、修正方法の案を列挙する]
-- 問題がなければ: "All specs are consistent. Ready for implementation."
+   a. Design: ${CLAUDE_PLUGIN_ROOT}/skills/kiro-spec-design/SKILL.md with the arguments "{feature-name} -y", including the design review
+   b. Tasks: ${CLAUDE_PLUGIN_ROOT}/skills/kiro-spec-tasks/SKILL.md with the arguments "{feature-name} -y", including the task review
 ```
 
-**レビューのサブエージェントが返したら**:
-- **重大な、または重要な問題がある**: 影響を受けるスペックごとに、修正のサブエージェントを起動し、修正方法の案を適用する。問題が本当は分け方の問題なら(たとえば責任境界の重なり、1つのスペックが独立した境界をいくつも抱えている)、その場で取り繕わずに停止し、ロードマップか discovery に戻る。修正した後、スペックをまたぐレビューをやり直す(修正は最大3回)。
-- **小さな問題だけ**: ユーザーに通知するために報告し、Step 5 に進む。
-- **問題なし**: Step 5 に進む。
+- **`HELPER_NEEDED`**: 書かれているサブエージェントを自分で起動し、結果を付けて、その機能のサブエージェントをもう一度起動する。
+- **保留**: 未回答の質問があるか未承認の機能は、それに依存するすべてと一緒に待つ。
+- **`small` の機能**(`${CLAUDE_PLUGIN_ROOT}/rules/change-size.md`)は、要件で完了である。`design.md` や `tasks.md` がなくてよい。
+- **ウェーブごとの終わりに**: どの機能にも `spec.json`、`requirements.md`、`design.md`、`tasks.md` があることを確認し、機能のフォルダを自分で、機能ごとに1つのコミットにし、ウェーブが完了したと伝える。
+- **失敗した機能**があっても、同じウェーブの他の機能は止めない。報告し、その機能には `/sdd:kiro-spec-quick <feature> --auto` を案内する。
 
-### Step 5: 仕上げる
+## Step 4: スペックをまたぐレビュー
 
-1. `.kiro/specs/*/tasks.md` を Glob で探し、すべてのスペックがあることを確認する
-2. 完了したスペックごとに spec.json を読み、フェーズと承認を確認する
-3. roadmap.md を更新する: 完了したスペックを `[x]` にする
-4. roadmap.md に `Existing Spec Updates` か `Direct Implementation Candidates` があれば、変えずに残す。他の所で完了したと明確になっていない限り、残っている続きの項目として書く
+新しいサブエージェントを1つ起動する。1つのスペックのレビューでは見つけられないものを見つける。
 
-最後の要約を表示する:
 ```
-Spec Batch Complete:
-  ✓ app-foundation: X requirements, Y design components, Z tasks
-  ✓ block-editor: ...
-  ✓ page-management: ...
-  ...
-  Total: N specs created, M tasks generated
-  Cross-spec review: PASSED / N issues found (M fixed)
-  Existing spec updates pending: <count or none>
-  Direct implementation candidates pending: <count or none>
+You are a cross-spec reviewer. Read all generated specs and check that they are consistent with each other. (訳: 生成されたすべてのスペックを読み、互いに一貫しているかを確認する)
 
-Next: Review generated specs, then start implementation with /sdd:kiro-impl <feature>
+Read .kiro/steering/roadmap.md, and of every feature in it: design.md (the main source: interfaces, data models, architecture), requirements.md (headings and acceptance criteria), and tasks.md (only the _Boundary:_ lines).
+
+Check: (以下は訳)
+1. データモデル: 複数のスペックが使うエンティティの、項目、型、関係が同じである。
+2. インターフェイス: あるスペックが作り、別のスペックが使うもの(API、イベント、共有する状態)が、内容とエラーコードも含めて正確に一致している。
+3. 複数のスペックに書かれた機能がない。
+4. 依存関係: どの設計も正しい上流のスペックを挙げ、roadmap.md に足りないものがない。
+5. コンポーネント、ファイル、API のルート、テーブルの名前が一貫している。
+6. 共通の関心事(認証、エラー処理、ログ、設定)を1つのスペックが扱い、他のスペックが参照している。
+7. _Boundary:_ の行がコードベースをきれいに分け、複数のスペックが同じファイルを担当していない。
+8. ロードマップの Existing Spec Updates や Direct Implementation Candidates にある作業を取り込んだスペックがない。
+9. 責任の境目がきれいである: 所有を共有せず、依存の方向が一貫し、下流への影響に気づけるだけの再検証の条件がある。
+10. 分けるべき独立した境目を、いくつも持つスペックがない。
+
+Return: (以下は訳)
+- CONSISTENT: [よく合っている領域]
+- ISSUES: [問題ごとに: どのスペックか、何が一貫していないか、修正の案]
+- 何もなければ: "All specs are consistent. Ready for implementation."
 ```
 
-## 重要な制約
-- **コントローラーは軽いままにする**: メインの文脈では、roadmap.md を読むことと、brief.md があるかの確認だけを行う。スペックを作る作業は、すべてサブエージェントの中で行う。
-- **ウェーブの順番は厳密に守る**: 前のウェーブの機能がすべて完了するまで、次のウェーブを開始しない。
-- **ウェーブの中は並行する**: 同じウェーブの機能は、順番にではなく、必ず Agent ツールで並行して起動する。
-- **ウェーブを途中で切らない**: ウェーブの1つの機能が失敗しても、報告の前に、そのウェーブの他の機能を完了させる。
-- **完了したスペックは省略する**: roadmap.md で `[x]` の機能と、tasks.md がすでにある機能は省略する。
-- **まとめ作成の対象を決めるのは `## Specs (dependency order)` である**: ロードマップの他のセクションは文脈で、ウェーブの入力ではない。
+- **重大か重要な問題**: 影響を受けるスペックごとにサブエージェントを起動して修正し、もう一度レビューする。最大3回とする。分け方が間違っているなら、停止して `/sdd:kiro-discovery` に戻る。
+- **小さな問題**: 報告して進む。
 
-## 安全とフォールバック
+## Step 5: 完了させる
 
-**サブエージェントの失敗**:
-- エラーを記録し、失敗した機能を省略する
-- ウェーブの残りの機能を続ける
-- 要約で、失敗した機能を報告する
-- 推奨する文: 「失敗した機能には、手で `/sdd:kiro-spec-quick <feature> --auto` を実行してください。」
-
-**依存の輪**:
-- 依存の関係に輪があれば、その輪を報告して停止する
-- 推奨する文: 「roadmap.md の依存の順番を修正してください」
-
-**ロードマップがない**:
-- 停止して報告する: 「roadmap.md がありません。先に `/sdd:kiro-discovery` を実行してください。」
+それぞれの `spec.json` のフェーズと承認を確認し、完了した機能をロードマップで `[x]` にし、コミットする。機能ごとに、要件、設計のコンポーネント、タスクの数か、保留または失敗の理由を報告する。スペックをまたぐレビューの結果と、ロードマップの他の2つのセクションに残っているものも報告する。次は、スペックを確認してから `/sdd:kiro-impl <feature>`。
