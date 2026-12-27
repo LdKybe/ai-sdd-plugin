@@ -1,78 +1,163 @@
 # Technical Design Rules and Principles
 
-Rules for writing `design.md`. The template gives the structure; this file says what makes the content usable by task generation, implementation, and review.
+## Core Design Principles
 
-## Boundary first
+### 0. Boundary First
+- **Boundary is mandatory; owner is optional**
+- A design is not ready when it explains components but leaves responsibility seams ambiguous
+- Define what the spec owns before elaborating how it works
+- Explicitly record what is out of boundary
+- Do not leak downstream-specific behavior or assumptions into upstream boundaries
 
-- Say what the spec owns, and what is out of boundary, before describing how it works. A design that explains components but leaves responsibility seams ambiguous is not ready.
-- If two areas appear to co-own the same behavior or data, the design is incomplete: decide the seam.
-- Do not put downstream-specific behavior or assumptions into an upstream boundary.
-- Draw boundaries so that work on different components can proceed in parallel without colliding.
-- State boundary decisions, with their reason and the alternative not chosen, in `Design Decisions`; `research.md` keeps the investigation behind them.
+### 1. Type Safety is Mandatory
+- **NEVER** use `any` type in TypeScript interfaces
+- Define explicit types for all parameters and returns
+- Use discriminated unions for error handling
+- Specify generic constraints clearly
 
-## Design, not implementation
+### 2. Design vs Implementation
+- **Focus on WHAT, not HOW**
+- Define interfaces and contracts, not code
+- Specify behavior through pre/post conditions
+- Document architectural decisions, not algorithms
 
-- Define interfaces, contracts, and behavior (pre- and postconditions); leave code and algorithms to implementation.
-- Each component has one clear responsibility and a minimal, focused interface.
-- Write declaratively and precisely ("The system authenticates users", not "should authenticate"), and use one term for one thing throughout.
+### 3. Visual Communication
+- **Simple features**: Basic component diagram or none
+- **Medium complexity**: Architecture + data flow
+- **High complexity**: Multiple diagrams (architecture, sequence, state)
+- **Always pure Mermaid**: No styling, just structure
 
-## Type safety
+### 4. Component Design Rules
+- **Single Responsibility**: One clear purpose per component
+- **Clear Boundaries**: Explicit domain ownership
+- **Boundary Commitments First**: Before detailing components, state the responsibility boundary this design commits to
+- **Dependency Direction**: Follow architectural layers
+- **Interface Segregation**: Minimal, focused interfaces
+- **Team-safe Interfaces**: Design boundaries that allow parallel implementation without merge conflicts
+- **No Hidden Shared Ownership**: If two areas appear to co-own the same behavior or data, the design is incomplete
+- **Research Traceability**: Record boundary decisions and rationale in `research.md`
 
-- Public interfaces and contracts carry explicit types for parameters, returns, and errors; type safety across components depends on them.
-- TypeScript: never `any`; prefer precise types, generics with stated constraints, and discriminated unions for errors. Other statically typed languages: explicit types, no unsafe casts.
-- Dynamically typed languages: type hints where the language has them (for example Python), and input validation at boundaries.
+### 5. Data Modeling Standards
+- **Domain First**: Start with business concepts
+- **Consistency Boundaries**: Clear aggregate roots
+- **Normalization**: Balance between performance and integrity
+- **Evolution**: Plan for schema changes
 
-## Dependency direction
+### 6. Error Handling Philosophy
+- **Fail Fast**: Validate early and clearly
+- **Graceful Degradation**: Partial functionality over complete failure
+- **User Context**: Actionable error messages
+- **Observability**: Comprehensive logging and monitoring
 
-- State the dependency direction, in the Architecture section or, in a design without one, under `Allowed Dependencies` (for example Types → Config → Repository → Service → Runtime → UI). Each layer imports only from layers to its left.
-- Implementation and review treat a violation as an error, so the File Structure Plan must make clear which imports are allowed.
+### 7. Integration Patterns
+- **Loose Coupling**: Minimize dependencies
+- **Contract First**: Define interfaces before implementation
+- **Versioning**: Plan for API evolution
+- **Idempotency**: Design for retry safety
+- **Contract Visibility**: Surface API and event contracts in design.md while linking extended details from `research.md`
 
-## Requirement IDs
+### 8. Dependency Direction
+- **Define and enforce the dependency direction** in the architecture section of design.md (e.g., Types → Config → Repository → Service → Runtime → UI)
+- Each layer imports only from layers to its left — never upward
+- This constraint is not a suggestion; implementation and review should treat violations as errors
+- When the File Structure Plan maps files to components, the dependency direction determines which imports are allowed
 
-- Reference requirements as `2.1, 2.3`, the numeric IDs of `requirements.md`, without a "Requirement" prefix. `N` is the requirement number and `M` the criterion within it.
-- Every component, traceability row, File Structure Plan entry, Testing Strategy item, and later task uses the same IDs.
-- A design without a Requirements Traceability table carries each ID in two places: on the File Structure Plan entry or Design Decision that realizes it, and on the Testing Strategy item that verifies it.
-- Redo the traceability mapping whenever requirements or components change.
+## Documentation Standards
 
-## Test interfaces
+### Language and Tone
+- **Declarative**: "The system authenticates users" not "The system should authenticate"
+- **Precise**: Specific technical terms over vague descriptions
+- **Concise**: Essential information only
+- **Formal**: Professional technical writing
 
-The rules tests follow are in `rules/test-rules.md` ("Entry points", "Boundaries and fakes"); the design writes the two tables they read.
+### Structure Requirements
+- **Hierarchical**: Clear section organization
+- **Traceable**: Requirements to components mapping
+- **Complete**: All aspects covered for implementation
+- **Consistent**: Uniform terminology throughout
+- **Focused**: Keep design.md centered on architecture and contracts; move investigation logs and lengthy comparisons to `research.md`
 
-- The `### Test Interfaces` table lists, for each behavior, the outermost function of the feature: the function an HTTP route, a command launch, or a screen event hands the request to. Tests call it directly in their own process. The HTTP route, the command run as a process, and the network port are not entry points; they are boundaries in `### Test Boundaries`. For a feature whose behavior is the screen, the entry point is the screen's component, rendered in the test's process.
-- No inner entry point is added, for many input combinations or any other reason. A behavior that no listed entry point reaches means an entry point is missing: list the outermost function that reaches it. A module that several features share may list its own outermost function, to test that module's behavior; it is not listed as a way into a feature that uses it. Helper functions that exist for the implementation's convenience stay off the list.
-- `Status`: `New` is an entry point that does not exist yet. `Extended` is an existing entry point that gets a new input, option, or path. `Existing` keeps its shape and changes only its behavior.
-- `Fixed value`: every `New` and `Extended` interface gets the value its skeleton returns before the real implementation exists. Choose a value of the right type that no Testing Strategy item expects and that a reader recognizes as a skeleton. Do not choose an empty value (an empty list, `0`, an empty string): the "no data" case usually expects it, and a test that expects the fixed value passes before anything is implemented. An `Extended` interface returns the fixed value only when the added input, option, or path is used, and behaves as before otherwise. An interface that returns what another listed interface (a shared module's) gives it has `passes on <interface>`.
-- `Calls` names the listed interfaces each one calls, so that the chain from the feature's function to the shared modules it calls has no break.
+## Section Authoring Guidance
 
-## Test boundaries
+### Global Ordering
+- Default flow: Overview → Goals/Non-Goals → Boundary Commitments → Architecture → File Structure Plan → Components & Interfaces → Optional sections.
+- Teams may swap Traceability earlier or place Data Models nearer Architecture when it improves clarity, but keep section headings intact.
+- Within each section, follow **Summary → Scope → Decisions → Impacts/Risks** so reviewers can scan consistently.
 
-- The `### Test Boundaries` table lists every place where the feature's code leaves its process, of four kinds: starting another process, writing a file, the network and HTTP ports, and the clock. A feature that crosses none writes `No test boundary: <reason>` in place of the table.
-- Per boundary: `Boundary` (the kind, and the parameter, object, or function the code crosses it through), `Real check` (the few tests that cross it for real and carry the mark `boundary`, or `none`), `Fake` (what the other tests put in its place), `Requirements`.
-- A boundary the code crosses is designed so that a test can replace it (passed in, or reached through one object or function). Only the listed boundaries are replaced; everything inside the process stays real.
-- A behavior that waits for time (a timeout, a delay, a retry interval, an expiry, a measured duration) lists the clock, so that its tests advance a fake clock instead of waiting.
+### Requirement IDs
+- Reference requirements as `2.1, 2.3` without prefixes (no “Requirement 2.1”).
+- All requirements MUST have numeric IDs. If a requirement lacks a numeric ID, stop and fix `requirements.md` before continuing.
+- Use `N.M`-style numeric IDs where `N` is the top-level requirement number from requirements.md (for example, Requirement 1 → 1.1, 1.2; Requirement 2 → 2.1, 2.2).
+- Every component, task, and traceability row must reference the same canonical numeric ID.
 
-## Level of detail
+### Technology Stack
+- Include ONLY layers impacted by this feature (frontend, backend, data, messaging, infra).
+- For each layer specify tool/library + version + the role it plays; push extended rationale, comparisons, or benchmarks to `research.md`.
+- When extending an existing system, highlight deviations from the current stack and list new dependencies.
 
-- Which sections a design has follows the change size (`rules/change-size.md`). In a `standard` design, a section beyond the four that every design has earns its place when an implementer would build the wrong thing without it: an interface or data shape that two files must agree on (that contract, under Components and Interfaces), an interaction among three or more parties or a non-obvious order of steps (System Flows), a data shape that several files pass between them (Data Models; a stored format that another version must still read is a hard-to-reverse decision and makes the change `large`), a failure the caller must handle in one particular way (Error Handling). A section that would only restate what the File Structure Plan and the code will show is left out.
-- `Design Decisions` holds what the code cannot tell a reader: why this way and not another, a constraint that comes from outside the code, a rule several files must keep, something deliberately left undone. Each entry states the decision, the reason, and the alternative not chosen, so that it can be understood from `design.md` alone. Names, signatures, and parameter lists are read from the code and stay out.
-- Full component blocks only for components that introduce a new boundary (logic hooks, shared services, external integrations, data layers); presentational components get the summary row.
-- Dependencies are marked Inbound, Outbound, or External, with criticality: `P0` blocking, `P1` high-risk, `P2` informational.
-- Tick only the contract types that apply (Service, API, Event, Batch, State) and include only those subsections. Service interfaces declare method signatures with inputs, outputs, and error envelopes; API, event, and batch contracts state trigger, payload, delivery, and idempotency.
-- Technology Stack lists only the layers this feature touches, with tool, version, and role; highlight deviations from the current stack and new dependencies.
-- Error handling, testing, security, and performance sections record what is specific to this feature and refer to steering for the baseline.
-- Say a thing once: do not repeat diagram content in prose or the same fact across Overview, Architecture, and Components.
-- `design.md` must stand alone for a reviewer. Investigation logs, comparisons, and long vendor detail go to `research.md`, with their conclusions restated in the design.
+### System Flows
+- Add diagrams only when they clarify behavior:  
+  - **Sequence** for multi-step interactions  
+  - **Process/State** for branching rules or lifecycle  
+  - **Data/Event** for pipelines or async patterns
+- Always use pure Mermaid. If no complex flow exists, omit the entire section.
 
-## Diagrams
+### Requirements Traceability
+- Use the standard table (`Requirement | Summary | Components | Interfaces | Flows`) to prove coverage.
+- Collapse to bullet form only when a single requirement maps 1:1 to a component.
+- Prefer the component summary table for simple mappings; reserve the full traceability table for complex or compliance-sensitive requirements.
+- Re-run this mapping whenever requirements or components change to avoid drift.
 
-Include a diagram when it clarifies: architecture when three or more components or external systems interact, sequence for multi-step interactions, state or flow for complex lifecycles, ER for non-trivial data models. A one-component change usually needs none.
+### Components & Interfaces Authoring
+- Boundary Commitments should already make the ownership seam explicit before this section begins.
+- Group components by domain/layer and provide one block per component.
+- Begin with a summary table listing Component, Domain, Intent, Requirement coverage, key dependencies, and selected contracts.
+- Table fields: Intent (one line), Requirements (`2.1, 2.3`), Owner/Reviewers (optional).
+- Dependencies table must mark each entry as Inbound/Outbound/External and assign Criticality (`P0` blocking, `P1` high-risk, `P2` informational).
+- Summaries of external dependency research stay here; detailed investigation (API signatures, rate limits, migration notes) belongs in `research.md`.
+- design.md must remain a self-contained reviewer artifact. Reference `research.md` only for background, and restate any conclusions or decisions here.
+- Contracts: tick only the relevant types (Service/API/Event/Batch/State). Unchecked types should not appear later in the component section.
+- Service interfaces must declare method signatures, inputs/outputs, and error envelopes. API/Event/Batch contracts require schema tables or bullet lists covering trigger, payload, delivery, idempotency.
+- Use **Integration & Migration Notes**, **Validation Hooks**, and **Open Questions / Risks** to document rollout strategy, observability, and unresolved decisions.
+- Detail density rules:
+  - **Full block**: components introducing new boundaries (logic hooks, shared services, external integrations, data layers).
+  - **Summary-only**: presentational/UI components with no new boundaries (plus a short Implementation Note if needed).
+- Implementation Notes must combine Integration / Validation / Risks into a single bulleted subsection to reduce repetition.
+- Prefer lists or inline descriptors for short data (dependencies, contract selections). Use tables only when comparing multiple items.
 
-Mermaid renders in strict mode, so:
-- Plain Mermaid only, no custom styling.
-- Node IDs: alphanumeric and underscores (`Client`, `ServiceA`). No `@`, `/`, or leading `-`.
-- Labels: simple words. No parentheses `()`, square brackets `[]`, quotes `"`, or slashes `/` inside a label; `DnD[@dnd-kit/core]` and `UI[KanbanBoard(React)]` fail to render, `DndKit[dnd-kit core]` works. Keep technology detail in the surrounding text.
-- Edges show the direction of data or control flow. Subgraphs may group related components, sparingly.
+### Shared Interfaces & Props
+- Define a base interface (e.g., `BaseUIPanelProps`) for recurring UI components and extend it per component to capture only the deltas.
+- Hooks, utilities, and integration adapters that introduce new contracts should still include full TypeScript signatures.
+- When reusing a base contract, reference it explicitly (e.g., “Extends `BaseUIPanelProps` with `onSubmitAnswer` callback”) instead of duplicating the code block.
 
+### Data Models
+- Domain Model covers aggregates, entities, value objects, domain events, and invariants. Add Mermaid diagrams only when relationships are non-trivial.
+- Logical Data Model should articulate structure, indexing, sharding, and storage-specific considerations (event store, KV/wide-column) relevant to the change.
+- Data Contracts & Integration section documents API payloads, event schemas, and cross-service synchronization patterns when the feature crosses boundaries.
+- Lengthy type definitions or vendor-specific option objects should be placed in the Supporting References section within design.md, linked from the relevant section. Investigation notes stay in `research.md`.
+- Supporting References usage is optional; only create it when keeping the content in the main body would reduce readability. All decisions must still appear in the main sections so design.md stands alone.
+
+### Error/Testing/Security/Performance Sections
+- Record only feature-specific decisions or deviations. Link or reference organization-wide standards (steering) for baseline practices instead of restating them.
+
+### Diagram & Text Deduplication
+- Do not restate diagram content verbatim in prose. Use the text to highlight key decisions, trade-offs, or impacts that are not obvious from the visual.
+- When a decision is fully captured in the diagram annotations, a short “Key Decisions” bullet is sufficient.
+
+### General Deduplication
+- Avoid repeating the same information across Overview, Architecture, and Components. Reference earlier sections when context is identical.
+- If a requirement/component relationship is captured in the summary table, do not rewrite it elsewhere unless extra nuance is added.
+
+## Diagram Guidelines
+
+### When to include a diagram
+- **Architecture**: Use a structural diagram when 3+ components or external systems interact.
+- **Sequence**: Draw a sequence diagram when calls/handshakes span multiple steps.
+- **State / Flow**: Capture complex state machines or business flows in a dedicated diagram.
+- **ER**: Provide an entity-relationship diagram for non-trivial data models.
+- **Skip**: Minor one-component changes generally do not need diagrams.
+
+### Mermaid requirements
 ```mermaid
 graph TB
     Client --> ApiGateway
@@ -80,3 +165,34 @@ graph TB
     ApiGateway --> ServiceB
     ServiceA --> Database
 ```
+
+- **Plain Mermaid only** – avoid custom styling or unsupported syntax.
+- **Node IDs** – alphanumeric plus underscores only (e.g., `Client`, `ServiceA`). Do not use `@`, `/`, or leading `-`.
+- **Labels** – simple words. Do not embed parentheses `()`, square brackets `[]`, quotes `"`, or slashes `/`.
+  - ❌ `DnD[@dnd-kit/core]` → invalid ID (`@`).
+  - ❌ `UI[KanbanBoard(React)]` → invalid label (`()`).
+  - ✅ `DndKit[dnd-kit core]` → use plain text in labels, keep technology details in the accompanying description.
+  - ℹ️ Mermaid strict-mode will otherwise fail with errors like `Expecting 'SQE' ... got 'PS'`; remove punctuation from labels before rendering.
+- **Edges** – show data or control flow direction.
+- **Groups** – using Mermaid subgraphs to cluster related components is allowed; use it sparingly for clarity.
+
+## Quality Metrics
+### Design Completeness Checklist
+- All requirements addressed
+- No implementation details leaked
+- Clear component boundaries
+- Explicit error handling
+- Comprehensive test strategy
+- Security considered
+- Performance targets defined
+- Migration path clear (if applicable)
+
+### Common Anti-patterns to Avoid
+❌ Mixing design with implementation
+❌ Vague interface definitions
+❌ Missing error scenarios
+❌ Ignored non-functional requirements
+❌ Overcomplicated architectures
+❌ Tight coupling between components
+❌ Missing data consistency strategy
+❌ Incomplete dependency analysis

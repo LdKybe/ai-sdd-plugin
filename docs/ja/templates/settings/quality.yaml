@@ -1,0 +1,38 @@
+# カバレッジ、ミューテーションテスト、関数のサイズ(rules/quality.md)。
+# .kiro/settings/quality.yaml に写して使う。ファイルやキーがなければ、ここに書いた値になる。
+version: 1
+
+# 検証ごとの範囲: all(対象のすべてのソースファイル) | diff(変更が触れた所) | none(測らない)。
+# task: 実装の間のレビュー。final: 最終検証。
+coverage:
+  task: none
+  final: all
+  threshold: 90       # パーセント。0〜100 の整数
+mutation:
+  task: none
+  final: diff         # 変更が触れた関数の全体。他の関数は測らない
+
+# 変更が触れた関数の上限(どれも1以上の整数)。
+function_size:
+  complexity: 10
+  statements: 50
+  arguments: 5
+  nesting: 5
+
+rules:
+  exclusion_reason: true      # 理由のない新しい除外コメントがあれば不合格にする
+  lint_suppression: true      # 関数のサイズの検査を黙らせるコメントも、除外コメントとして数える
+  loosened_settings: true     # この設定を緩める変更を一覧にする
+  function_size_tool: true    # 関数のサイズは、目で読むのではなく、リンターかスクリプトで測る
+
+# ソースファイルのまとまりごとの測り方。対象を書かなければ、確認する者がプロジェクト自身のツールを探すか、
+# quality.md にある、ツールの不要な方法を使い、どちらを使ったかを書く。
+# 対象を書かないときのミューテーションテスト: Python はプラグインの scripts/sdd_mutate.py で測る。他の言語は「測っていない」となり、不合格になる。
+targets: []
+# - name: backend                       # 結果に出る名前
+#   root: app/backend                   # プロジェクトの最上位から見たフォルダ
+#   include: ['app/**/*.py']            # root から見たソースファイル
+#   exclude: []
+#   coverage: [uv, run, pytest, --cov=app]
+#   mutation: [uv, run, mutmut, run]
+#   function_size: [uv, run, ruff, check, --select, 'C901,PLR0913,PLR0915,PLR1702']

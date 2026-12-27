@@ -1,0 +1,32 @@
+id: 'Q-{{NN}}'
+interview: '{{SPEC_NAME}}'
+title: '{{何を決めるか。ユーザーの言葉で}}'
+status: open            # open | answered | settled | withdrawn
+select: single          # single | multiple | open(open のときは choices: [])
+background: |
+  {{見出し decide}} {{何を決めるか。1文}}
+
+  {{見出し now}}
+  - {{今の事実。1行に1つ。用語は説明する}}
+question: |
+  {{1つのことについての、1つの質問}}
+why: |
+  {{回答によって何が変わるか}}
+choices:
+- id: A
+  recommended: true
+  text: |
+    {{ユーザーが得るものと、主な代償}}
+- id: B
+  recommended: false
+  text: |
+    {{ユーザーが得るものと、主な代償}}
+recommendation: |
+  {{選択肢の記号と理由。自由に回答する質問では、あなたの今の読み}}
+answer:
+  selected: []
+  text: ''
+conclusion: ''         # 確定したとき: 決まったこと。それだけで通じる1文(index.md の行になる)
+affects: ''            # この決定で変わった所: 'requirements 2.1'、'design: Data model'
+changed_by: ''         # この決定を置き換えた、後の質問の番号
+history: []

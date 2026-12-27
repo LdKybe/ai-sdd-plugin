@@ -1,26 +1,32 @@
 # Steering Principles
 
-Steering files are project memory, not exhaustive specifications. Every file in `.kiro/steering/`, core or custom, is loaded into conversations and carries the same weight.
+Steering files are **project memory**, not exhaustive specifications.
 
-## Granularity
+---
 
-Golden rule: "If new code follows existing patterns, steering shouldn't need updating."
+## Content Granularity
 
-Document what guides a decision:
+### Golden Rule
+> "If new code follows existing patterns, steering shouldn't need updating."
+
+### ✅ Document
 - Organizational patterns (feature-first, layered)
-- Naming conventions
+- Naming conventions (PascalCase rules)
 - Import strategies (absolute vs relative)
 - Architectural decisions (state management)
-- Technology standards (the key frameworks)
+- Technology standards (key frameworks)
 
-Leave out what the code already says or what goes stale:
-- Complete file listings and per-component descriptions
+### ❌ Avoid
+- Complete file listings
+- Every component description
 - All dependencies
 - Implementation details
 - Agent-specific tooling directories (e.g. `.cursor/`, `.gemini/`, `.claude/`)
-- `.kiro/` metadata directories (settings, automation). Light references to `.kiro/specs/` and `.kiro/steering/` are acceptable.
+- Detailed documentation of `.kiro/` metadata directories (settings, automation)
 
-Specification-like (avoid):
+### Example Comparison
+
+**Bad** (Specification-like):
 ```markdown
 - /components/Button.tsx - Primary button with variants
 - /components/Input.tsx - Text input with validation
@@ -28,7 +34,7 @@ Specification-like (avoid):
 ... (50+ files)
 ```
 
-Project memory (write this):
+**Good** (Project Memory):
 ```markdown
 ## UI Components (`/components/ui/`)
 Reusable, design-system aligned primitives
@@ -37,29 +43,48 @@ Reusable, design-system aligned primitives
 - No business logic
 ```
 
+---
+
 ## Security
 
-Never include API keys, passwords, credentials, database URLs, internal IPs, or other secrets and sensitive data.
+Never include:
+- API keys, passwords, credentials
+- Database URLs, internal IPs
+- Secrets or sensitive data
 
-## Quality
+---
 
-- **Single domain**: one topic per file
-- **Concrete examples**: show the pattern with code
-- **Rationale**: say why a decision was made
-- **Maintainable size**: 100-200 lines is typical
+## Quality Standards
 
-Templates are starting points; adapt them to the project.
+- **Single domain**: One topic per file
+- **Concrete examples**: Show patterns with code
+- **Explain rationale**: Why decisions were made
+- **Maintainable size**: 100-200 lines typical
 
-## Updating an existing file
+---
 
-- Keep the user's sections and custom examples
-- Add rather than replace
-- Add an `updated_at` timestamp
-- Note why the change was made
+## Preservation (when updating)
 
-## What each file is for
+- Preserve user sections and custom examples
+- Additive by default (add, don't replace)
+- Add `updated_at` timestamp
+- Note why changes were made
 
-- **product.md**: purpose, value, business context (not every feature)
-- **tech.md**: key frameworks, standards, conventions (not every dependency)
-- **structure.md**: organization patterns, naming rules (not directory trees)
-- **Custom files**: specialized patterns (API, testing, security, ...)
+---
+
+## Notes
+
+- Templates are starting points, customize as needed
+- Follow same granularity principles as core steering
+- All steering files loaded as project memory
+- Light references to `.kiro/specs/` and `.kiro/steering/` are acceptable; avoid other `.kiro/` directories
+- Custom files equally important as core files
+
+---
+
+## File-Specific Focus
+
+- **product.md**: Purpose, value, business context (not exhaustive features)
+- **tech.md**: Key frameworks, standards, conventions (not all dependencies)
+- **structure.md**: Organization patterns, naming rules (not directory trees)
+- **Custom files**: Specialized patterns (API, testing, security, etc.)

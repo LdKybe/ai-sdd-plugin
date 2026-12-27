@@ -2,13 +2,21 @@
   "feature_name": "{{FEATURE_NAME}}",
   "created_at": "{{TIMESTAMP}}",
   "updated_at": "{{TIMESTAMP}}",
-  "language": "{{LANGUAGE}}",
+  "language": "{{LANG_CODE}}",
   "phase": "initialized",
-  "baseline_start": "{{COMMIT}}",
   "approvals": {
-    "requirements": { "generated": false, "approved": false },
-    "design": { "generated": false, "approved": false },
-    "tasks": { "generated": false, "approved": false }
+    "requirements": {
+      "generated": false,
+      "approved": false
+    },
+    "design": {
+      "generated": false,
+      "approved": false
+    },
+    "tasks": {
+      "generated": false,
+      "approved": false
+    }
   },
   "ready_for_implementation": false
 }

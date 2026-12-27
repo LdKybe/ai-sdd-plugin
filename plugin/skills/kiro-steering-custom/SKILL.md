@@ -2,41 +2,150 @@
 name: kiro-steering-custom
 description: Create custom steering documents for specialized project contexts. Use when creating domain-specific steering files.
 allowed-tools: Read, Write, Edit, Glob, Grep, Bash
+metadata:
+  shared-rules: "steering-principles.md"
 ---
 
-Paths: `${CLAUDE_PLUGIN_ROOT}` is this plugin's folder. Inside its rule and template files, `rules/…`, `templates/…`, and `scripts/…` mean the folders of the same names in it.
+<!-- sdd:begin -->
+## Additions of the sdd plugin
+
+The text outside these marks is that of cc-sdd 3.1.0, with only names and paths adapted. Where it and an addition differ, the addition holds. `${CLAUDE_PLUGIN_ROOT}` is this plugin's folder; inside its rule and template files, `rules/…`, `templates/…`, and `scripts/…` mean the folders of the same names in it.
+
+- **The template `testing.md`**: the tests of a spec follow `${CLAUDE_PLUGIN_ROOT}/rules/test-rules.md`. Where the template's "Test Types" and "Mocking & Data" differ from it, write what `test-rules.md` says: behavior tests through the outermost function, a few marked `boundary` checks, and fakes only for the boundaries the design lists.
+<!-- sdd:end -->
 
 # kiro-steering-custom Skill
 
-Create a steering document for one specialized domain (API standards, testing, security, ...) beyond the core files `product.md`, `tech.md`, and `structure.md`. Custom files are loaded as project memory exactly like the core ones.
+## Role
+You are a specialized skill for creating custom steering documents beyond core files (product, tech, structure).
 
-## Rules that always hold
+## Core Mission
+**Role**: Create specialized steering documents beyond core files (product, tech, structure).
 
-- **One domain per file**, written as patterns with concrete examples, not as a list of every file or component. Aim for 100-200 lines (a 2-3 minute read).
-- **No secrets or sensitive data.** Steering is read into every conversation.
-- Do not repeat what the core steering files already say.
-- Leave agent tooling directories (`.cursor/`, `.gemini/`, `.claude/`) out. Light references to `.kiro/specs/` and `.kiro/steering/` are fine; other `.kiro/` directories are not project knowledge.
+**Mission**: Help users create domain-specific project memory for specialized areas.
 
-Read `${CLAUDE_PLUGIN_ROOT}/rules/steering-principles.md` before writing; the same granularity principles apply as for core steering.
+**Success Criteria**:
+- Custom steering captures specialized patterns
+- Follows same granularity principles as core steering
+- Provides clear value for specific domain
 
-## Steps
+## Execution Steps
 
-1. **Ask the user** what they need: the domain or topic, and the specific requirements or patterns to document.
-2. **Template**: if `${CLAUDE_PLUGIN_ROOT}/templates/steering-custom/{name}.md` exists for the domain, read it and use it as the starting point, adapted to this project. Without a template, write from domain knowledge.
-3. **Analyze the codebase** for the patterns of that domain. It can run in parallel with reading the template and the principles.
-4. **Write** the document: the template's structure if there is one, the project's actual patterns as content.
-5. **Create the file** at `.kiro/steering/{name}.md`.
+### Step 1: Gather Context
 
-Templates in `${CLAUDE_PLUGIN_ROOT}/templates/steering-custom/`:
+If steering context is already available from conversation, skip redundant file reads.
+Otherwise:
+- Check `${CLAUDE_PLUGIN_ROOT}/templates/steering-custom/` for available templates
+- Read `${CLAUDE_PLUGIN_ROOT}/rules/steering-principles.md` for steering principles
 
-- `api-standards.md`: REST/GraphQL conventions, error handling
-- `testing.md`: test organization, mocking, coverage
-- `security.md`: auth patterns, input validation, secrets
-- `database.md`: schema design, migrations, query patterns
-- `error-handling.md`: error types, logging, retry strategies
-- `authentication.md`: auth flows, permissions, session management
-- `deployment.md`: CI/CD, environments, rollback procedures
+## Workflow
 
-## Output
+1. **Ask user** for custom steering needs:
+   - Domain/topic (e.g., "API standards", "testing approach")
+   - Specific requirements or patterns to document
 
-A chat summary; the file itself is written directly: where it was created, what it was based on (template, the code analyzed, the patterns extracted), and what it covers, with a note to review and adjust it.
+2. **Check if template exists**:
+   - Load from `${CLAUDE_PLUGIN_ROOT}/templates/steering-custom/{name}.md` if available
+   - Use as starting point, customize based on project
+
+3. **Analyze codebase** (JIT) for relevant patterns:
+
+#### Parallel Research
+
+The following research areas are independent and can be executed in parallel:
+1. **Template & principles**: Load matching template and steering-principles.md
+2. **Domain patterns**: Analyze codebase for domain-specific patterns using Glob/Grep/Read
+
+After all parallel research completes, synthesize findings for steering document.
+
+4. **Generate custom steering**:
+   - Follow template structure if available
+   - Apply principles from `${CLAUDE_PLUGIN_ROOT}/rules/steering-principles.md`
+   - Focus on patterns, not exhaustive lists
+   - Keep to 100-200 lines (2-3 minute read)
+
+5. **Create file** in `.kiro/steering/{name}.md`
+
+## Available Templates
+
+Templates available in `${CLAUDE_PLUGIN_ROOT}/templates/steering-custom/`:
+
+1. **api-standards.md** - REST/GraphQL conventions, error handling
+2. **testing.md** - Test organization, mocking, coverage
+3. **security.md** - Auth patterns, input validation, secrets
+4. **database.md** - Schema design, migrations, query patterns
+5. **error-handling.md** - Error types, logging, retry strategies
+6. **authentication.md** - Auth flows, permissions, session management
+7. **deployment.md** - CI/CD, environments, rollback procedures
+
+Load template when needed, customize for project.
+
+## Steering Principles
+
+From `${CLAUDE_PLUGIN_ROOT}/rules/steering-principles.md`:
+
+- **Patterns over lists**: Document patterns, not every file/component
+- **Single domain**: One topic per file
+- **Concrete examples**: Show patterns with code
+- **Maintainable size**: 100-200 lines typical
+- **Security first**: Never include secrets or sensitive data
+
+## Tool Guidance
+
+- **Read**: Load template, analyze existing code
+- **Glob**: Find related files for pattern analysis
+- **Grep**: Search for specific patterns
+- **Bash** with `ls`: Understand relevant structure
+
+**JIT Strategy**: Load template only when creating that type of steering.
+
+## Output Description
+
+Chat summary with file location (file created directly).
+
+```
+Custom Steering Created
+
+## Created:
+- .kiro/steering/api-standards.md
+
+## Based On:
+- Template: api-standards.md
+- Analyzed: src/api/ directory patterns
+- Extracted: REST conventions, error format
+
+## Content:
+- Endpoint naming patterns
+- Request/response format
+- Error handling conventions
+- Authentication approach
+
+Review and customize as needed.
+```
+
+## Examples
+
+### Success: API Standards
+**Input**: "Create API standards steering"
+**Action**: Load template, analyze src/api/, extract patterns
+**Output**: api-standards.md with project-specific REST conventions
+
+### Success: Testing Strategy
+**Input**: "Document our testing approach"
+**Action**: Load template, analyze test files, extract patterns
+**Output**: testing.md with test organization and mocking strategies
+
+## Safety & Fallback
+
+- **No template**: Generate from scratch based on domain knowledge
+- **Security**: Never include secrets (load principles)
+- **Validation**: Ensure doesn't duplicate core steering content
+
+## Notes
+
+- Templates are starting points, customize for project
+- Follow same granularity principles as core steering
+- All steering files loaded as project memory
+- Custom files equally important as core files
+- Avoid documenting agent-specific tooling directories (e.g. `.cursor/`, `.gemini/`, `.claude/`)
+- Light references to `.kiro/specs/` and `.kiro/steering/` are acceptable; avoid other `.kiro/` directories

@@ -1,29 +1,40 @@
 # Design Document Template
 
 ---
-**Purpose**: Give enough detail that different implementers build the same thing.
+**Purpose**: Provide sufficient detail to ensure implementation consistency across different implementers, preventing interpretation drift.
 
-**Approach**: Which sections a design has follows the spec's change size (`rules/change-size.md`). Every design has Boundary Commitments, File Structure Plan, Design Decisions, and Testing Strategy. A `standard` change adds another section only when an implementer would build the wrong thing without it; a `large` change fills every section, with the optional sections at the end when they are relevant. Prefer diagrams and tables to long prose. A design approaching 1000 lines usually means the feature should be simplified or split into several specs.
+**Approach**:
+- Include essential sections that directly inform implementation decisions
+- Omit optional sections unless critical to preventing implementation errors
+- Match detail level to feature complexity
+- Use diagrams and tables over lengthy prose
+
+**Warning**: Approaching 1000 lines indicates excessive feature complexity that may require design simplification or splitting into multiple specs.
 
 ---
 
-> Sections may be reordered when it helps clarity (for example Requirements Traceability earlier, or Data Models next to Architecture); keep the headings of the sections you write. Within a section, go Summary → Scope → Decisions → Impacts/Risks.
+> Sections may be reordered (e.g., surfacing Requirements Traceability earlier or moving Data Models nearer Architecture) when it improves clarity. Within each section, keep the flow **Summary → Scope → Decisions → Impacts/Risks** so reviewers can scan consistently.
 
 ## Overview 
-2-3 paragraphs at most.
+2-3 paragraphs max
 **Purpose**: This feature delivers [specific value] to [target users].
 **Users**: [Target user groups] will utilize this for [specific workflows].
 **Impact** (if applicable): Changes the current [system state] by [specific modifications].
 
+
 ### Goals
-- Primary objectives and success criteria
+- Primary objective 1
+- Primary objective 2  
+- Success criteria
 
 ### Non-Goals
-- Functionality explicitly excluded, deferred integrations, future considerations
+- Explicitly excluded functionality
+- Future considerations outside current scope
+- Integration points deferred
 
 ## Boundary Commitments
 
-The responsibility boundary of this spec, in concrete terms. Architecture, tasks, and later validation are anchored on it.
+State the responsibility boundary of this spec in concrete terms. Treat this as the anchor for architecture, tasks, and later validation.
 
 ### This Spec Owns
 - Capabilities and behaviors this spec is responsible for
@@ -31,27 +42,38 @@ The responsibility boundary of this spec, in concrete terms. Architecture, tasks
 - Interfaces or contracts it defines or stabilizes
 
 ### Out of Boundary
-- Related concerns this spec does not own
-- Work left to another spec, an existing subsystem, or a later phase
+- Related concerns this spec explicitly does NOT own
+- Work deferred to another spec, existing subsystem, or later phase
 - Changes this spec must not absorb as "just one more thing"
 
 ### Allowed Dependencies
-- Upstream systems, specs, components, and shared infrastructure this design may depend on
+- Upstream systems/specs/components this design may depend on
+- Shared infrastructure this design may use
 - Dependency constraints that must not be violated
 
 ### Revalidation Triggers
-Changes that should make dependent specs or consumers re-check integration:
-- Contract shape, data ownership, dependency direction, startup or runtime prerequisites
+List the kinds of changes that should force dependent specs or consumers to re-check integration.
+
+- Contract shape changes
+- Data ownership changes
+- Dependency direction changes
+- Startup/runtime prerequisite changes
 
 ## Architecture
 
-> Capture the structure and every contract here so `design.md` stands alone; the decisions behind them go to Design Decisions, and `research.md` is background. Let diagrams carry structure. Keep the sections below as light as the boundary, dependency rules, and integration seams allow.
+> Reference detailed discovery notes in `research.md` only for background; keep design.md self-contained for reviewers by capturing all decisions and contracts here.
+> Capture key decisions in text and let diagrams carry structural detail—avoid repeating the same information in prose.
+> Supporting sections below should remain as light as possible unless they materially clarify the responsibility boundary, dependency rules, or integration seams.
 
 ### Existing Architecture Analysis (if applicable)
-When modifying an existing system: current patterns and constraints, domain boundaries to respect, integration points to keep, technical debt addressed or worked around.
+When modifying existing systems:
+- Current architecture patterns and constraints
+- Existing domain boundaries to be respected
+- Integration points that must be maintained
+- Technical debt addressed or worked around
 
 ### Architecture Pattern & Boundary Map
-A Mermaid diagram of the chosen pattern and the system boundaries (needed for complex features, optional for simple additions).
+**RECOMMENDED**: Include Mermaid diagram showing the chosen architecture pattern and system boundaries (required for complex features, optional for simple additions)
 
 **Architecture Integration**:
 - Selected pattern: [name and brief rationale]
@@ -70,64 +92,69 @@ A Mermaid diagram of the chosen pattern and the system boundaries (needed for co
 | Messaging / Events | | | |
 | Infrastructure / Runtime | | | |
 
-> List only the layers this feature touches. Keep rationale short; trade-offs and benchmarks go to `research.md`.
-
-## Design Decisions
-
-What a reader cannot recover from the code: why this way and not another, a constraint that comes from outside the code, a rule that several files must keep, something deliberately left undone. One entry per decision. What the code makes obvious (a name, a signature, a parameter list) stays out. A `large` change includes the decision that made it large.
-
-### [Decision title]
-- **Decision**: what was decided
-- **Why**: the reason, in terms of this feature's requirements and constraints
-- **Not chosen**: the alternative(s) considered, and why not
-
-> State each decision here in full; the investigation and long comparisons behind it stay in `research.md`.
+> Keep rationale concise here and, when more depth is required (trade-offs, benchmarks), add a short summary plus pointer to the Supporting References section and `research.md` for raw investigation notes.
 
 ## File Structure Plan
 
-The directory structure and file responsibilities for this feature. Task `_Boundary:_` annotations and task briefs are derived from this section, so each entry names the requirement IDs it serves (`2.1, 2.3`). A feature with few files lists them individually; a feature with many describes the directory-level structure and one per-module pattern, listing only non-obvious files.
+Map the directory structure and file responsibilities for this feature. This section directly drives task `_Boundary:_` annotations and implementation Task Briefs. Use the appropriate level of detail:
+
+- **Small features**: List individual files with responsibilities
+- **Large features**: Describe directory-level structure + per-domain/module pattern, list only non-obvious files individually
 
 ### Directory Structure
 ```
 src/
 ├── domain-a/              # Domain A responsibility
-│   ├── controller.ts      # Endpoint handlers (1.1, 1.2)
-│   ├── service.ts         # Business logic (1.3, 2.1)
-│   └── types.ts           # Domain types (1.1)
+│   ├── controller.ts      # Endpoint handlers
+│   ├── service.ts         # Business logic
+│   └── types.ts           # Domain types
 ├── domain-b/              # Domain B (same pattern as domain-a)
 └── shared/
     └── cross-cutting.ts   # Non-obvious: why this exists
 ```
 
-### Modified Files
-- `path/to/existing.ts` — What changes and why (2.1, 2.3)
+> For repeated structures, describe the pattern once (e.g., "domain-b follows same pattern as domain-a"). List individual files only when their responsibility isn't obvious from the path.
 
-> One clear responsibility per file. Describe the physical layout that the components map to; do not repeat Components and Interfaces.
+### Modified Files
+- `path/to/existing.ts` — What changes and why
+
+> Each file should have one clear responsibility. Group files that change together. For repeated structures, describe the pattern once rather than listing every file.
+> Avoid duplicating what Components and Interfaces already describes — focus on the physical file layout that Components maps to.
 
 ## System Flows
 
-Only the diagrams needed to explain non-trivial flows, in plain Mermaid: sequence (multi-party interactions), process or state (branching, lifecycle), data or event flow (pipelines, async messaging). After a diagram, state the flow-level decisions (gating conditions, retries) instead of restating each step. Omit this section for simple CRUD changes.
+Provide only the diagrams needed to explain non-trivial flows. Use pure Mermaid syntax. Common patterns:
+- Sequence (multi-party interactions)
+- Process / state (branching logic or lifecycle)
+- Data / event flow (pipelines, async messaging)
+
+Skip this section entirely for simple CRUD changes.
+> Describe flow-level decisions (e.g., gating conditions, retries) briefly after the diagram instead of restating each step.
 
 ## Requirements Traceability
 
-Map each requirement ID (for example `2.1`) to the design elements that realize it.
+Use this section for complex or compliance-sensitive features where requirements span multiple domains. Straightforward 1:1 mappings can rely on the Components summary table.
+
+Map each requirement ID (e.g., `2.1`) to the design elements that realize it.
 
 | Requirement | Summary | Components | Interfaces | Flows |
 |-------------|---------|------------|------------|-------|
 | 1.1 | | | | |
 | 1.2 | | | | |
 
-> A `large` design has this table (omit it only when a single component satisfies a single requirement); simple 1:1 mappings can live in the Components summary table. A design without the table carries every requirement ID in two places: on the File Structure Plan entry or Design Decision that realizes it, and on the Testing Strategy item that verifies it.
+> Omit this section only when a single component satisfies a single requirement without cross-cutting concerns.
 
 ## Components and Interfaces
 
-Start with a summary table or compact list:
+Provide a quick reference before diving into per-component details.
 
-| Component | Domain/Layer | Intent | Req Coverage | Key Dependencies (P0/P1) | Contracts |
-|-----------|--------------|--------|--------------|--------------------------|-----------|
-| ExampleComponent | UI | Displays XYZ | 1, 2 | GameProvider (P0), MapPanel (P1) | Service, State |
+- Summaries can be a table or compact list. Example table:
+  | Component | Domain/Layer | Intent | Req Coverage | Key Dependencies (P0/P1) | Contracts |
+  |-----------|--------------|--------|--------------|--------------------------|-----------|
+  | ExampleComponent | UI | Displays XYZ | 1, 2 | GameProvider (P0), MapPanel (P1) | Service, State |
+- Only components introducing new boundaries (e.g., logic hooks, external integrations, persistence) require full detail blocks. Simple presentation components can rely on the summary row plus a short Implementation Note.
 
-Components that introduce a new boundary (logic hooks, external integrations, persistence) get a full block below; simple presentation components need only the summary row and a short note. Group blocks by domain or layer, list requirement IDs as `2.1, 2.3`, and reference a shared base interface instead of repeating it.
+Group detailed blocks by domain or architectural layer. For each detailed component, list requirement IDs as `2.1, 2.3` (omit “Requirement”). When multiple UI components share the same contract, reference a base interface/props definition instead of duplicating code blocks.
 
 ### [Domain / Layer]
 
@@ -140,14 +167,18 @@ Components that introduce a new boundary (logic hooks, external integrations, pe
 | Owner / Reviewers | (optional) |
 
 **Responsibilities & Constraints**
-- Primary responsibility, domain boundary and transaction scope, data ownership and invariants
+- Primary responsibility
+- Domain boundary and transaction scope
+- Data ownership / invariants
 
 **Dependencies**
 - Inbound: Component/service name — purpose (Criticality)
 - Outbound: Component/service name — purpose (Criticality)
 - External: Service/library — purpose (Criticality)
 
-**Contracts**: Service [ ] / API [ ] / Event [ ] / Batch [ ] / State [ ]  ← check only the ones that apply, and include only those subsections.
+Summarize external dependency findings here; deeper investigation (API signatures, rate limits, migration notes) lives in `research.md`.
+
+**Contracts**: Service [ ] / API [ ] / Event [ ] / Batch [ ] / State [ ]  ← check only the ones that apply.
 
 ##### Service Interface
 ```typescript
@@ -187,97 +218,115 @@ interface [ComponentName]Service {
 
 ## Data Models
 
-Only the parts of the data landscape that change with this feature. Skip subsections that do not apply.
+Focus on the portions of the data landscape that change with this feature.
 
 ### Domain Model
-- Aggregates and transactional boundaries; entities, value objects, domain events; business rules and invariants
-- A Mermaid diagram when relationships are non-trivial
+- Aggregates and transactional boundaries
+- Entities, value objects, domain events
+- Business rules & invariants
+- Optional Mermaid diagram for complex relationships
 
 ### Logical Data Model
-- Structure: entity relationships and cardinality, attributes and types, natural keys, referential integrity
-- Consistency: transaction boundaries, cascading rules, temporal aspects (versioning, audit)
+
+**Structure Definition**:
+- Entity relationships and cardinality
+- Attributes and their types
+- Natural keys and identifiers
+- Referential integrity rules
+
+**Consistency & Integrity**:
+- Transaction boundaries
+- Cascading rules
+- Temporal aspects (versioning, audit)
 
 ### Physical Data Model
-Include when implementation needs specific storage decisions: table or collection definitions, keys and constraints, indexes, partitioning or sharding, TTL, as fits the store in use.
+**When to include**: When implementation requires specific storage design decisions
+
+**For Relational Databases**:
+- Table definitions with data types
+- Primary/foreign keys and constraints
+- Indexes and performance optimizations
+- Partitioning strategy for scale
+
+**For Document Stores**:
+- Collection structures
+- Embedding vs referencing decisions
+- Sharding key design
+- Index definitions
+
+**For Event Stores**:
+- Event schema definitions
+- Stream aggregation strategies
+- Snapshot policies
+- Projection definitions
+
+**For Key-Value/Wide-Column Stores**:
+- Key design patterns
+- Column families or value structures
+- TTL and compaction strategies
 
 ### Data Contracts & Integration
-- API data transfer: request/response schemas, validation rules, serialization format
-- Event schemas: structure, versioning, compatibility rules
-- Cross-service data: synchronization and consistency strategy
+
+**API Data Transfer**
+- Request/response schemas
+- Validation rules
+- Serialization format (JSON, Protobuf, etc.)
+
+**Event Schemas**
+- Published event structures
+- Schema versioning strategy
+- Backward/forward compatibility rules
+
+**Cross-Service Data Management**
+- Distributed transaction patterns (Saga, 2PC)
+- Data synchronization strategies
+- Eventual consistency handling
+
+Skip subsections that are not relevant to this feature.
 
 ## Error Handling
 
 ### Error Strategy
-Concrete handling and recovery for each error type this feature can produce.
+Concrete error handling patterns and recovery mechanisms for each error type.
 
 ### Error Categories and Responses
-User errors (invalid input, unauthorized, not found), system errors (infrastructure failures, timeouts, exhaustion), and business-logic errors (rule violations, state conflicts), each with the response the user or caller gets. Add a Mermaid flowchart only for complex error scenarios.
+**User Errors** (4xx): Invalid input → field-level validation; Unauthorized → auth guidance; Not found → navigation help
+**System Errors** (5xx): Infrastructure failures → graceful degradation; Timeouts → circuit breakers; Exhaustion → rate limiting  
+**Business Logic Errors** (422): Rule violations → condition explanations; State conflicts → transition guidance
+
+**Process Flow Visualization** (when complex business logic exists):
+Include Mermaid flowchart only for complex error scenarios with business workflows.
 
 ### Monitoring
-Error tracking, logging, and health monitoring for this feature.
-
-## Lean Model
-
-_Only for a Lean target (`rules/lean.md`)._ The model is in `lean/Models/<name>/`.
-
-| Condition | Meaning | Requirements |
-|-----------|---------|--------------|
-
-The statements, copied from `Statements.lean`; the conditions without a proof and the test that checks each; the criteria that state a rule but have no condition, with the reason.
+Error tracking, logging, and health monitoring implementation.
 
 ## Testing Strategy
 
-Say what verifies each acceptance criterion. Every item names the behavior it checks, the interface it is checked through, the test or check that shows it, and the requirement IDs it covers (`1.1, 1.2`); every requirement ID appears on at least one item.
-
-### Test Interfaces
-
-The interfaces this spec's tests are written against. Tests call these and nothing behind them; tasks, implementation, review, and validation all read this table.
-
-| Interface | Contract | Status | Fixed value | Calls | Requirements |
-|-----------|----------|--------|-------------|-------|--------------|
-| `report.main` | `main(argv, deps) -> int`; the function the `report` command hands its arguments to; writes the report to stdout | Extended | `"SKELETON report"` on stdout when `--format json` is given | — | 1.1, 1.2, 2.1 |
-
-- **Interface**: the outermost function of the feature, by the name the code uses: the function an HTTP route, a command launch, or a screen event hands the request to (for a feature whose behavior is the screen, the screen's component). Tests call it in their own process. No inner function is listed; a shared module may list its own outermost function (`rules/test-rules.md`, "Entry points").
-- **Contract**: inputs, outputs, and errors, as far as a test needs them. When a `large` design states the contract under `Components and Interfaces`, write where it is there instead of repeating it.
-- **Status**: `New` (a new entry point), `Extended` (an existing entry point that gets a new input, option, or path), or `Existing` (the shape of the entry point stays; only its behavior changes).
-- **Fixed value**: for `New` and `Extended`, the value the skeleton returns before the real implementation exists. An `Extended` interface returns it only when the added input, option, or path is used. An interface that returns what another listed interface (a shared module's) gives it has `passes on <interface>`. `Existing` has `—`.
-- **Calls**: the interfaces of this table that this one calls, so that the chain from the feature's function to the shared modules it calls can be followed. `—` when it calls none.
-- **Requirements**: the requirement IDs whose behavior is verified through this interface.
-
-A spec that adds or changes no code interface has one line in place of the table: `No test interface: <reason>`.
-
-### Test Boundaries
-
-The places where the feature's code leaves its process. Tests replace these and nothing else; a few tests cross each one for real (`rules/test-rules.md`, "Boundaries and fakes").
-
-| Boundary | Real check | Fake | Requirements |
-|----------|------------|------|--------------|
-| Starting a process (`deps.run`) | one test that runs a short real command and reads its output | a `run` that returns a fixed output and exit code | 1.1, 2.1 |
-| Clock (`deps.clock`) | none | a fake clock the test advances | 2.1 |
-
-- **Boundary**: one of four kinds (starting another process, writing a file, the network and HTTP ports, the clock), and the parameter, object, or function the code crosses it through.
-- **Real check**: the few tests that cross the boundary for real; they carry the mark `boundary`. `none` when no test needs to, for example a clock that is only passed through.
-- **Fake**: what every other test puts in place of the boundary.
-- **Requirements**: the requirement IDs whose tests use the boundary.
-
-A spec whose code crosses no boundary has one line in place of the table: `No test boundary: <reason>`.
-
-### Items (grouped by interface; adapt the grouping to fit the domain)
-- Per interface of the table: the behaviors verified through it, 3–5 items each, starting from the outermost interface
-- Flows that cross several interfaces (if applicable): 3–5 items, each naming the interface the test enters through
-- Boundary checks (if applicable): the marked real checks of `### Test Boundaries`, the fewest that show each boundary behaves as its fake assumes
-- Performance/Load (if applicable): 3–4 items, measured by a benchmark or load run outside the test suite; no test compares times (`rules/test-rules.md`, Tests not to write)
+### Default sections (adapt names/sections to fit the domain)
+- Unit Tests: 3–5 items from core functions/modules (e.g., auth methods, subscription logic)
+- Integration Tests: 3–5 cross-component flows (e.g., webhook handling, notifications)
+- E2E/UI Tests (if applicable): 3–5 critical user paths (e.g., forms, dashboards)
+- Performance/Load (if applicable): 3–4 items (e.g., concurrency, high-volume ops)
 
 ## Optional Sections (include when relevant)
 
 ### Security Considerations
-_For features handling auth, sensitive data, external integrations, or permissions. Record only decisions unique to this feature; baseline controls live in steering._
+_Use this section for features handling auth, sensitive data, external integrations, or user permissions. Capture only decisions unique to this feature; defer baseline controls to steering docs._
+- Threat modeling, security controls, compliance requirements
+- Authentication and authorization patterns
+- Data protection and privacy considerations
 
 ### Performance & Scalability
-_When there are performance targets, high load, or scaling concerns: targets, how they are measured, and the feature-specific trade-offs._
+_Use this section when performance targets, high load, or scaling concerns exist. Record only feature-specific targets or trade-offs and rely on steering documents for general practices._
+- Target metrics and measurement strategies
+- Scaling approaches (horizontal/vertical)
+- Caching strategies and optimization techniques
 
 ### Migration Strategy
-When schema or data moves: phases, rollback triggers, validation checkpoints (a Mermaid flowchart helps).
+Include a Mermaid flowchart showing migration phases when schema/data movement is required.
+- Phase breakdown, rollback triggers, validation checkpoints
 
 ## Supporting References (Optional)
-- Create this section only when keeping the material in the main body would hurt readability (very long type definitions, vendor option matrices, exhaustive schema tables). Decisions stay in the main sections; link here from the text.
+- Create this section only when keeping the information in the main body would hurt readability (e.g., very long TypeScript definitions, vendor option matrices, exhaustive schema tables). Keep decision-making context in the main sections so the design stays self-contained.
+- Link to the supporting references from the main text instead of inlining large snippets.
+- Background research notes and comparisons continue to live in `research.md`, but their conclusions must be summarized in the main design.

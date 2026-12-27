@@ -1,0 +1,9 @@
+interview: '{{SPEC_NAME}}'
+purpose: |
+  {{この質問で決めること。2〜3文}}
+findings:
+- |
+  {{調査して分かった事実と、その出典。なければ findings: [] と書く}}
+assumptions:
+- |
+  {{質問せずに進める前提。なければ assumptions: [] と書く}}
