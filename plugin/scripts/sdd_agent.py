@@ -674,13 +674,7 @@ def watch(args: argparse.Namespace, handle: Any = None) -> None:
         beat(args)
 
 
-WORK = {  # what an agent of each role works by, in the plugin's folder
-    "orchestrator": "skills/kiro-orchestration/SKILL.md",
-    "spec-manager": "agents/kiro-spec-manager.md",
-    "validator": "agents/kiro-validator.md",
-    "reflector": "agents/kiro-reflector.md",
-}
-CALLED = """You are the agent "{name}" (role: {role}) of project {project} on the SDD dashboard.{how}
+CALLED = """You are the agent "{name}" (role: {role}) of project {project} on the SDD dashboard.
 
 Rules:
 - You talk with people and with the other agents only through the comments of the dashboard's issues. The last text you print is posted as it is, as your comment on {where}. Write it in the language of the comment you answer.
@@ -699,21 +693,6 @@ LATER: list[dict[str, Any]] = []
 def told(**state: str) -> None:
     """Beat in the middle of an answer. A beat hands over what arrived meanwhile: keep it for after."""
     LATER.extend(beat(argparse.Namespace(step=None, **state))["messages"])
-
-
-def plugin_folder(claude: str) -> Path | None:
-    """The plugin's folder: the one this client is in, or, for the copy in `.sdd`, where Claude Code installed it."""
-    import subprocess
-
-    beside = Path(__file__).resolve().parent.parent
-    if (beside / WORK["orchestrator"]).is_file():
-        return beside
-    try:
-        listed = subprocess.run([claude, "plugin", "list", "--json"], capture_output=True, text=True, encoding="utf-8", timeout=60, check=False)  # noqa: S603
-        found = [Path(one["installPath"]) for one in json.loads(listed.stdout) if one.get("installPath") and one.get("id", "").startswith("sdd@")]
-    except (OSError, ValueError, AttributeError, subprocess.TimeoutExpired):
-        return None
-    return next((folder for folder in found if (folder / WORK["orchestrator"]).is_file()), None)
 
 
 def answer(args: argparse.Namespace, message: dict[str, Any]) -> None:
@@ -739,30 +718,25 @@ def answer(args: argparse.Namespace, message: dict[str, Any]) -> None:
         text = "Could not run: the `claude` command was not found on this machine."
     else:
         role = agent["role"] or ""
-        folder = plugin_folder(claude)
-        # The files are named, because the skill of the orchestrator can only be started by a person.
-        named = [f"`{(folder / file).as_posix()}`" for file in (WORK.get(role), "rules/dashboard.md") if file] if folder else []
-        how = f" Before your first step in this session, read {' and '.join(named)} with the Read tool, and work by them from then on: the comment below is the request. `${{CLAUDE_PLUGIN_ROOT}}`, and the folder that `rules/…` is in, is `{folder.as_posix()}`." if folder else ""
         python = "python" if os.name == "nt" else "python3"
         script = (agent["folder"].parent.parent / "sdd_agent.py").resolve().as_posix()
         client = f"{python} {shlex.quote(script)} --as {agent['id']}"
         session = agent["folder"] / "session"
         resumed = session.exists()
         fresh = "" if resumed or not where else f"This session is new: first run `{client} ticket {where}`, which prints the notes kept on the issue and the comments you have not read. "
-        prompt = CALLED.format(name=agent["name"], role=role, project=agent["project"], how=how, fresh=fresh, client=client,
+        prompt = CALLED.format(name=agent["name"], role=role, project=agent["project"], fresh=fresh, client=client,
                                where=where or "(a message)", by=message.get("by") or "a user", text=message["text"])  # fmt: skip
         if not resumed:
             session.write_text(str(uuid.uuid4()), encoding="utf-8")
         command = [claude, "-p", "--permission-mode", args.permission_mode]
-        # What the prompt tells it to do has to be allowed: reading the plugin's files, and its own issues.
-        allowed = [f"Bash({client} ticket *)"]
-        if folder:
-            drive = folder.drive.rstrip(":").lower()  # Windows: C:/x is //c/x in a permission rule
-            path = "/".join([drive, *folder.parts[1:]] if drive else folder.parts[1:])
-            allowed.append(f"Read(//{path}/**)")
-        command += ["--allowedTools", *allowed]
+        command += ["--allowedTools", f"Bash({client} ticket *)"]  # what the prompt tells it to run
         command += ["--agent", f"sdd:kiro-{role}"] if role in ("spec-manager", "validator", "reflector") else []
-        command += ["--resume" if resumed else "--session-id", session.read_text(encoding="utf-8").strip()]
+        # The orchestrator works by a skill that only a person may start: called as one types it, once per session.
+        started, name = agent["folder"] / "skill", session.read_text(encoding="utf-8").strip()
+        if role == "orchestrator" and (not started.exists() or started.read_text(encoding="utf-8") != name):
+            prompt = f"/sdd:kiro-orchestration {prompt}"
+            started.write_text(name, encoding="utf-8")
+        command += ["--resume" if resumed else "--session-id", name]
         told(state="working", activity=where)
         busy = threading.Event()
 
