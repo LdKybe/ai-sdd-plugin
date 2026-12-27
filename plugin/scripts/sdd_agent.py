@@ -217,11 +217,13 @@ def issued(result: dict[str, Any]) -> dict[str, Any]:
     return {"access_token": got["AccessToken"], "expires_in": got.get("ExpiresIn", 3600), "refresh_token": got.get("RefreshToken")}
 
 
-def ask(api: str, path: str, body: dict[str, Any]) -> dict[str, Any]:
-    """A call to the dashboard that needs no token: a machine that is not connected yet has none."""
-    request = urllib.request.Request(  # noqa: S310
-        api + path, method="POST", data=json.dumps(body).encode(), headers={"content-type": "application/json"}
-    )
+def ask(api: str, path: str, body: dict[str, Any], usage_key: str = "") -> dict[str, Any]:
+    """A call to the dashboard that needs no token: a machine that is not connected yet has none.
+
+    `usage_key` is the API key the dashboard's gateway meters these calls by. It is no credential.
+    """
+    headers = {"content-type": "application/json"} | ({"x-api-key": usage_key} if usage_key else {})
+    request = urllib.request.Request(api + path, method="POST", data=json.dumps(body).encode(), headers=headers)  # noqa: S310
     try:
         with urllib.request.urlopen(request, timeout=30) as response:  # noqa: S310
             return json.loads(response.read() or b"{}")
@@ -244,9 +246,13 @@ def connect(args: argparse.Namespace) -> None:
 
     api, site = args.api.rstrip("/"), args.site.rstrip("/")
     try:
-        started = ask(api, "/connect", {"machine": platform.node()})
+        started = ask(api, "/connect", {"machine": platform.node()}, args.usage_key)
     except ValueError as error:
-        sys.exit(f"The dashboard did not start the connection ({error}). It may be older than this plugin.")
+        why = {
+            "HTTP 403": "The dashboard wants the usage key: copy the agent's prompt or command from its card again, and run the `login` it gives.",
+            "HTTP 429": "Too many connections were asked for; the dashboard's limit for them is reached. Try again later.",
+        }.get(str(error), "It may be older than this plugin.")
+        sys.exit(f"The dashboard did not start the connection ({error}). {why}")
     except ConnectionError as error:
         sys.exit(f"The dashboard could not be reached ({error}).")
     code, secret = started["user_code"], started["device_code"]
@@ -261,7 +267,7 @@ def connect(args: argparse.Namespace) -> None:
     while time.time() < until:
         time.sleep(started.get("interval", 3))
         try:
-            state = ask(api, "/connect/poll", {"device_code": secret})
+            state = ask(api, "/connect/poll", {"device_code": secret}, args.usage_key)
         except (ValueError, ConnectionError):
             continue
         if state.get("status") == "approved":
@@ -859,6 +865,7 @@ def main() -> None:
     signing = commands.add_parser("login", help="connect this machine to your sign-in to the dashboard, once per machine")
     signing.add_argument("--api", required=True, help="the dashboard's address for agents")
     signing.add_argument("--site", default="", help="the dashboard's address: you connect this machine there with a button")
+    signing.add_argument("--usage-key", default="", help="the key the dashboard meters connections by, as the agent's card gives it; no credential")
     signing.add_argument("--sign-in", default="", help="(older dashboards) the address of the sign-in page")
     signing.add_argument("--client", default="", help="(older dashboards) the id of the sign-in's app client")
     signing.add_argument("--no-browser", action="store_true", help="print the address instead of opening a browser")
