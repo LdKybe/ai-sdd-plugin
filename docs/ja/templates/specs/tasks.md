@@ -1,22 +1,24 @@
 # Implementation Plan(実装の計画)
 
-- [ ] {{MAJOR_NUMBER}}. {{MAJOR_TASK_SUMMARY}}
-- [ ] {{MAJOR_NUMBER}}.{{SUB_NUMBER}} {{SUB_TASK_DESCRIPTION}}
-  - {{DETAIL_ITEM}}
-  - {{OBSERVABLE_COMPLETION_CONDITION}}
-  - _Boundary: {{COMPONENTS_OR_FILES}}_
-  - _Depends: {{TASK_IDS}}_
-  - _Interfaces: {{TEST_INTERFACE_NAMES}}_
+## タスクの形のテンプレート
+
+作業の分け方に合うパターンを使う:
+
+### メジャータスクだけ
+- [ ] {{NUMBER}}.{{PARALLEL_MARK}} {{TASK_DESCRIPTION}}
+  - {{DETAIL_ITEM_1}}(詳しい内容は、必要なときだけ入れる。タスクだけで通じるなら、箇条書きを省略する。)
   - _Requirements: {{REQUIREMENT_IDS}}_
 
-## Implementation Notes(実装のメモ)
+### メジャータスクとサブタスクの構成
+- [ ] {{MAJOR_NUMBER}}. {{MAJOR_TASK_SUMMARY}}
+- [ ] {{MAJOR_NUMBER}}.{{SUB_NUMBER}}{{SUB_PARALLEL_MARK}} {{SUB_TASK_DESCRIPTION}}
+  - {{DETAIL_ITEM_1}}
+  - {{DETAIL_ITEM_2}}
+  - {{OBSERVABLE_COMPLETION_ITEM}}(詳しい内容の1つ以上に、このタスクの、外から見える完了の条件を書く。)
+  - _Boundary: {{COMPONENT_NAMES}}_((P) のタスクだけ。範囲が明らかなら省略する。)
+  - _Depends: {{TASK_IDS}}_(境界をまたぐ、分かりにくい依存だけ。ほとんどのタスクでは省略する。)
+  - _Requirements: {{REQUIREMENT_IDS}}_(ID だけ。説明や括弧を追加しない。)
 
-<!--
-項目が1つだけのメジャータスクにはサブタスクを作成しない。並行して実行できるタスクの番号の後に " (P)" を付ける。
-"- [ ]*" は任意のテストタスクを示す。
-_Boundary:_ は (P) タスクでは必須。_Depends:_ は順序から分からない場合だけ。_Interfaces:_ は設計に
-Test Interfaces の表がある場合。_Behavior check: <復元できなくなるもの>_ は、git で元に戻せないタスクの直前だけ。
-実装中に記載するもの: _Reviewed: <short SHA>_ と _Blocked: <reason>_。Lean の対象ではさらに
-_Lean baseline: <short SHA>_、_Conditions pending: <names>_、_Conditions approved: <names> @ <short SHA>_。
-本物のファイルからは、このコメントを取り除く。
--->
+> **並行のマーカー**: 並行して実行できるタスクでは、タスクの番号のすぐあとに ` (P)` を入れる。`--sequential` で実行するときは付けない。
+>
+> **任意のテスト**: サブタスクが、受け入れ条件に結び付いた、先送りできるテストの作業なら、チェックボックスを `- [ ]*` にし、参照する要件を詳しい内容の箇条書きで説明する。

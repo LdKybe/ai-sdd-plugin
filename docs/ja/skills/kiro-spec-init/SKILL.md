@@ -1,24 +1,51 @@
 ---
 name: kiro-spec-init
-description: ブリーフまたはプロジェクトの説明から、新しいスペックのフォルダと初期ファイルを作成する。
-argument-hint: <機能名またはプロジェクトの説明>
+description: 詳しいプロジェクトの説明から、新しいスペックを開始する
+allowed-tools: Bash, Read, Write, Glob, AskUserQuestion
+argument-hint: <プロジェクトの説明>
 ---
 
-パス: `${CLAUDE_PLUGIN_ROOT}` は、このプラグインのフォルダを指す。プラグインのルールとテンプレートのファイルの中にある `rules/…`、`templates/…`、`scripts/…` は、このプラグインの同じ名前のフォルダを指す。
+# スペックを開始する
 
-作業場所: スペックは、`${CLAUDE_PLUGIN_ROOT}/rules/workspace.md` のとおり、専用のブランチ `spec/<name>` と専用の git ワークツリーで書き、作る。スペックの最初のファイルを書く前に用意し、そこで作業する。
+<instructions>
+## 中心の仕事
+プロジェクトの説明($ARGUMENTS)から、重ならない機能名を作り、スペックの構成を用意する。
 
-# kiro-spec-init
+## 実行の手順
+1. **ブリーフを確認する**: `.kiro/specs/{feature-name}/brief.md` があれば(`/sdd:kiro-discovery` が作ったもの)読む。ブリーフには、discovery の会話で決まった問題、アプローチ、範囲、制約がある。これでプロジェクトの説明を埋め、ブリーフがすでに回答している確認の質問を省略する。
+2. **意図を明確にする**: requirements.md の Project Description には、3つの要素が必要である。(a) 誰がその問題を抱えているか、(b) 今の状況、(c) 何が変わるべきか。brief.md があって、これらを満たしているなら、手順3へ進む。そうでなければ、進む前にユーザーに質問する。必要なだけ質問し、足りない所を自分の思い込みで埋めない。
+3. **重ならないことを確認する**: `.kiro/specs/` に名前の衝突がないかを見る。フォルダがすでにあり、`brief.md` だけがある(`spec.json` がない)なら、そのフォルダを使う(discovery が作ったもの)。
+4. **フォルダを作る**: `.kiro/specs/[feature-name]/`(discovery がすでに作っていれば省略する)
+5. **テンプレートからファイルを作る**:
+   - `${CLAUDE_PLUGIN_ROOT}/templates/specs/init.json` を読む
+   - `${CLAUDE_PLUGIN_ROOT}/templates/specs/requirements-init.md` を読む
+   - プレースホルダーを置き換える:
+     - `{{FEATURE_NAME}}` → 作った機能名
+     - `{{TIMESTAMP}}` → 今の時刻(ISO 8601)
+     - `{{PROJECT_DESCRIPTION}}` → brief.md があればその内容、なければ $ARGUMENTS
+     - `{{LANG_CODE}}` → 言語コード(ユーザーの入力の言語から判断する。デフォルトは `en`)
+   - `spec.json` と `requirements.md` をスペックのフォルダに書く
 
-`spec.json` と、プロジェクトの説明だけを含む `requirements.md` を作成する。残りは後続のスキルが作成する。
+## 重要な制約
+- 要件、設計、タスクを作らない。このスキルが作るのは、spec.json と requirements.md だけである。
+</instructions>
 
-1. **説明。** 引数が `.kiro/specs/` のフォルダ名を指すか一致する場合は、`brief.md` と確定済みの質問を読む。これを説明とする。説明には、誰が問題を抱えているか、現在の状況、何を変えるべきかが必要である。不足があれば、判断が必要な質問として確認し(`${CLAUDE_PLUGIN_ROOT}/rules/qa-record.md`)、停止する。未回答の質問がある間はファイルを作成しない。
-2. **名前。** ケバブケース、2〜4語。`spec.json` が存在しない既存フォルダは、そのまま使用する。他のスペックが同じ名前を使用している場合は `-2` を付け、その旨を伝える。
-3. **ファイル。** `${CLAUDE_PLUGIN_ROOT}/templates/specs/init.json` と、同じフォルダの `requirements-init.md` を記入する。
-   - `{{TIMESTAMP}}`: 現在の UTC 時刻、ISO 8601 形式(`date -u +%Y-%m-%dT%H:%M:%SZ`)。
-   - `{{LANGUAGE}}`: ユーザーが使用する言語のコード(`ja`、`en` など)。スペック文書はこの言語で記述する。
-   - `{{COMMIT}}`: `git rev-parse HEAD`。まだコミットがない場合はキーを省略し、既存の動作の最終確認に基点がないことを伝える。
-   - `{{PROJECT_DESCRIPTION}}`: ブリーフがある場合は1段落の要約、ない場合はユーザーの文を原文のまま記載する。
-   - ブリーフに `## Change Size` があれば、`change_size` と `change_size_reason` を追加する。`## Lean` があれば、`lean_target`(`true` または `false`)と `lean_target_reason` を追加する。
+## 出力の説明
+`spec.json` で指定された言語で、次の構成で出力する:
 
-名前、ファイル、次のコマンド `/sdd:kiro-spec-requirements <feature>` を報告する。
+1. **作った機能名**: `feature-name` の形で、1〜2文の理由を付ける
+2. **プロジェクトの要約**: 短い要約(1文)
+3. **作ったファイル**: 全体のパスを付けた箇条書き
+4. **次の手順**: `/sdd:kiro-spec-requirements <feature-name>` を示すコマンドのブロック
+
+**形の要件**:
+- Markdown の見出し(##、###)を使う
+- コマンドはコードブロックに入れる
+- 出力全体を簡潔にする(250語未満)
+- `spec.json.language` の言語で、明確な専門的な言葉を使う
+
+## 安全とフォールバック
+- **機能名が不明確な**: 機能名を決めきれないときは、2〜3個の案を出し、ユーザーに選んでもらう
+- **テンプレートがない**: `${CLAUDE_PLUGIN_ROOT}/templates/specs/` にテンプレートのファイルがなければ、足りないファイルのパスを書いたエラーを報告し、リポジトリの用意を確認するよう推奨する
+- **フォルダの衝突**: 機能名がすでにあれば、数字を後ろに付け(例: `feature-name-2`)、衝突を自動で解決したことをユーザーに通知する
+- **書き込みの失敗**: パスを書いたエラーを報告し、権限かディスクの空きを確認するよう推奨する

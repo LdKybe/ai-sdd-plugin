@@ -4,7 +4,8 @@
 EARS(Easy Approach to Requirements Syntax)は、スペック駆動の開発で、受け入れ条件を書く標準の形である。
 
 EARS のパターンは、要件の論理の構造(条件 + 主語 + 応答)を表すもので、特定の言葉には結び付いていない。
-各受け入れ条件は、スペックの言語の自然な1文で記述し、パターンの順序(条件、主語となるシステム、応答)を維持する。同じパターンには一貫して同じ言い回しを使用し、イベント、状態、望ましくないケース、オプションを読者が区別できるようにする。英語以外の言語では、`When`、`If`、`While`、`Where`、`shall` を文中に残さない。
+受け入れ条件はすべて、スペックに設定された言語で書く(たとえば `spec.json.language`)。
+EARS のトリガーの語と定型句(`When`、`If`、`While`、`Where`、`The system shall`、`The [system] shall`)は英語のまま残し、変わる部分(`[event]`、`[precondition]`、`[trigger]`、`[feature is included]`、`[response/action]`)だけを対象の言語にする。トリガーの語や英語の定型句の中に、対象の言語の文を混ぜない。
 
 ## 主な EARS のパターン
 
