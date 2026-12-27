@@ -23,7 +23,7 @@ Without `--auto`, the only stop is the user's approval of the requirements. `--a
    - Only the task plan is affected: repair `tasks.md` once, commit it, and have it reviewed again.
    - A real gap in the requirements or the design, or a finding left after the repair: stop, name the exact finding and the command that fixes it (`/sdd:kiro-spec-design {feature}` or `/sdd:kiro-spec-tasks {feature}`). Do not call the spec ready for implementation.
 
-**When a phase stops**, with an open question in the QA record (`${CLAUDE_PLUGIN_ROOT}/rules/qa-record.md`), a failed review, an error, or the user's no, the run ends there, also with `--auto`. Say which phase stopped and why, with the error, what is done, what is open, and the command to continue with.
+**When a phase stops**, with an open question in the QA record (`${CLAUDE_PLUGIN_ROOT}/rules/qa-record.md`), a failed review, an error, or the user's cancellation, the run ends there, also with `--auto`. Say which phase stopped and why, with the error, what is done, what is open, and the command to continue with.
 
 ## Output
 

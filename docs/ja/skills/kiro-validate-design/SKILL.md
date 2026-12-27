@@ -45,7 +45,7 @@ metadata:
 ### 3. 判定し、次の手順を示す
 
 理由を付けて明確な GO/NO-GO を示し、その後:
-- **GO**: 合意した改善があれば適用し、`/sdd:kiro-spec-tasks {feature}` に進む。そこで設計が承認済みとして記録される(`-y` が承認するのは要件だけである)。
+- **GO**: 合意した改善があれば適用し、`/sdd:kiro-spec-tasks {feature}` に進む。そこで設計が承認済みとして記録される。
 - **NO-GO**: 重大な問題に対処し、`/sdd:kiro-spec-design {feature}` を再実行した後、`/sdd:kiro-validate-design {feature}` で再検証する。
 
 ## 出力

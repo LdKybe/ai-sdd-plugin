@@ -42,7 +42,7 @@ Without a known command for A or D, or the environment it needs: `MANUAL_VERIFY_
 
 **Judgment**
 - **E. Integration**: data shapes, contracts, naming, error codes, and shared state (schemas, config, environment) agree between tasks, and they meet at the intended seams. No orphaned code and no conflicting or duplicate implementations are left.
-- **F. Requirements**: map every acceptance criterion to its completed task, to the code that implements it and to a test or check that shows it. One without either is a gap, also when several tasks each cover a part.
+- **F. Requirements**: map every acceptance criterion to its completed task, to the code that implements it and to a test or check that shows it. One that lacks any of these is a gap, also when several tasks each cover a part.
 - **G. Design**: components, integration patterns, dependency direction, and the File Structure Plan match `design.md`.
 - **Boundary**: compare with `Boundary Commitments`, `Out of Boundary`, `Allowed Dependencies`, and `Revalidation Triggers`. Look for responsibility one area took from another, workarounds for this feature placed upstream, and undeclared dependencies or shared ownership. When a trigger fired, check that the specs it affects were really checked again.
 - **Test rules**: the tests the feature added or changed follow `${CLAUDE_PLUGIN_ROOT}/rules/test-rules.md`. A broken rule is `NO-GO`.

@@ -45,7 +45,7 @@ Follow the process in `rules/design-review.md`: Analysis → Critical Issues →
 ### 3. Decide and point to the next step
 
 Give a clear GO/NO-GO decision with its rationale, then:
-- **GO**: apply agreed improvements if any, then `/sdd:kiro-spec-tasks {feature}`, which records the design as approved (`-y` would only approve the requirements).
+- **GO**: apply agreed improvements if any, then `/sdd:kiro-spec-tasks {feature}`, which records the design as approved.
 - **NO-GO**: address the critical issues, re-run `/sdd:kiro-spec-design {feature}`, then validate again with `/sdd:kiro-validate-design {feature}`.
 
 ## Output

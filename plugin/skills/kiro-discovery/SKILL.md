@@ -29,7 +29,7 @@ Read only the outline: name, phase, and approvals in each `.kiro/specs/*/spec.js
 ### Step 2: Decide the path
 
 - **No spec**: a bug fix, a config change, a simple refactoring, or a trivial addition, with no part that needs a spec. Recommend doing it directly, and stop.
-- **One spec**: the request does not overlap with an existing spec and fits in one spec, also when that spec has several seams inside.
+- **One spec**: the request fits in one spec, also when it changes an existing feature or has several seams inside.
 - **Several specs**: it spans several domains, or one spec would need 20 tasks or more. Small items that need no spec are listed separately.
 
 ### Step 3: Load what the interview needs
@@ -40,7 +40,7 @@ Read `product.md`, `tech.md`, the requirements of neighboring specs, and `.kiro/
 
 Steps 4 to 6 are one interview: call the `grilling` skill with the Skill tool and ask in rounds, not one question at a time. Before a round, walk through the finished thing as the user would use it, from first use to last, and add what is still undecided. Check that following every recommended answer works. When every question is settled, go on without asking for a last confirmation.
 
-Cover, boundaries before details: who has the problem and what it costs them; what should be true when it is done; where the work could be split (look for seams, do not assign owners yet); what is out; what extends existing features and what is new; what it depends on and what will depend on it; constraints (technology, timeline, compatibility). Ask only what you cannot infer from what you loaded, and do not fill a gap with your own assumption. When the description is already clear, go on to Step 5.
+Cover, boundaries before details: who has the problem and what it costs them; what should be true when it is done; where the work could be split (look for seams, do not assign owners yet); what is out; what extends existing features and what is new; what it depends on and what will depend on it; constraints (technology, timeline, compatibility). Ask only what you cannot infer from what you loaded, and do not fill a gap with your own assumption. When the walk-through leaves nothing undecided, go on to Step 5.
 
 `rules/discovery-research.md` in this skill's folder says when to research similar systems (here), technology options and viability (Step 5), and how.
 
