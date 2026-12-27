@@ -40,12 +40,13 @@ Reuse what the conversation already holds. Read further steering files only when
 
 Read `rules/ears-format.md` and `rules/requirements-review-gate.md` in this skill's folder, and `${CLAUDE_PLUGIN_ROOT}/templates/specs/requirements.md`. If the template is missing, say so with its path, and use a basic structure.
 
-Where it keeps exploration out of this conversation, have subagents return short summaries (under 150 lines): existing features, interfaces, and patterns in the code that the requirements touch; outside knowledge of the domain, such as standards; the parts of many steering files that matter here. Not for a new project with little code. Bring the results together before you draft.
+Where it keeps exploration out of this conversation, have subagents return short summaries (under 150 lines): existing features, interfaces, and patterns in the code that the requirements touch; when it is needed, outside knowledge of the domain (requirements, standards, best practices); the parts of many steering files or playbooks that matter here. Not for a new project with little code. Bring the results together before you draft.
 
 ### Step 3: Draft
 
 Keep the draft in the conversation until the review gate passes.
 
+- The requirements are aligned with the steering context.
 - Group related behavior into requirements. Each heading starts with a numeric ID ("Requirement 1"), never a letter; change existing ones to numbers and keep the mapping.
 - Every criterion is in EARS form, testable, and has one meaning, with a fitting subject (for software, the system or service).
 - Besides the template's sections, the document has:

@@ -33,8 +33,9 @@ Write `.kiro/specs/{feature}/tasks.md`: the requirements and the design as tasks
 The documents and the rules can be read in parallel; bring the findings together before you draft. Follow `rules/tasks-generation.md`. Keep the draft in the conversation; do not write `tasks.md` before the independent review returned `PASS`.
 
 - **Phases, the skeleton task, where tests are written, and `_Interfaces:_`** follow "Tasks" in `test-interfaces.md`.
+- **`_Boundary:_`** is required for a `(P)` task and recommended for all.
 - **Size**: a sub-task is 1-3 hours of work inside one responsibility boundary, with a deliverable that can be verified and at least one detail bullet that says what "done" looks like. Work that crosses boundaries is an explicit integration task.
-- **Nothing is assumed to exist**: scaffolding, manifests, a runtime, an SDK, build configuration, or host integration a task needs is a task before it.
+- **Nothing is assumed to exist**: scaffolding, manifests, a runtime, an SDK, framework setup, build configuration or another config file, or host integration a task needs is a task before it.
 - **Requirement IDs** are listed as numbers only, separated by commas. If a requirement has no numeric ID, stop and have `requirements.md` fixed.
 - **Dependencies** across boundaries that the order does not show are declared with `_Depends: X.X_`. `(P)` marks the tasks that meet the parallel criteria; say what prevents it where a task only looks parallel. With `--sequential`, use no `(P)`.
 - **Coverage without a components section** (a `standard` design): check it against every file of the File Structure Plan, every decision that constrains the implementation, and every item of the Testing Strategy. `_Boundary:_` then names a file or a directory of the File Structure Plan. Do not send a design back for a section its size leaves out.
@@ -43,7 +44,7 @@ The documents and the rules can be read in parallel; bring the findings together
 
 ### Step 3: Review the plan
 
-Run the Task Plan Review Gate of `rules/tasks-generation.md`: every requirement ID and every component, contract, integration point, runtime prerequisite, and validation concern of the design is covered, every task can be carried out as written, and the markers match the dependencies. Repair and run it again, at most 2 repair passes.
+Run the Task Plan Review Gate of `rules/tasks-generation.md`: every requirement ID and every component, contract, integration point, runtime prerequisite, and validation concern of the design is covered, every task can be carried out as written, and the markers match the dependencies. Repair and run it again, at most 2 repair passes. When a requirement still has no task, warn the user, and have them confirm that the gap is intentional, or make the tasks again.
 
 ### Step 3.5: Independent review
 
@@ -66,4 +67,4 @@ Only after `PASS` and once the wording is settled: in `spec.json`, set `phase: "
 
 ## Output
 
-Under 200 words, in the language of `spec.json`: the path, the number of major tasks and sub-tasks, the major groups, which tasks are `(P)`, the average size of a sub-task, that every requirement and the design are covered, that the dependencies and runtime prerequisites were checked, where the tests are, the verdicts of the reviews, and the next command: `/sdd:kiro-impl {feature}`, or `/sdd:kiro-impl {feature} 1.1,1.2` for some tasks only.
+Under 200 words, in the language of `spec.json`: the path, the number of major tasks and sub-tasks, the major groups, which tasks are `(P)`, the average size of a sub-task, that every requirement and the design are covered, that the dependencies and runtime prerequisites were checked, where the tests are, the verdicts of the reviews, and the next command: `/sdd:kiro-impl {feature}`, or `/sdd:kiro-impl {feature} 1.1,1.2` for some tasks only. For changes, run this skill again.

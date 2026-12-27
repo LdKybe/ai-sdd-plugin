@@ -9,7 +9,7 @@ Paths: `${CLAUDE_PLUGIN_ROOT}` is this plugin's folder. Inside its rule and temp
 
 # kiro-validate-impl
 
-The last gate of a spec. Tasks were reviewed one by one; this looks for what shows only when they are seen together, and does not repeat the review of single files.
+The last gate of a spec. Tasks were reviewed one by one; this looks for what shows only when they are seen together, and does not repeat the review of single tasks and files.
 
 ## Rules that always hold
 
@@ -34,17 +34,17 @@ The checks do not depend on each other. For a larger feature, give them to subag
 - **A. Tests**: the full suite. A failure is `NO-GO`.
 - **B. Leftovers**: `grep -rn "TBD\|TODO\|FIXME\|HACK\|XXX"` over the feature's files. What this feature added is a warning.
 - **C. Secrets**: `grep -rni "password\s*=\|api_key\s*=\|secret\s*=\|token\s*="` over the same files. A match that is not a reference to an environment variable is critical.
-- **D. Smoke**: start the real thing and reach its first usable state (open the page without console errors, launch the app to its first window, run the CLI with `--help`, call the health endpoint). A crash, a module that does not load, or missing configuration is `NO-GO`.
+- **D. Smoke**: start the real thing and reach its first usable state (open the page without console errors, launch the app to its first window, run the CLI with `--help`, call the health endpoint, use a mobile simulator or e2e harness if one already exists). A crash, an unhandled exception, a module that does not load, or missing configuration is `NO-GO`.
 - **Quality gate**: `${CLAUDE_PLUGIN_ROOT}/rules/quality.md` with the `final` scopes of `.kiro/settings/quality.yaml` (coverage, mutation testing, function size). A failure, also "not measured", is `NO-GO`.
 - **Lean**: for a target, "Final validation" in `${CLAUDE_PLUGIN_ROOT}/rules/lean.md`.
 
 Without a known command for A or D, or the environment it needs: `MANUAL_VERIFY_REQUIRED`, with the missing command.
 
 **Judgment**
-- **E. Integration**: data shapes, contracts, naming, error codes, and shared state (schemas, config, environment) agree between tasks, and they meet at the intended seams. No orphaned code and no conflicting or duplicate implementations are left.
+- **E. Integration**: data flows between the components, and data shapes, contracts, naming, error codes, and shared state (schemas, config, environment) agree between tasks, and they meet at the intended seams. No orphaned code and no conflicting or duplicate implementations are left.
 - **F. Requirements**: map every acceptance criterion to its completed task, to the code that implements it and to a test or check that shows it. One that lacks any of these is a gap, also when several tasks each cover a part.
 - **G. Design**: components, integration patterns, dependency direction, and the File Structure Plan match `design.md`.
-- **Boundary**: compare with `Boundary Commitments`, `Out of Boundary`, `Allowed Dependencies`, and `Revalidation Triggers`. Look for responsibility one area took from another, workarounds for this feature placed upstream, and undeclared dependencies or shared ownership. When a trigger fired, check that the specs it affects were really checked again.
+- **Boundary**: compare with `Boundary Commitments`, `Out of Boundary`, `Allowed Dependencies`, and `Revalidation Triggers`. Look for responsibility one area took from another, workarounds for a downstream feature placed upstream, and undeclared dependencies or shared ownership. When a trigger fired, check that the specs and integration points it affects were really checked again.
 - **Test rules**: the tests the feature added or changed follow `${CLAUDE_PLUGIN_ROOT}/rules/test-rules.md`. A broken rule is `NO-GO`.
 - **Existing behavior**: the old tests and the reading of "At the final validation" in `${CLAUDE_PLUGIN_ROOT}/rules/behavior.md`, from `baseline_start` in `spec.json` to `HEAD`. Behavior that is gone and not listed is `NO-GO`. Commits in that range that belong to another spec, or to no spec, are not findings; list the latter in one line.
 - **H. Open ends**: unfinished tasks (no `GO` for the feature while there are any), blocked tasks with their reasons and what they mean for the feature, open questions in `qa/`, major tasks without `_Reviewed:_` where a review was due, and `## Implementation Notes` that still need action.

@@ -14,7 +14,7 @@ Create a steering document for one specialized domain (API standards, testing, s
 
 ## Rules that always hold
 
-- **One domain per file**, written as patterns with concrete examples, not as a list of every file or component. Aim for 100-200 lines (a 2-3 minute read).
+- **One domain per file**, written as patterns with concrete examples, not as a list of every file or component. Keep to 100-200 lines (a 2-3 minute read).
 - **No secrets or sensitive data.** Steering is read into every conversation.
 - Do not repeat what the core steering files already say.
 - Leave agent tooling directories (`.cursor/`, `.gemini/`, `.claude/`) out. Light references to `.kiro/specs/` and `.kiro/steering/` are fine; other `.kiro/` directories are not project knowledge.

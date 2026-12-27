@@ -16,7 +16,7 @@ allowed-tools: Read, Glob, Grep, Agent
 
 1. `roadmap.md` がなければ停止し、`/sdd:kiro-discovery` を案内する。
 2. `## Specs (dependency order)` から、機能ごとの名前、説明、依存先、状態を読む。`[x]` のものと `tasks.md` のあるものは飛ばす。
-3. `## Existing Spec Updates` と `## Direct Implementation Candidates` があれば、文脈としてだけ読む。ウェーブには入れず、そのまま残す。
+3. `## Existing Spec Updates` と `## Direct Implementation Candidates` があれば、順番と Step 4 のレビューのための文脈としてだけ読む。ウェーブには入れず、そのまま残す。
 4. 完了していない機能に `.kiro/specs/<feature>/brief.md` がなければ停止し、列挙して `/sdd:kiro-discovery` を案内する。依存関係が循環していれば、それを示し、`roadmap.md` の順番の修正が必要だと伝えて停止する。
 
 ## Step 2: ウェーブを作る
@@ -35,7 +35,7 @@ Bind the feature argument in each phase to "{feature-name}" (including `$1` or `
 
 1. Read .kiro/specs/{feature-name}/brief.md and .kiro/steering/roadmap.md.
 2. For each phase, read the skill's SKILL.md and follow it completely, with its templates, rules, and review gates:
-   a. Initialize: ${CLAUDE_PLUGIN_ROOT}/skills/kiro-spec-init/SKILL.md, with the brief as the project description, in the brief's folder. If spec.json already exists, use that spec as it is.
+   a. Initialize: ${CLAUDE_PLUGIN_ROOT}/skills/kiro-spec-init/SKILL.md, with the brief as the project description, in the brief's folder. If spec.json already exists, use that spec without initializing it again or renaming it; later phases may update their own files.
    b. Requirements: ${CLAUDE_PLUGIN_ROOT}/skills/kiro-spec-requirements/SKILL.md
 3. If a review fails or needs a person, stop, report it, and do not set that phase's approval to true. A phase that succeeds records its approvals as its skill says.
 4. Return the list of files, the number of requirements, components, and tasks written, the requirement areas, and what the user will no longer be able to do.
@@ -68,8 +68,8 @@ You are a cross-spec reviewer. Read all generated specs and check that they are 
 Read .kiro/steering/roadmap.md, and of every feature in it: design.md (the main source: interfaces, data models, architecture), requirements.md (headings and acceptance criteria), and tasks.md (only the _Boundary:_ lines).
 
 Check: (以下は訳)
-1. データモデル: 複数のスペックが使うエンティティの、項目、型、関係が同じである。
-2. インターフェイス: あるスペックが作り、別のスペックが使うもの(API、イベント、共有する状態)が、内容とエラーコードも含めて正確に一致している。
+1. データモデル: 複数のスペックが使うエンティティ(テーブル、型、インターフェイス)の、項目、型、関係が同じである。
+2. インターフェイス: あるスペックが作り、別のスペックが使うもの(API、イベント、共有する状態)が、リクエストとレスポンスの形、イベントの内容、エラーコードも含めて正確に一致している。
 3. 複数のスペックに書かれた機能がない。
 4. 依存関係: どの設計も正しい上流のスペックを挙げ、roadmap.md に足りないものがない。
 5. コンポーネント、ファイル、API のルート、テーブルの名前が一貫している。
@@ -85,7 +85,7 @@ Return: (以下は訳)
 - 何もなければ: "All specs are consistent. Ready for implementation."
 ```
 
-- **重大か重要な問題**: 影響を受けるスペックごとにサブエージェントを起動して、修正の案を適用し、もう一度レビューする。最大3回とする。分け方が間違っているなら、停止して `/sdd:kiro-discovery` に戻る。
+- **重大か重要な問題**: 影響を受けるスペックごとにサブエージェントを起動して、修正の案を適用し、もう一度レビューする。最大3回とする。分け方が間違っているなら(責任境界が重なる、1つのスペックが独立した境目をいくつも持つ、など)、スペックの中で取り繕わず、停止して `/sdd:kiro-discovery` に戻る。
 - **小さな問題だけのとき**: 報告して進む。
 
 ## Step 5: 完了させる

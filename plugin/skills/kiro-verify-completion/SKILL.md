@@ -15,7 +15,7 @@ A gate against false completion claims. A task, a fix, or a feature is complete 
 
 1. Name the exact claim with the task IDs, requirement IDs, and design sections that apply, and its type: `TASK`, `FIX`, `TEST_OR_BUILD`, or `FEATURE_GO`.
 2. Name the command or checklist that proves it.
-3. Run it now, or use the output of a run just made on the same code, and read exit code, failure count, skipped scope, and missing coverage.
+3. Run it now, or use fresh output you have from a run on the same code (another agent's report of success is not evidence), and read exit code, failure count, skipped scope, and missing coverage.
 4. Compare the evidence with the claim. A claim that is broader than its evidence is not verified.
 5. Only then make the claim.
 

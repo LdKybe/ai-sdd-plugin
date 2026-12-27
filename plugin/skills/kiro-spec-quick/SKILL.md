@@ -21,7 +21,7 @@ Without `--auto`, the only stop is the user's approval of the requirements. `--a
 4. **Tasks**: `/sdd:kiro-spec-tasks {feature} -y`.
 5. **Final sanity review**, also with `--auto`, by a fresh subagent; without one, "Helpers" in `${CLAUDE_PLUGIN_ROOT}/rules/roles.md`. Give it only the paths of `requirements.md`, `design.md`, `tasks.md`, and `brief.md` as context, and these questions: do the three tell one coherent story? Are there contradictions, missing prerequisites, or design work without a task? Are `_Depends:_`, `_Boundary:_`, and `(P)` plausible?
    - Only the task plan is affected: repair `tasks.md` once, commit it, and have it reviewed again.
-   - A real gap in the requirements or the design, or a finding left after the repair: stop, name the exact finding and the command that fixes it (`/sdd:kiro-spec-design {feature}` or `/sdd:kiro-spec-tasks {feature}`). Do not call the spec ready for implementation.
+   - A real gap in the requirements or the design, or a finding left after the repair: stop, name the exact finding and what fixes it (`/sdd:kiro-spec-design {feature}`, `/sdd:kiro-spec-tasks {feature}`, or an edit by hand). Do not call the spec ready for implementation.
 
 **When a phase stops**, with an open question in the QA record (`${CLAUDE_PLUGIN_ROOT}/rules/qa-record.md`), a failed review, an error, or the user's cancellation, the run ends there, also with `--auto`. Say which phase stopped and why, with the error, what is done, what is open, and the command to continue with.
 

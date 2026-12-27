@@ -15,7 +15,7 @@ An adversarial review of one task or a group of tasks. The question is not only 
 
 You need the task's id and exact text with its `_Boundary:_`, the requirement and design sections it names, the paths of the spec, the commands for tests and lint, and the steering and `## Implementation Notes` that matter.
 
-Read the code yourself first: `git diff` for uncommitted work; when you are given commits or a range, `git diff <base>..HEAD` and the messages of its commits. When the diff is large or unclear, read the changed files. Then read the named sections. Reports and messages say what the author believes; they are not evidence. For several tasks, check each one.
+Read the code yourself first: `git diff` for uncommitted work; when you are given commits or a range, `git diff <base>..HEAD` and the messages of its commits. When the diff is large or unclear, read the changed files. Then read the named sections. Reports and messages say what the author believes; they are not evidence, except the RED output of check 5. For several tasks, check each one.
 
 A `small` spec (`${CLAUDE_PLUGIN_ROOT}/rules/change-size.md`): the task is the whole change, every criterion of `requirements.md`, with the brief's scope as the boundary and the tables of `implementation.md` in place of the design's. A missing design or task list is not a finding.
 

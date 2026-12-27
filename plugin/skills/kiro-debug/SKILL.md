@@ -13,7 +13,7 @@ Root cause investigation with fresh eyes: local evidence, the runtime and its co
 
 ## What you need
 
-The exact failure with its error text, stack trace, and command; the present `git diff`; what was being built; the reviewer's findings, if a review failed; the paths and section numbers of the spec; the `## Implementation Notes` and known limits of the environment that matter.
+The exact failure or blocker, with its error text, stack trace, and command; the present `git diff`; what was being built; the reviewer's findings, if a review failed; the paths and section numbers of the spec; the `## Implementation Notes` and known limits of the environment that matter.
 
 ## Method
 
@@ -24,7 +24,7 @@ The exact text, where it fails, which command produced it, and whether it happen
 Manifests and lock files, build and language configuration (`tsconfig` or its equivalent), runtime configuration, dependency versions and scripts, `README*`, and the changed files.
 
 ### 3. Search the web, if you can
-The exact error message, the technology with the symptom, official documentation, and issues or migration notes for the version in use. Prefer official and version-specific sources. For runtime and dependency problems this is often the shortest path to the cause, so it is not optional there.
+The exact error message, the technology with the symptom, official documentation, and issues or migration notes for the version in use. Prefer official, version-specific, and runtime-specific sources. For runtime and dependency problems this is often the shortest path to the cause, so it is not optional there.
 
 ### 4. Classify the root cause
 Exactly one: `MISSING_DEPENDENCY`, `RUNTIME_MISMATCH`, `MODULE_FORMAT`, `NATIVE_ABI`, `CONFIG_GAP`, `LOGIC_ERROR`, `TASK_ORDERING_PROBLEM`, `TASK_DECOMPOSITION_PROBLEM`, `SPEC_CONFLICT`, `EXTERNAL_DEPENDENCY`.

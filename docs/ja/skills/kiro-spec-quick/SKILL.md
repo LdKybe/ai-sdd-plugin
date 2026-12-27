@@ -21,7 +21,7 @@ argument-hint: <プロジェクトの説明> [--auto]
 4. **タスク**: `/sdd:kiro-spec-tasks {feature} -y`。
 5. **最後のサニティレビュー**: `--auto` でも行う。新しいサブエージェントが行い、起動できなければ `${CLAUDE_PLUGIN_ROOT}/rules/roles.md` の「補助サブエージェント」に従う。`requirements.md`、`design.md`、`tasks.md` と、文脈としての `brief.md` のパスだけを渡し、次を質問する。3つの文書は一貫した1つの話になっているか。矛盾、足りない前提、タスクのない設計の作業はないか。`_Depends:_`、`_Boundary:_`、`(P)` は妥当か。
    - タスクの計画だけの問題: `tasks.md` を1回修正し、コミットし、もう一度レビューさせる。
-   - 要件か設計の実際の抜け、または修正の後に残った指摘: 停止し、正確な指摘と、それを修正するコマンド(`/sdd:kiro-spec-design {feature}` か `/sdd:kiro-spec-tasks {feature}`)を伝える。スペックが実装できる状態だとは言わない。
+   - 要件か設計の実際の抜け、または修正の後に残った指摘: 停止し、正確な指摘と、修正の方法(`/sdd:kiro-spec-design {feature}`、`/sdd:kiro-spec-tasks {feature}`、手での編集のどれか)を伝える。スペックが実装できる状態だとは言わない。
 
 QA の記録の未回答の質問(`${CLAUDE_PLUGIN_ROOT}/rules/qa-record.md`)、レビューの不合格、エラー、ユーザーの中止で**フェーズが停止したとき**は、`--auto` でも、実行をそこで終える。どのフェーズがなぜ停止したか(エラーの内容も)、完了したもの、残っているもの、続けるためのコマンドを伝える。
 

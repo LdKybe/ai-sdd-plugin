@@ -38,9 +38,9 @@ Without the option, `.kiro/settings/impl-flow.yaml` decides, then the default (`
 
 1. **Read** `spec.json`, `tasks.md`, the sections of `requirements.md` and `design.md` the tasks name with the contracts they depend on, `product.md`, `tech.md`, and `structure.md` in `.kiro/steering/`, `${CLAUDE_PLUGIN_ROOT}/rules/test-rules.md`, "Implementation" in `${CLAUDE_PLUGIN_ROOT}/rules/test-interfaces.md`, `${CLAUDE_PLUGIN_ROOT}/rules/behavior.md`, and for a Lean target "Implementation" in `${CLAUDE_PLUGIN_ROOT}/rules/lean.md`. Reuse what the conversation already holds. Read further steering files only when they are directly relevant to the selected task's boundary, runtime prerequisites, integrations, domain rules, security or performance constraints, or team conventions that affect implementation or validation. Use the skills the user asked for and those that fit the task's domain (design, accessibility, UX), chosen by their description, also for a small task and when the context is already loaded; read only the guidance you need. Required checks, host rules, and project rules stay.
 2. **Check the approval.** Stop when a spec file is missing or the tasks are not approved, and name the command of the phase to complete (`/sdd:kiro-spec-requirements`, `/sdd:kiro-spec-design`, `/sdd:kiro-spec-tasks`).
-3. **Find the commands** for tests, build, and a smoke check (the lightest trustworthy way to see the real thing start: load the root URL, launch the app, run the CLI with `--help`, call the health endpoint). Look in the project's manifests, task runners, CI files, existing e2e configs, and README, in that order. Prefer what the repository's automation already runs.
+3. **Find the commands** for tests, build, and a smoke check (the lightest trustworthy way to see the real thing start: load the root URL, launch the app, run the CLI with `--help`, call the health endpoint, use a mobile simulator or e2e harness if one already exists). Look in the project's manifests, task runners, CI files, existing e2e configs, and README, in that order. Prefer what the repository's automation already runs.
 4. **Note changes that are already uncommitted** (`git status --porcelain`), so that they stay out of your commits.
-5. **Build the queue** from `tasks.md` and `git log`, not from memory: unfinished sub-tasks in order, or the given numbers. With given numbers you write the code yourself, unless the command names `--implementer subagent`. When something in a task's `_Depends:_` is not `[x]`, do that first or warn the user. Tasks run one at a time, also those marked `(P)`.
+5. **Build the queue** from `tasks.md` and `git log`, not from memory: unfinished sub-tasks in order, or the given numbers (the number of a major task means its sub-tasks, one by one; it is a heading, not a unit of work). With given numbers you write the code yourself, unless the command names `--implementer subagent`. When something in a task's `_Depends:_` is not `[x]`, do that first or warn the user. Tasks run one at a time, also those marked `(P)`.
    - `_Blocked:_`: if the reason is settled now, remove the note, add the answer to `## Implementation Notes`, and put the task back. Otherwise skip it.
    - `[x]` without `_Reviewed:_` where a review was due: review first.
    - `## Release` is not yours: leave it to the orchestrator and the user.
@@ -53,9 +53,9 @@ Read `tasks.md` again before each one. Never hand several sub-tasks to one subag
 
 1. **Settle what done means**, from the sections the task names: the behavior that must be observable, the files, functions, and tests that must exist, the decisions to follow, and how to verify it. When a requirement or the design conflicts with reality, block the task with `_Blocked: <reason>_`; do not work around it in silence.
 2. **Build it** by its kind, as "Implementation" in `test-interfaces.md` says, inside its `_Boundary:_`. With `subagent`, see below.
-3. **Verify it.** All tests pass, new and existing, and so does the verification of step 1. For a task that changes a screen, open it at the sizes the requirements name, take screenshots, look at them, and fix what looks wrong.
+3. **Verify it.** All tests pass, new and existing, and so does the verification of step 1. Fix a failing test and run it again before you go on. For a task that changes a screen, open it at the sizes the requirements name, take screenshots, look at them, and fix what looks wrong.
 4. **With `task` or `inline`, review now** ("Review"), and go on only after `APPROVED`.
-5. **Finish.** Apply `kiro-verify-completion` with fresh evidence, mark the task `[x]`, add what later tasks need to `## Implementation Notes`, commit the task's files and `tasks.md` by path, and push:
+5. **Finish.** Apply `kiro-verify-completion` with fresh evidence, mark the task `[x]`, add what later tasks need, if the task revealed anything, to `## Implementation Notes` in one line, commit the task's files and `tasks.md` by path, and push:
 
    ```
    feat(<feature-name>): <task description>
@@ -72,11 +72,11 @@ Read `tasks.md` again before each one. Never hand several sub-tasks to one subag
 
 ### A subagent as implementer
 
-Give a fresh subagent `templates/implementer-prompt.md` from this skill's folder with: the task and its boundary, its kind and `_Interfaces:_`, the paths of the spec's files, the exact section numbers in the documents' own numbering, the commands and steering it needs, the skills to follow with the guidance it cannot open itself, and the `## Implementation Notes` that concern it; never the transcript of earlier work. Tell it "Existing behavior" and "Never use" above, and the rules of `test-rules.md`, `test-interfaces.md`, `behavior.md`, and, for a target, `lean.md`. Repeat all of this in every later call for the task, with the new feedback added.
+Give a fresh subagent `templates/implementer-prompt.md` from this skill's folder with: the task and its boundary, its kind and `_Interfaces:_`, the paths of the spec's files, the exact section numbers in the documents' own numbering, the commands and steering it needs, the skills to follow with the guidance it cannot open itself, the outcome of earlier tasks it builds on with their commits and evidence, constraints still open, and the `## Implementation Notes` that concern it; never the transcript of earlier work. Tell it "Existing behavior" and "Never use" above, and the rules of `test-rules.md`, `test-interfaces.md`, `behavior.md`, and, for a target, `lean.md`. Repeat all of this in every later call for the task, with the new feedback added.
 
-Read only the `- STATUS:` line of its `## Status Report`. If it cannot be read, ask once more for the block; never guess it.
+Read only the `- STATUS:` line of its `## Status Report`. If it cannot be read, ask once more for the block; never guess it. Without a readable status, do not go on to the review.
 - `READY_FOR_REVIEW`: go on with step 3.
-- `NEEDS_CONTEXT`: call it once more with what it asked for, then go to "When stuck".
+- `NEEDS_CONTEXT`: call it once more with what it asked for; if it still lacks context, go to "When stuck".
 - `BLOCKED`: go to "When stuck".
 
 ## Review
@@ -93,7 +93,7 @@ Launch a fresh subagent with `templates/reviewer-prompt.md` from this skill's fo
 
 Launch a fresh subagent with `templates/debugger-prompt.md` from this skill's folder, the absolute path of `../kiro-debug/SKILL.md` as `DEBUG_PROTOCOL_PATH`, the task, its boundary and sections, the failure output or findings, the present diff, the notes and limits that matter, and what was tried with its result, in short and without the transcript. Add its findings to `## Implementation Notes` and follow the `- NEXT_ACTION:` line of its `## Debug Report`. Without a valid report, stop the run and say what is missing.
 
-- `RETRY_TASK`: keep the working tree. Carry out the plan (with `subagent`, by a new implementer that also gets `FIX_PLAN`, `NOTES`, and the diff, and is told to repair with edits only and to reset nothing), verify, and review.
+- `RETRY_TASK`: keep the working tree. Carry out the plan (with `subagent`, by a new implementer that also gets `FIX_PLAN`, `NOTES`, and the diff, and is told to repair with edits only and to reset nothing), verify, and review. If that fails or is rejected, go back to a new debug round, at most two in all.
 - `BLOCK_TASK`: write `_Blocked: <root cause>_` and take the next task.
 - `STOP_FOR_HUMAN`: write the same, stop the run, and say what a person has to decide. When the order, boundary, or split of the tasks is wrong, that is the plan; do not force a workaround in the code.
 
@@ -109,7 +109,7 @@ After two such rounds for a task, write `_Blocked: debug attempted twice, still 
 - **As the agent `sdd:kiro-implementer`**: stop here and return your result. The validator runs in a session of its own.
 - **Only blocked tasks are left**: stop and report them with the reasons.
 - **Task numbers were given**: suggest `/sdd:kiro-validate-impl {feature}`; do not run it.
-- **All tasks done**: run `/sdd:kiro-validate-impl {feature}`. On `GO`, apply `kiro-verify-completion` to the claim before you report it. On `NO-GO`, fix only what it names and validate again, at most three rounds. On `MANUAL_VERIFY_REQUIRED`, stop and report the missing step.
+- **All tasks done**: run `/sdd:kiro-validate-impl {feature}`. On `GO`, apply `kiro-verify-completion` to the claim before you report it. On `NO-GO`, fix only what it names and validate again, at most three rounds; if it is still `NO-GO`, stop and report the findings that are left. On `MANUAL_VERIFY_REQUIRED`, stop and report the missing step.
 
 ## Output
 

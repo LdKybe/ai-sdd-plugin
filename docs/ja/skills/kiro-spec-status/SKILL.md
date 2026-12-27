@@ -19,7 +19,7 @@ argument-hint: <feature-name>
 2. **ユーザーを待っているもの**: 要件の承認と、`qa/` の確定していない質問それぞれの番号とタイトル。
 3. フェーズごとの**完了の割合**(パーセント): 要件と受け入れ条件の数。設計にアーキテクチャ、コンポーネント、図、責任境界のセクションがあるか。完了したタスクと全体の数(`- [x]`、`- [ ]`)。`small` のスペック(`${CLAUDE_PLUGIN_ROOT}/rules/change-size.md`)では、設計とタスクの代わりに `implementation.md` の項目。
 4. **責任境界**: 上流と下流、境界の外、許される依存先、隣のもの。ブリーフ(`Boundary Candidates`、`Upstream / Downstream`、`Existing Spec Touchpoints`)、設計(`Boundary Commitments`、`Out of Boundary`、`Allowed Dependencies`、`Revalidation Triggers`)、ロードマップ(依存関係、`Existing Spec Updates`)から取る。
-5. **再検証**: このスペックが変わったときに、もう一度確認が必要になりそうなスペック、隣のもの、公開の手順に影響する設計の注記。スペックが広すぎて、個別の修正を重ねるより分けたほうがよさそうなら、そう書く。
+5. **再検証**: このスペックが変わったときに、もう一度確認が必要になりそうなスペック、隣のもの、公開の手順に影響する設計の注記。スペックが広すぎて、個別の修正を重ねるより、ロードマップか設計で分けたほうがよさそうなら、そう書く。
 6. **Baseline**: `.kiro/baseline/` に反映済みか(`spec.json` の `baseline_reflected`)と、同じ機能を変える、まだ反映していない他のスペック(その `_Baseline:_` のマーカー)。
 7. **妨げになっているもの**と**次のコマンド**:
 

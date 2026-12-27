@@ -42,7 +42,7 @@ Classify the feature and read the rule that fits, in this skill's folder:
 
 Codebase analysis and outside research do not depend on each other. Give them to subagents where that keeps raw data out of this conversation, and ask for a summary of findings.
 
-Write to `research.md`: scope and key findings, what was investigated with sources and implications, API contracts and constraints, existing patterns to follow or extend, the architecture options, decisions with their reasons, integration points, risks with their mitigations, boundary candidates, what is out of the boundary, likely revalidation triggers, and the skills you consulted with the guidance used.
+Create or update `research.md` in the structure of its template, and keep what discovery or the gap analysis wrote there: scope and key findings, what was investigated with sources and implications, API contracts and constraints, existing patterns to follow or extend, the architecture options, decisions with their reasons, integration points and dependencies, risks with their mitigations, boundary candidates, what is out of the boundary, likely revalidation triggers, and, briefly, the skills you consulted with the guidance used.
 
 ### Step 3: Synthesize
 

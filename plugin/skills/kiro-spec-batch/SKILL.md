@@ -16,7 +16,7 @@ Stay the coordinator: read the roadmap and check that files exist; the subagents
 
 1. Without `roadmap.md`, stop and point to `/sdd:kiro-discovery`.
 2. From `## Specs (dependency order)`, take each feature's name, line, dependencies, and state. Skip what is `[x]` or has a `tasks.md`.
-3. `## Existing Spec Updates` and `## Direct Implementation Candidates`, if present, are context only. They are not part of the waves; leave them as they are.
+3. `## Existing Spec Updates` and `## Direct Implementation Candidates`, if present, are context only, for the order and the review of Step 4. They are not part of the waves; leave them as they are.
 4. When a pending feature has no `.kiro/specs/<feature>/brief.md`, stop, list them, and point to `/sdd:kiro-discovery`. When the dependencies form a cycle, show it, say that the order in `roadmap.md` has to be fixed, and stop.
 
 ## Step 2: Build the waves
@@ -35,7 +35,7 @@ Bind the feature argument in each phase to "{feature-name}" (including `$1` or `
 
 1. Read .kiro/specs/{feature-name}/brief.md and .kiro/steering/roadmap.md.
 2. For each phase, read the skill's SKILL.md and follow it completely, with its templates, rules, and review gates:
-   a. Initialize: ${CLAUDE_PLUGIN_ROOT}/skills/kiro-spec-init/SKILL.md, with the brief as the project description, in the brief's folder. If spec.json already exists, use that spec as it is.
+   a. Initialize: ${CLAUDE_PLUGIN_ROOT}/skills/kiro-spec-init/SKILL.md, with the brief as the project description, in the brief's folder. If spec.json already exists, use that spec without initializing it again or renaming it; later phases may update their own files.
    b. Requirements: ${CLAUDE_PLUGIN_ROOT}/skills/kiro-spec-requirements/SKILL.md
 3. If a review fails or needs a person, stop, report it, and do not set that phase's approval to true. A phase that succeeds records its approvals as its skill says.
 4. Return the list of files, the number of requirements, components, and tasks written, the requirement areas, and what the user will no longer be able to do.
@@ -68,8 +68,8 @@ You are a cross-spec reviewer. Read all generated specs and check that they are 
 Read .kiro/steering/roadmap.md, and of every feature in it: design.md (the main source: interfaces, data models, architecture), requirements.md (headings and acceptance criteria), and tasks.md (only the _Boundary:_ lines).
 
 Check:
-1. Data models: entities that several specs use have the same fields, types, and relationships.
-2. Interfaces: what one spec produces and another consumes (APIs, events, shared state) matches exactly, with payloads and error codes.
+1. Data models: entities (tables, types, interfaces) that several specs use have the same fields, types, and relationships.
+2. Interfaces: what one spec produces and another consumes (APIs, events, shared state) matches exactly, with request and response shapes, event payloads, and error codes.
 3. No capability is specified in more than one spec.
 4. Dependencies: every design names the right upstream specs, and none is missing from roadmap.md.
 5. Names of components, files, API routes, and tables are consistent.
@@ -85,7 +85,7 @@ Return:
 - If there are none: "All specs are consistent. Ready for implementation."
 ```
 
-- **Critical or important issues**: launch a subagent per affected spec to apply the suggested fixes, and review again, at most 3 rounds. When the split itself is wrong, stop and go back to `/sdd:kiro-discovery`.
+- **Critical or important issues**: launch a subagent per affected spec to apply the suggested fixes, and review again, at most 3 rounds. When the split itself is wrong (for example, boundaries overlap, or one spec holds several independent seams), do not patch it in the specs: stop and go back to `/sdd:kiro-discovery`.
 - **Minor issues only**: report them and go on.
 
 ## Step 5: Finish
