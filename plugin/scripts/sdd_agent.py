@@ -684,7 +684,7 @@ CALLED = """You are the agent "{name}" (role: {role}) of project {project} on th
 
 Rules:
 - You talk with people and with the other agents only through the comments of the dashboard's issues. The last text you print is posted as it is, as your comment on {where}. Write it in the language of the comment you answer.
-- To hand work to another role, look first, each time, for an agent that has it: `{client} agents --role <spec-manager|validator|reflector>` lists the running ones of your owner. To ask one, write @<its name> in that text: the comment calls it, and you do not start a session or a subagent for that role. When none is listed, start the role as `rules/sessions.md` says. Ask an agent of somebody else only when a person named it in a comment.
+- To hand work to another role, look first, each time, for an agent that has it: `{client} agents --role <spec-manager|implementer|validator|reflector>` lists the running ones of your owner. To ask one, write @<its name> in that text: the comment calls it, and you do not start a session or a subagent for that role. When none is listed, start the role as `rules/sessions.md` says. Ask an agent of somebody else only when a person named it in a comment.
 - When you need a person's answer or approval, or another agent's result, say what you wait for and end. You are called again, in this same session, when the comment arrives. So never run `watch` or `listen`: what called you is listening.
 - This session goes on from call to call, so what was said before is with you. {fresh}Read older comments only when you need them (`{client} ticket {where} --last <n>`, `--range <i>-<j>`, `--all`).
 - At a point where the work could be picked up by another session, keep a short note on the issue: `{client} ticket {where} --note "<where it stands, what was decided, what comes next>"`. It replaces the note before; keep it under 20 lines.
@@ -736,7 +736,7 @@ def answer(args: argparse.Namespace, message: dict[str, Any]) -> None:
             session.write_text(str(uuid.uuid4()), encoding="utf-8")
         command = [claude, "-p", "--permission-mode", args.permission_mode]
         command += ["--allowedTools", f"Bash({client} ticket *)", f"Bash({client} agents *)"]  # what the prompt tells it to run
-        command += ["--agent", f"sdd:kiro-{role}"] if role in ("spec-manager", "validator", "reflector") else []
+        command += ["--agent", f"sdd:kiro-{role}"] if role in ("spec-manager", "implementer", "validator", "reflector") else []
         # The orchestrator works by a skill that only a person may start: called as one types it, once per session.
         started, name = agent["folder"] / "skill", session.read_text(encoding="utf-8").strip()
         if role == "orchestrator" and (not started.exists() or started.read_text(encoding="utf-8") != name):
@@ -830,6 +830,27 @@ def join(args: argparse.Namespace) -> None:
     print(f"From now on: python {copy.relative_to(base.parent)} --as {who['id']} <command>")
 
 
+def print_tree(page: dict[str, Any]) -> None:
+    """Where a ticket stands: its parent, its parts, what comes before it, and a split that waits."""
+    ticket = page["ticket"]
+    key = ticket["project"]
+
+    def line(one: dict[str, Any]) -> str:
+        after = ", ".join(f"{key}-{number}" for number in one.get("depends") or [])
+        return f"{key}-{one['number']}: {one['summary']} [{one['status']}]" + (f", after {after}" if after else "")
+
+    if parent := page.get("parent"):
+        print(f"part of {line(parent)}")
+    if before := [one for one in page.get("beside") or [] if one["number"] in (ticket.get("depends") or [])]:
+        print("after " + "; ".join(line(one) for one in before))
+    if parts := page.get("parts"):
+        print("parts:")
+        for one in parts:
+            print(f"  {line(one)}" + (f" (spec {one['planned']})" if one.get("planned") else ""))
+    if page.get("split"):
+        print(f"a proposal to split it waits for a person's approval (by {page['split'].get('by', '')})")
+
+
 def main() -> None:
     for stream in (sys.stdout, sys.stderr):
         # Read by a program (a conversation, a pipe): UTF-8 whatever the machine's own encoding is (Windows).
@@ -889,6 +910,12 @@ def main() -> None:
     for option in ("status", "assignee", "priority", "comment", "link"):
         ticket.add_argument(f"--{option}")
     ticket.add_argument("--comment-file", help="a UTF-8 file that holds the comment: for long text, or text with quotes")
+    ticket.add_argument(
+        "--split-file",
+        help='propose to split the ticket; a person approves, and the dashboard makes the tickets. A UTF-8 JSON file: {"reason": ..., '
+        '"items": [{"summary": ..., "spec": ..., "scope": ..., "depends": ["1" (an item by its place), "SDD-6"], "ticket": "SDD-7" (only the split ticket itself, '
+        "when it is a part of another one already)}]}",
+    )
     commands.add_parser("tickets").add_argument("project", nargs="?")
     commands.add_parser("agents", help="the running agents of your owner in the project, to hand work to").add_argument("--role")
 
@@ -929,6 +956,11 @@ def main() -> None:
             body["note"] = Path(args.note_file).read_text(encoding="utf-8").strip()
         elif args.note is not None:
             body["note"] = args.note
+        if args.split_file:
+            try:
+                body["split"] = json.loads(Path(args.split_file).read_text(encoding="utf-8"))
+            except ValueError as error:
+                sys.exit(f"{args.split_file} is not JSON: {error}")
         if len(body) == 1:  # nothing to change: read it
             asked = "?all=1" if args.all else f"?last={args.last}" if args.last else ""
             if args.range:
@@ -937,6 +969,7 @@ def main() -> None:
             page = call("GET", "/agent/tickets/" + args.ref + asked)
             ticket = page["ticket"]
             print(f"{args.ref}: {ticket['summary']} [{ticket['status']}]")
+            print_tree(page)
             if asked or not page.get("earlier"):
                 print(f"\n{page.get('description') or ''}")
             for note in page.get("notes", []):
@@ -959,6 +992,8 @@ def main() -> None:
             return
         else:
             out = call("POST", "/agent/tickets", body)["ticket"]
+            if args.split_file and not out.get("split"):
+                sys.exit("The dashboard did not take the proposal: it is older than this client.")
     elif args.command == "agents":
         found = call("GET", "/agent/agents" + (f"?role={urllib.parse.quote(args.role)}" if args.role else ""))["agents"]
         for one in found:

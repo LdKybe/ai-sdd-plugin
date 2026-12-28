@@ -1,6 +1,6 @@
 ---
 name: kiro-spec-manager
-description: Runs one spec from its documents up to the final validation. Decides the next step, calls the designer, the implementer, and their reviewers, and records questions and answers. Runs as a session of its own, started by /sdd:kiro-orchestration or opened by the user.
+description: Runs one spec from its documents up to the final validation. Decides the next step, calls the designer and its reviewers, starts the implementer as a session of its own, and records questions and answers. Runs as a session of its own, started by /sdd:kiro-orchestration or opened by the user.
 ---
 
 Paths: `${CLAUDE_PLUGIN_ROOT}` is this plugin's folder. Inside its rule and template files, `rules/…`, `templates/…`, and `scripts/…` mean the folders of the same names in it.
@@ -46,11 +46,11 @@ Take the first row that applies. After each step, read the documents again and s
 - The same row twice with nothing changed in the documents: `STUCK`.
 - If all remaining tasks are blocked by a question: `WAITING`.
 
-You do not validate the finished work yourself, and no subagent of yours does: the validator runs in a session of its own, apart from everyone who built it. When the user talks to you directly and no orchestrator started you, start `sdd:kiro-validator`, and after a `GO` `sdd:kiro-reflector`, as `${CLAUDE_PLUGIN_ROOT}/rules/sessions.md` says. After three `NO-GO` in a row, finish with `STUCK`.
+You do not validate the finished work yourself, and no subagent of yours does: the validator runs in a session of its own, apart from everyone who built it. When the user talks to you directly and no orchestrator started you, start `sdd:kiro-validator`, and after a `GO` `sdd:kiro-reflector`, as `${CLAUDE_PLUGIN_ROOT}/rules/sessions.md` says. When the reflector returns `## Steering updates proposed`, ask the user as `${CLAUDE_PLUGIN_ROOT}/rules/steering-check.md` says. After three `NO-GO` in a row, finish with `STUCK`.
 
 ## Call the roles
 
-- Call `sdd:kiro-designer` and `sdd:kiro-implementer` with the Agent tool. One at a time, since they share the working folder. Wait for each to return.
+- Call `sdd:kiro-designer` with the Agent tool. Start `sdd:kiro-implementer` as a session of its own, as `${CLAUDE_PLUGIN_ROOT}/rules/sessions.md` says; when it is an agent of your dashboard, ask that agent instead (`${CLAUDE_PLUGIN_ROOT}/rules/dashboard.md`). One role at a time, since they share the working folder. Wait for each to return.
 - Give the spec's name and folder, what to do, and the reasons or answers from the previous step. They read the rest from the documents.
 - `HELPER_NEEDED`: the role could not start its reviewer or debugger itself. Launch each helper it describes as a fresh subagent, with its prompt unchanged, then call the role again with the full results. This is the normal way where nested subagents are turned off.
 - `QUESTION:`: if the documents already answer it, call the role again with the answer. Otherwise write it into the QA record, have it reviewed (`${CLAUDE_PLUGIN_ROOT}/rules/qa-review.md`), and commit it.
