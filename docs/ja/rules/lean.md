@@ -26,9 +26,15 @@
 | `Statements.lean` | 条件を1つずつ `def <name> : Prop := ...` と書き、上にスペックの言語でコメントを付ける。1行目はユーザーにとっての意味、その後に式の読み方 |
 | `Proofs.lean` | 条件ごとに `theorem <name>_proved : <name> := ...`。証明が条件の文に合っているかを、Lean 自身が確認する |
 | `Oracle.lean` | 標準入力から入力を読み、モデルの結果を出力する実行ファイル |
-| `README.md` | ファイルの一覧、モデルが省略したもの(前提)、実行方法、証明のない条件と、代わりに確認するテスト |
+| `README.md` | ファイルの一覧、モデルが省略したもの(前提)、実行方法、証明のない条件。1件を1行で書き、行の先頭を ``- unproved: `<name>` `` とし、代わりに確認するテストを示す |
 
 **Lean の検査**: `lake build` が終了コード 0 で完了する。`Defs`、`Statements`、`Proofs` に `sorry`、`axiom`、`native_decide`、`unsafe`、`partial` がない。どの条件にも定理があるか、未証明として README に載っている。各定理の `#print axioms` に出るのが `propext`、`Classical.choice`、`Quot.sound` だけである。実行できなかった部分は、合格にしない。
+
+プラグインの `scripts/sdd_lean.py`(標準ライブラリだけを使う)が、すべてのモデルについてこれらを全部検査する。プロジェクトのルートフォルダで実行する。
+```bash
+python <plugin>/scripts/sdd_lean.py [<folder of the Lake project, default lean>]
+```
+終了コードは、すべて合格したときだけ 0、不合格があれば 1、実行できなかったときは 2 になる。禁止された語は、コメントの中にあっても検出する。この検査のスクリプトも、そのテストも、プロジェクトには作らない。
 
 ## フェーズごとにすること
 
