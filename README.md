@@ -74,7 +74,7 @@ Copy the file you need from `plugin/templates/settings/` to `.kiro/settings/`, o
 |---|---|---|
 | `impl-flow.yaml` | who implements: `main`, or a fresh `subagent` per task | `main` |
 | | when to review: each `task`, each `major` task, or `none` | `major` |
-| `design.yaml` | review the design before the tasks: `always`, `none`, or `auto` (the designer decides) | `auto` |
+| `design.yaml` | review the design before the tasks: `always`, `none`, or `auto` (the designer decides) | `always` |
 | `quality.yaml` | coverage, at each review and at the end | `none`, `all` files, 90 % |
 | | mutation testing, at each review and at the end | `none`, `diff` |
 | | function size: complexity, statements, arguments, nesting | 10, 50, 5, 5 |

@@ -1,5 +1,5 @@
 # Whether the design is reviewed before the tasks are written (agents/kiro-designer.md).
 # Copy to .kiro/settings/design.yaml. A missing file or key means the value shown here.
 
-# auto (the designer decides), always, or none.
-review: auto
+# always, auto (the designer decides), or none.
+review: always

@@ -1,5 +1,5 @@
 # タスクを書く前に設計を点検するか(agents/kiro-designer.md)。
 # .kiro/settings/design.yaml に写して使う。ファイルやキーがなければ、ここに書いた値になる。
 
-# auto(仕様作成担当が判断する)、always(毎回)、none(しない)。
-review: auto
+# always(毎回)、auto(仕様作成担当が判断する)、none(しない)。
+review: always
