@@ -22,7 +22,7 @@ one, and can be left out while the folder holds one agent only.
     sdd_agent.py --as <id> tickets [SDD]
     sdd_agent.py --as <id> say "Half of the tasks are done."
     sdd_agent.py --as <id> committed --spec web-calculator --subject Q-01 --at <answer.at> --commit <sha>
-    sdd_agent.py --as <id> listen     # without a conversation: answer each message with `claude -p`
+    sdd_agent.py --as <id> listen     # without a conversation: answer each message, and handle each answer, with `claude -p`
     sdd_agent.py --as <id> listen --until-done    # the same for what waits now, then end
     sdd_agent.py joined               # exit 0 when this folder holds an agent (with --as: that agent)
     sdd_agent.py who                  # the agents this folder holds: id, name, role, project
@@ -652,12 +652,11 @@ def watch(args: argparse.Namespace, handle: Any = None) -> None:
     try:
         while True:
             result = beat(args)
-            for kind in ("messages", "answers"):
+            for item in arrived(result) if handle else []:
+                handle(args, item)
+            for kind in () if handle else ("messages", "answers"):
                 for item in result[kind]:
-                    if handle and kind == "messages":
-                        handle(args, item)
-                    else:
-                        print(json.dumps({"kind": kind[:-1], **item}, ensure_ascii=False), flush=True)
+                    print(json.dumps({"kind": kind[:-1], **item}, ensure_ascii=False), flush=True)
             if args.once and (result["messages"] or result["answers"]):
                 return
             until = time.monotonic() + args.every
@@ -691,9 +690,56 @@ Rules:
 - A comment that needs no answer ("thanks", "understood") gets none: print only `-` and nothing is posted.
 - Where to work is in `rules/workspace.md`.
 
---- comment by {by} on {where} ---
+--- {what} by {by} on {where} ---
 {text}"""
+ANSWERED = """The user answered on the dashboard. The answer, in the user's own words:
+
+{answer}
+
+Handle it as `rules/dashboard.md` says of `answers`: write it into the repository, commit, push, and report it with `{client} committed`. Then go on with the work that waited for it. When it is in the repository already, only report it."""
 LATER: list[dict[str, Any]] = []
+
+
+def client_of(agent: dict[str, Any]) -> str:
+    """The command a session runs this script with, as this agent."""
+    import shlex
+
+    python = "python" if os.name == "nt" else "python3"
+    script = (agent["folder"].parent.parent / "sdd_agent.py").resolve().as_posix()
+    return f"{python} {shlex.quote(script)} --as {agent['id']}"
+
+
+def arrived(result: dict[str, Any]) -> list[dict[str, Any]]:
+    """What a beat brought for the agent's own session: the messages, and the answers it has not been given.
+
+    An answer comes with every beat until it is committed, and to every agent of the repository. The spec
+    manager takes it; the orchestrator only when no running spec manager gets it; the other roles never.
+    """
+    agent = me()
+    if not result["answers"] or agent["role"] in ("implementer", "validator", "reflector"):
+        return result["messages"]
+    given = agent["folder"] / "answers.json"  # on disk: `--until-done` is a new process each time
+    try:
+        before = json.loads(given.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        before = []
+    new = [a for a in result["answers"] if [a["spec"], a["subject"], a["at"]] not in before]
+    if new and agent["role"] != "spec-manager":
+        managers = call("GET", "/agent/agents?role=spec-manager")["agents"]
+        new = [a for a in new if not any(m.get("spec") in (None, "", a["spec"]) for m in managers)]
+    if new:
+        before += [[a["spec"], a["subject"], a["at"]] for a in new]
+        given.write_text(json.dumps(before[-200:]), encoding="utf-8")
+    said = [{name: a.get(name) for name in ("spec", "subject", "selected", "text", "by", "at")} for a in new]
+    return result["messages"] + [
+        {
+            "what": "answer",
+            "ticket": a.get("ticket"),
+            "by": a.get("by"),
+            "text": ANSWERED.format(answer=json.dumps(words, ensure_ascii=False), client=client_of(agent)),
+        }
+        for a, words in zip(new, said)
+    ]
 
 
 def told(**state: str) -> None:
@@ -703,7 +749,6 @@ def told(**state: str) -> None:
 
 def answer(args: argparse.Namespace, message: dict[str, Any]) -> None:
     """Give one message to this agent's own Claude Code session, and post what it prints where the message came from."""
-    import shlex
     import shutil
     import subprocess
     import uuid
@@ -724,18 +769,16 @@ def answer(args: argparse.Namespace, message: dict[str, Any]) -> None:
         text = "Could not run: the `claude` command was not found on this machine."
     else:
         role = agent["role"] or ""
-        python = "python" if os.name == "nt" else "python3"
-        script = (agent["folder"].parent.parent / "sdd_agent.py").resolve().as_posix()
-        client = f"{python} {shlex.quote(script)} --as {agent['id']}"
+        client = client_of(agent)
         session = agent["folder"] / "session"
         resumed = session.exists()
         fresh = "" if resumed or not where else f"This session is new: first run `{client} ticket {where}`, which prints the notes kept on the issue and the comments you have not read. "
         prompt = CALLED.format(name=agent["name"], role=role, project=agent["project"], fresh=fresh, client=client,
-                               where=where or "(a message)", by=message.get("by") or "a user", text=message["text"])  # fmt: skip
+                               where=where or "(a message)", by=message.get("by") or "a user", text=message["text"], what=message.get("what") or "comment")  # fmt: skip
         if not resumed:
             session.write_text(str(uuid.uuid4()), encoding="utf-8")
         command = [claude, "-p", "--permission-mode", args.permission_mode]
-        command += ["--allowedTools", f"Bash({client} ticket *)", f"Bash({client} agents *)"]  # what the prompt tells it to run
+        command += ["--allowedTools", f"Bash({client} ticket *)", f"Bash({client} agents *)", f"Bash({client} committed *)"]  # what the prompt tells it to run
         command += ["--agent", f"sdd:kiro-{role}"] if role in ("spec-manager", "implementer", "validator", "reflector") else []
         # The orchestrator works by a skill that only a person may start: called as one types it, once per session.
         started, name = agent["folder"] / "skill", session.read_text(encoding="utf-8").strip()
@@ -777,11 +820,11 @@ def answer(args: argparse.Namespace, message: dict[str, Any]) -> None:
 
 
 def listen(args: argparse.Namespace) -> None:
-    """Be the agent without a conversation: each message goes to the agent's own Claude Code session (`claude -p`)."""
+    """Be the agent without a conversation: each message and each answer goes to the agent's own Claude Code session (`claude -p`)."""
     args.state, args.activity, args.once = "waiting", "", False
     if args.until_done:  # where something else starts the agent when a message has come
         args.interval = args.every
-        while waiting := beat(args)["messages"]:
+        while waiting := arrived(beat(args)):
             for message in waiting:
                 answer(args, message)
         return
@@ -872,7 +915,7 @@ def main() -> None:
     describing("beat").add_argument("--interval", type=int, help="seconds until the next beat (default 30)")
     watching = describing("watch")
     watching.add_argument("--once", action="store_true", help="end as soon as something has arrived")
-    listening = describing("listen", help="answer each message with this agent's own `claude -p` session")
+    listening = describing("listen", help="answer each message, and handle each answer, with this agent's own `claude -p` session")
     listening.add_argument("--permission-mode", default="acceptEdits", help="passed to `claude -p` (default acceptEdits)")
     listening.add_argument("--timeout", type=int, default=3600, help="seconds one call may take")
     listening.add_argument("--limit", type=int, default=20, help="calls the agent takes per hour")
