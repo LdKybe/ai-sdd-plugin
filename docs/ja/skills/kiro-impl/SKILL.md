@@ -32,7 +32,7 @@ argument-hint: <feature-name> [task-numbers] [-y] [--implementer main|subagent] 
 | | `inline` | `task` と同じだが、あなた自身がレビューする。ユーザーが指定したときだけ使う |
 | | `none`、`off` | 実行中はレビューしない。この場合、機能が動くと言う前に、必ず `kiro-validate-impl` を行う |
 
-オプションがなければ `spec.json` の `settings`、次に `.kiro/settings/impl-flow.yaml` で決まり、どちらもなければデフォルト値を使う(`${CLAUDE_PLUGIN_ROOT}/rules/settings.md`)。「レビューを省略して」のように、1つの値をはっきり指す普通の言葉も受け付ける。レビューについての言葉があいまいなときは `required` を使う。コマンドに付けた値が未知なら実行を停止し、有効な値を示す。開始する前に、値と、それぞれの出典を1行で書く。オプションがないときは、メジャータスクの前ごとに、スペックのブランチで `git pull --no-rebase` を実行し、両方を読み直す。変わった値は、そのメジャータスクから使い、そのことを1行で書く。
+オプションがなければ `spec.json` の `settings`、次に `.kiro/settings/settings.yaml` の `implementation` で決まり、どちらもなければデフォルト値を使う(`${CLAUDE_PLUGIN_ROOT}/rules/settings.md`)。「レビューを省略して」のように、1つの値をはっきり指す普通の言葉も受け付ける。レビューについての言葉があいまいなときは `required` を使う。コマンドに付けた値が未知なら実行を停止し、有効な値を示す。開始する前に、値と、それぞれの出典を1行で書く。オプションがないときは、メジャータスクの前ごとに、スペックのブランチで `git pull --no-rebase` を実行し、両方を読み直す。変わった値は、そのメジャータスクから使い、そのことを1行で書く。
 
 ## 開始する前に
 

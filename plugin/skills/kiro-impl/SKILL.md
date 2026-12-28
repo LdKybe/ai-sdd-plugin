@@ -32,7 +32,7 @@ Implement the tasks of an approved spec one at a time. A task is done when it wa
 | | `inline` | as `task`, but you review it yourself; only when the user names it |
 | | `none`, `off` | no review during the run; `kiro-validate-impl` is then mandatory before any claim that the feature works |
 
-Without the option, `settings` in `spec.json` decides, then `.kiro/settings/impl-flow.yaml`, then the default (`${CLAUDE_PLUGIN_ROOT}/rules/settings.md`). Plain words that clearly mean one value count too, such as "skip review"; when words about the review are ambiguous, use `required`. An unknown value given with the command stops the run: show the valid ones. State the values and where each came from in one line before you start. Without the option, run `git pull --no-rebase` on the spec's branch and read both again before each major task: a value that changed counts from that task on; say so in one line.
+Without the option, `settings` in `spec.json` decides, then `implementation` in `.kiro/settings/settings.yaml`, then the default (`${CLAUDE_PLUGIN_ROOT}/rules/settings.md`). Plain words that clearly mean one value count too, such as "skip review"; when words about the review are ambiguous, use `required`. An unknown value given with the command stops the run: show the valid ones. State the values and where each came from in one line before you start. Without the option, run `git pull --no-rebase` on the spec's branch and read both again before each major task: a value that changed counts from that task on; say so in one line.
 
 ## Before you start
 

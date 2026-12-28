@@ -35,7 +35,7 @@ argument-hint: <feature-name> [task-numbers]
 - **B. 残ったもの**: 機能のファイルに `grep -rn "TBD\|TODO\|FIXME\|HACK\|XXX"` を実行する。この機能が追加したものは警告とする。
 - **C. 秘密の値**: 同じファイルに `grep -rni "password\s*=\|api_key\s*=\|secret\s*=\|token\s*="` を実行する。環境変数の参照でないものは重大とする。
 - **D. スモークチェック**: 実物を起動し、最初に使える状態まで進める(コンソールのエラーなしでページを開く、アプリを最初のウィンドウまで起動する、CLI を `--help` で実行する、ヘルスエンドポイントを呼び出す、モバイルのシミュレーターや e2e の環境がすでにあれば使う)。クラッシュ、処理されない例外、モジュールの読み込みの失敗、設定の不足は `NO-GO` である。
-- **品質ゲート**: `${CLAUDE_PLUGIN_ROOT}/rules/quality.md` を、`.kiro/settings/quality.yaml` の `final` の範囲で行う(カバレッジ、ミューテーションテスト、関数のサイズ)。不合格は `NO-GO` である。「測っていない」も不合格である。
+- **品質ゲート**: `${CLAUDE_PLUGIN_ROOT}/rules/quality.md` を、`.kiro/settings/settings.yaml` の `final` の範囲で行う(カバレッジ、ミューテーションテスト、関数のサイズ)。不合格は `NO-GO` である。「測っていない」も不合格である。
 - **Lean**: 対象のスペックでは、`${CLAUDE_PLUGIN_ROOT}/rules/lean.md` の「最終検証」を行う。
 
 A か D のコマンドか、必要な環境がなければ、足りないコマンドを書いて `MANUAL_VERIFY_REQUIRED` とする。

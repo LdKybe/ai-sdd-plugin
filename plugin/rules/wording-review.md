@@ -20,7 +20,7 @@ Not reviewed: `implementation.md`, notes added while implementing, chat replies,
    It takes files instead of the folder, too. It lists candidates, not errors, and leaves out what stands inside quotation marks, code, or a phrase under `allow`. Read every candidate in its sentence and decide one by one: replace the word where it has the sense that `why` objects to, and keep it where it is used in its proper sense. Never replace all of them at once, and never reword a correct sentence to shorten the list. Exit code 2 means that nothing was searched: mend what it names and run it again.
 2. **A fresh subagent** reads it. Give it the file paths and this file, and nothing else: no history, no reasons, no summary of what the user wants. A reader who knows them reads past what the user will trip on. Several documents can go to one reader.
 3. **The writer** fixes every finding without changing the meaning. Do not delete the passage, blur it, or put it in quotation marks instead. After the last fix, run the script of step 1 again: what it still lists must be what you decided to keep.
-4. With findings, a second fresh reader reads it again. After `review.max_reviews` rounds (default 2), fix the last findings and go on without another review.
+4. With findings, a second fresh reader reads it again. After `wording.max_reviews` rounds (`.kiro/settings/settings.yaml`, `settings.md`; default 2), fix the last findings and go on without another review.
 5. **Record** it in `.kiro/specs/<name>/wording-review.yaml`, and commit it with the document:
 
    ```yaml

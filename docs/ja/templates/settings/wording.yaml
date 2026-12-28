@@ -3,8 +3,6 @@
 version: 1
 
 review:
-  # 1つの文書を何回点検したら、書いた者が次の点検なしに確定してよいか。
-  max_reviews: 2
   # ユーザーに通知する前に点検する、スペックのフォルダのすぐ下の文書。
   # 回答の出ていない質問(qa/Q-NN.yaml)は、常に点検する。
   documents: [brief.md, requirements.md, design.md, tasks.md, research.md]

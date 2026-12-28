@@ -3,8 +3,6 @@
 version: 1
 
 review:
-  # Reviews of one document before the writer may settle it without another.
-  max_reviews: 2
   # Documents directly under the spec's folder that are reviewed before the user is told about them.
   # Open questions (qa/Q-NN.yaml) are always reviewed.
   documents: [brief.md, requirements.md, design.md, tasks.md, research.md]

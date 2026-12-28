@@ -1,6 +1,6 @@
 # Quality Gate: Coverage, Mutation Testing, Function Size
 
-`.kiro/settings/quality.yaml` (`settings.md`) sets the scopes and limits. `kiro-review` measures with the `task` scopes, `kiro-validate-impl` with the `final` ones. Function size and exclusion comments are checked at both.
+`.kiro/settings/settings.yaml` sets the scopes and limits, and `targets` in the commands of `tech.md` how to measure (`settings.md`). `kiro-review` measures with the `task` scopes, `kiro-validate-impl` with the `final` ones. Function size and exclusion comments are checked at both.
 
 The result comes from a command that ran, not from an impression. Whoever measures does not decide that a failure is acceptable. What could not be measured is never a pass: it fails, with the reason and what would make it measurable.
 
@@ -14,7 +14,7 @@ Work in a copy outside the repository (`git worktree add --detach` or a plain co
 
 ## Which tool
 
-In this order: the target's command in the settings; the project's own tool; what the language brings along (for example `node --test --experimental-test-coverage`, `go test -cover`, Python's `trace`); for coverage and function size only, a throwaway script. Mutation testing has its own order below. Say which was used. An agent of a dashboard runs it, and the mutation testing, as `dashboard.md` says ("Timing commands"). Add a dependency to the project only with the user's word.
+In this order: the target's command (`targets`); the project's own tool; what the language brings along (for example `node --test --experimental-test-coverage`, `go test -cover`, Python's `trace`); for coverage and function size only, a throwaway script. Mutation testing has its own order below. Say which was used. An agent of a dashboard runs it, and the mutation testing, as `dashboard.md` says ("Timing commands"). Add a dependency to the project only with the user's word.
 
 ## Coverage
 
@@ -24,7 +24,7 @@ Lines the tests ran out of lines that can run. Below `threshold` fails; name the
 
 Shows whether the tests would notice a mistake. The breaks are made by a tool, never by a script written for the occasion: two people who measure the same code must get the same list.
 
-- The target's `mutation` command in the settings, or the project's own mutation tool: use it.
+- The target's `mutation` command, or the project's own mutation tool: use it.
 - Python with neither: the plugin's `scripts/sdd_mutate.py` (standard library only). At the top of the project:
   ```bash
   python <plugin>/scripts/sdd_mutate.py --tests "<the project's test command>" [--base <start of the range>] <source files>
@@ -46,7 +46,7 @@ Cyclomatic complexity, statements, arguments, and nesting depth of each function
 ## Exclusion comments and loosened settings
 
 - A comment the change adds that takes code out of a measurement (`pragma: no cover`, `noqa`, `Stryker disable`, `eslint-disable`, ...) needs a reason a reader can check, in the same comment or on the line above (`reason: ...`). Without one it fails. With `rules.lint_suppression: true`, comments that silence the size rules count too.
-- With `rules.loosened_settings: true`, compare the settings that count now (`settings.md`) with the file at the start of the range and list what became weaker: a scope, a threshold, a limit, a rule, a target.
+- With `rules.loosened_settings: true`, compare the settings and targets that count now (`settings.md`) with those at the start of the range and list what became weaker: a scope, a threshold, a limit, a rule, a target. A key that only moved to its new file is not weaker.
 
 ## When it fails
 

@@ -30,7 +30,7 @@ Run these and use the result as the primary signal.
 5. **RED evidence**: for a task that changes behavior, the `Red:` line of its commit, or `RED_PHASE_OUTPUT` of the report. Missing, empty, or unrelated to the acceptance criteria rejects.
 6. **Static checks**: the project's lint or type checks for the files touched. Without any, look through the diff. Watch for what passes the build and fails at run time: a type-only import used as a value, a missing import for a qualified name, an unresolved global, a new dependency that needs handling at start or run time. A realistic failure at start or load rejects.
 7. **Test rules**: read each added or changed test against `${CLAUDE_PLUGIN_ROOT}/rules/test-rules.md`. It calls only listed interfaces, replaces only listed boundaries, and does not wait for real time. A broken rule rejects.
-8. **Quality gate**: run `${CLAUDE_PLUGIN_ROOT}/rules/quality.md` with the `task` scopes of `.kiro/settings/quality.yaml`. A failure rejects. New exclusion comments and loosened settings are `FYI` findings.
+8. **Quality gate**: run `${CLAUDE_PLUGIN_ROOT}/rules/quality.md` with the `task` scopes of `.kiro/settings/settings.yaml`. A failure rejects. New exclusion comments and loosened settings are `FYI` findings.
 9. **Lean**: for a target, "Review" in `${CLAUDE_PLUGIN_ROOT}/rules/lean.md`. A failure rejects.
 
 ## Judgment checks

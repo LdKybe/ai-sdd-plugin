@@ -1,6 +1,6 @@
 # Checking the Steering After a Spec
 
-Every role reads `.kiro/steering/`, and no step of a spec writes it. So the reflector checks it once per spec, after the reflection, and changes it only with the user's approval. A full comparison of the steering with the whole codebase stays with `/sdd:kiro-steering`.
+Every role reads `.kiro/steering/`, and no step of a spec writes it, except the commands in `tech.md` (`rules/settings.md`). So the reflector checks it once per spec, after the reflection, and changes it only with the user's approval. A full comparison of the steering with the whole codebase stays with `/sdd:kiro-steering`.
 
 ## The check
 

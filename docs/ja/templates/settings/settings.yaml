@@ -1,0 +1,45 @@
+# このプロジェクトの進め方(rules/settings.md)。
+# .kiro/settings/settings.yaml にコピーして使う。ファイルやキーがなければ、ここに書いた値になる。
+version: 1
+
+design:
+  # タスクを書く前に設計を点検するか: always(毎回)、auto(仕様作成担当が判断する)、none(しない)。
+  review: always
+
+implementation:
+  # 独立したレビュー担当がいつレビューするか: task(サブタスクごと)、major(メジャータスクごと)、none(しない)。
+  review: major
+  # サブタスクを誰が実装するか: main(kiro-impl を実行しているエージェント)か subagent(サブタスクごとに新しいサブエージェント)。
+  implementer: main
+
+lean:
+  # 数式で書けるルールを、Lean 4 でモデルにして証明するか(rules/lean.md)。
+  enabled: true
+
+# カバレッジ、ミューテーションテスト、関数のサイズ(rules/quality.md)。
+# 検証ごとの範囲: all(対象のすべてのソースファイル) | diff(変更が触れた所) | none(測らない)。
+# task: 実装の間のレビュー。final: 最終検証。
+coverage:
+  task: none
+  final: all
+  threshold: 90       # パーセント。0〜100 の整数
+mutation:
+  task: none
+  final: diff         # 変更が触れた関数の全体。他の関数は測らない
+
+# 変更が触れた関数の上限(どれも1以上の整数)。
+function_size:
+  complexity: 10
+  statements: 50
+  arguments: 5
+  nesting: 5
+
+rules:
+  exclusion_reason: true      # 理由のない新しい除外コメントがあれば不合格にする
+  lint_suppression: true      # 関数のサイズの検査を無効にするコメントも、除外コメントとして数える
+  loosened_settings: true     # 品質ゲートを緩める変更を一覧にする
+  function_size_tool: true    # 関数のサイズは、目で読むのではなく、リンターかスクリプトで測る
+
+wording:
+  # 1つの文書を何回点検したら、書いた者が次の点検なしに確定してよいか(rules/wording-review.md)。
+  max_reviews: 2

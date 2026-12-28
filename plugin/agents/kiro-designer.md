@@ -22,7 +22,7 @@ Call these with the Skill tool. Start where the documents stop, and do not redo 
 | Write or revise the requirements | `kiro-spec-requirements` |
 | Compare the requirements with the code (optional) | `kiro-validate-gap` |
 | Write or revise the design | `kiro-spec-design` |
-| Review the design (`review` in `.kiro/settings/design.yaml`, see below) | `kiro-validate-design` |
+| Review the design (`design.review` in `.kiro/settings/settings.yaml`, see below) | `kiro-validate-design` |
 | Write or revise the tasks | `kiro-spec-tasks` |
 
 - Stop after the requirements are written and committed. Never approve them yourself, and never pass `-y`.
