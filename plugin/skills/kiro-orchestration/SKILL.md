@@ -42,6 +42,8 @@ Existing behavior the user did not mention stays, even when you ask a role to go
 
 ## When a session reports
 
+As an agent of a dashboard, show and ask what this table says on the dashboard, not in this conversation (`${CLAUDE_PLUGIN_ROOT}/rules/dashboard.md`, "Asking the user").
+
 | First line | What to do |
 |---|---|
 | `WAITING` for approval | Show the user the summary, everything they will no longer be able to do, and the path of `requirements.md`. Ask them to approve or say what to change. Stop. |

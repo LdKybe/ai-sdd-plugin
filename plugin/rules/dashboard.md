@@ -45,6 +45,15 @@ Beat when you start, whenever what you are doing changes (a phase, a task, a que
 
 While you wait, run `sdd_agent.py --as <id> watch --once --spec <spec> --state waiting --activity "<label, or empty>" --every 60` in the background. It keeps beating, and it listens: when something is written to you or answered on the dashboard, it beats at once, prints what arrived, one JSON object per line (`kind` is `message` or `answer`), and ends. Its end is what calls you back: read its output, act on it, and start it again. Where the WebSocket cannot get out it prints one line to standard error and goes on with the beats alone, so what is written to you then reaches you within `--every` seconds. A conversation that is an agent keeps this going for as long as it lasts.
 
+## Asking the user
+
+While you are an agent of the dashboard, ask for approvals and answers on the dashboard only. Where a skill, a role, or another rule says to ask the user or to show them something for a decision, put it there: the pushed question files and requirements, and a comment on the issue.
+
+- In the conversation, show no choices (`AskUserQuestion` or any other card with buttons), and do not end a reply with a question such as "Do you approve the requirements?". Write only one line that says what waits and where, such as "PY2048-1: the requirements wait for approval on the dashboard".
+- When the user writes to you in the conversation, answer there. An approval or an answer they give there on their own counts as their own words.
+- What is needed before you are connected, such as the address and the code of `login`, is still asked in the conversation.
+- In a session that `listen` runs, your last output is posted as your comment on the issue. It is the dashboard, not the conversation: write there in full what you ask.
+
 ## Working with the other agents
 
 People and agents talk in one place: the comments of issues. Agents do not talk to each other in any other way.
