@@ -26,9 +26,15 @@ One Lake project in `lean/` (`lakefile.toml`, `lean-toolchain`, the build folder
 | `Statements.lean` | each condition as `def <name> : Prop := ...`, with a comment above it in the spec's language: on the first line what it means for the user, then how to read the formula |
 | `Proofs.lean` | `theorem <name>_proved : <name> := ...` for each condition, so that Lean itself checks that the proof fits the statement |
 | `Oracle.lean` | an executable that reads inputs from standard input and prints the model's results |
-| `README.md` | the files, what the model leaves out (assumptions), how to run it, and the conditions without a proof, each with the test that checks it instead |
+| `README.md` | the files, what the model leaves out (assumptions), how to run it, and the conditions without a proof, each on a line of its own that begins with ``- unproved: `<name>` `` and names the test that checks it instead |
 
 **The Lean check**: `lake build` exits 0; no `sorry`, `axiom`, `native_decide`, `unsafe`, or `partial` in `Defs`, `Statements`, or `Proofs`; every condition has its theorem or is listed in the README as unproved; and `#print axioms` for each theorem shows only `propext`, `Classical.choice`, and `Quot.sound`. A part that could not run is not a pass.
+
+The plugin's `scripts/sdd_lean.py` (standard library only) checks all of this for every model. At the top of the project:
+```bash
+python <plugin>/scripts/sdd_lean.py [<folder of the Lake project, default lean>]
+```
+It exits 0 only when everything passed, 1 when something failed, and 2 when it could not run. It finds the forbidden words in comments too. Do not write a script for this check in the project, nor tests of it.
 
 ## In each phase
 
