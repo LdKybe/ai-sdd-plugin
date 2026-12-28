@@ -16,7 +16,7 @@ Every role reads `.kiro/steering/`, and no step of a spec writes it. So the refl
 ## What the reflector returns
 
 - Nothing found: the line `Steering: no update needed`.
-- Otherwise a section `## Steering updates proposed`, numbered. Each proposal has: the file and the heading; the present words, or `new`; the proposed words; and the change of this spec that is the reason (a file or a commit).
+- Otherwise a section `## Steering updates proposed`, numbered. Each proposal has: the file and the heading; the present words, or `new`; the proposed words; and the change of this spec that is the reason (a file or a commit; for a proposal from `rules/process-review.md`, the lines of the process log).
 
 The proposals do not hold up the spec: it is reflected and archived whether or not they are answered.
 
