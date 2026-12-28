@@ -46,7 +46,7 @@
 ## 除外コメントと、緩めた設定
 
 - 変更が追加したコメントのうち、コードを測定から外すもの(`pragma: no cover`、`noqa`、`Stryker disable`、`eslint-disable` など)には、読む人が確認できる理由が必要である。同じコメントか、すぐ上の行に書く(`reason: ...`)。理由がなければ不合格。`rules.lint_suppression: true` なら、関数のサイズの検査を黙らせるコメントも数える。
-- `rules.loosened_settings: true` なら、設定ファイルを範囲の開始点のバージョンと比較し、弱くなったもの(範囲、しきい値、上限、ルール、対象)を列挙する。
+- `rules.loosened_settings: true` なら、今の設定(`settings.md`)を、範囲の開始点のファイルと比較し、弱くなったもの(範囲、しきい値、上限、ルール、対象)を列挙する。
 
 ## 不合格のとき
 
