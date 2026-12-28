@@ -46,7 +46,7 @@ Cyclomatic complexity, statements, arguments, and nesting depth of each function
 ## Exclusion comments and loosened settings
 
 - A comment the change adds that takes code out of a measurement (`pragma: no cover`, `noqa`, `Stryker disable`, `eslint-disable`, ...) needs a reason a reader can check, in the same comment or on the line above (`reason: ...`). Without one it fails. With `rules.lint_suppression: true`, comments that silence the size rules count too.
-- With `rules.loosened_settings: true`, compare the settings file with its version at the start of the range and list what became weaker: a scope, a threshold, a limit, a rule, a target.
+- With `rules.loosened_settings: true`, compare the settings that count now (`settings.md`) with the file at the start of the range and list what became weaker: a scope, a threshold, a limit, a rule, a target.
 
 ## When it fails
 

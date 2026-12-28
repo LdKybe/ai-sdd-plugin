@@ -26,7 +26,7 @@ Choose a short name, such as `login-1` (for an implementer `login-impl-1`), and 
    - `blocked`: it needs the user, usually for a permission. Tell the user what it waits for and that `claude attach <id>` opens it. Then wait again.
    - `done`, `failed`, or `stopped`: read `claude logs <id>`, then the spec's documents, and start a new session that continues from them. After two such failures in a row, tell the user and stop.
 
-Run one session at a time for one spec: its roles share the spec's folder. A spec manager that waits for its implementer changes nothing there, so the two do not count as two. Never guess at a result before the report is there.
+Run one session at a time for one spec: its roles share the spec's folder. A spec manager that waits for its implementer changes nothing there (except the spec's settings, `rules/dashboard.md`), so the two do not count as two. Never guess at a result before the report is there.
 
 ## When a session cannot be started
 

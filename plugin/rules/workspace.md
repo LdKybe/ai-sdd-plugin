@@ -16,7 +16,7 @@ Whoever is about to write the spec's first file sets it up: the spec manager, or
    - Otherwise: `git worktree add <folder> -b spec/<name> origin/<DEFAULT>` (without a remote: `<DEFAULT>`).
 4. Work there from now on, by absolute paths or after `cd <folder>`. Give the folder's absolute path to every subagent and session you start for this spec, as the first line of its prompt: "Work in `<folder>` (branch `spec/<name>`)." A role that is given such a line works there and nowhere else.
 
-What git does not track is not in a new worktree: installed dependencies, `.env` files, build output. Install or copy what the tests need, and say what you did in your report. Settings are read from the main checkout, as `rules/settings.md` says, and so is the dashboard's connection.
+What git does not track is not in a new worktree: installed dependencies, `.env` files, build output. Install or copy what the tests need, and say what you did in your report. Settings are read as `rules/settings.md` says, not from the spec's folder, and the dashboard's connection from the main checkout.
 
 ## Pushing
 
