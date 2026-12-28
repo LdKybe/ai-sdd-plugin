@@ -53,7 +53,7 @@ Read `tasks.md` again before each one. Never hand several sub-tasks to one subag
 
 1. **Settle what done means**, from the sections the task names: the behavior that must be observable, the files, functions, and tests that must exist, the decisions to follow, and how to verify it. When a requirement or the design conflicts with reality, block the task with `_Blocked: <reason>_`; do not work around it in silence.
 2. **Build it** by its kind, as "Implementation" in `test-interfaces.md` says, inside its `_Boundary:_`. With `subagent`, see below.
-3. **Verify it.** All tests pass, new and existing, and so does the verification of step 1. Fix a failing test and run it again before you go on. For a task that changes a screen, open it at the sizes the requirements name, take screenshots, look at them, and fix what looks wrong.
+3. **Verify it.** All tests pass, new and existing, and so does the verification of step 1. An agent of a dashboard runs tests as "Timing commands" in `${CLAUDE_PLUGIN_ROOT}/rules/dashboard.md` says, here and in step 2, and gives that line to a subagent. Fix a failing test and run it again before you go on. For a task that changes a screen, open it at the sizes the requirements name, take screenshots, look at them, and fix what looks wrong.
 4. **With `task` or `inline`, review now** ("Review"), and go on only after `APPROVED`.
 5. **Finish.** Apply `kiro-verify-completion` with fresh evidence, mark the task `[x]`, add what later tasks need, if the task revealed anything, to `## Implementation Notes` in one line, commit the task's files and `tasks.md` by path, and push:
 

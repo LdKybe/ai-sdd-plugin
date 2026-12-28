@@ -13,7 +13,7 @@ a conversation, or `listen`, is that agent: `--as <agent id or name>` in front o
 one, and can be left out while the folder holds one agent only.
 
     sdd_agent.py --as <id> beat --state working --activity "SDD-12 requirements" \\
-        --spec web-calculator --step "done:requirements" --step "doing:design" --step "todo:tasks"
+        --spec web-calculator --stage design --step "done:requirements" --step "doing:design" --step "todo:tasks"
     sdd_agent.py --as <id> watch --once --every 60   # keeps beating; ends when something has arrived
     sdd_agent.py --as <id> ticket SDD-1          # what is new on the issue since you last read it, and the notes
     sdd_agent.py --as <id> ticket SDD-1 --last 5 | --range 3-8 | --all    # older comments, when they are needed
@@ -22,6 +22,8 @@ one, and can be left out while the folder holds one agent only.
     sdd_agent.py --as <id> tickets [SDD]
     sdd_agent.py --as <id> say "Half of the tasks are done."
     sdd_agent.py --as <id> committed --spec web-calculator --subject Q-01 --at <answer.at> --commit <sha>
+    sdd_agent.py --as <id> run --kind test -- uv run pytest    # runs it, and sends its time, result, and numbers
+    sdd_agent.py --as <id> coverage --target backend --percent 87.5
     sdd_agent.py --as <id> listen     # without a conversation: answer each message, and handle each answer, with `claude -p`
     sdd_agent.py --as <id> listen --until-done    # the same for what waits now, then end
     sdd_agent.py joined               # exit 0 when this folder holds an agent (with --as: that agent)
@@ -65,10 +67,11 @@ import urllib.error
 import urllib.parse
 import urllib.request
 from pathlib import Path
-from typing import Any
+from typing import Any, Iterator
 
 SCOPE = "sdd/agent"
 LOGIN_PORTS = (53682, 53683, 53684)  # where the browser comes back to; the sign-in service knows these
+STAGES = ("requirements", "design", "tasks", "implementation", "release", "validation", "reflection")
 AGENT: dict[str, Any] = {}  # the agent this run is: its folder and what `join` kept there
 
 
@@ -496,12 +499,15 @@ def beat(args: argparse.Namespace) -> dict[str, Any]:
     """Send what the agent is doing. Options left out keep the value of the last beat."""
     mine = {
         name: value
-        for name in ("repo", "spec", "location", "state", "activity", "interval")
+        for name in ("repo", "spec", "location", "state", "activity", "stage", "interval")
         if (value := getattr(args, name, None)) is not None
     }
     if getattr(args, "step", None) is not None:
         mine["steps"] = [{"state": s.split(":", 1)[0], "text": s.split(":", 1)[1]} for s in args.step]
-    now = saved() | mine
+    before = saved()
+    if mine.get("spec", before.get("spec")) != before.get("spec"):
+        before.pop("stage", None)  # another spec: its stage is not known yet
+    now = before | mine
     now.setdefault("location", socket.gethostname())
     if "repo" not in now and (repo := origin()):
         now["repo"] = repo
@@ -901,6 +907,305 @@ def print_tree(page: dict[str, Any]) -> None:
         print(f"a proposal to split it waits for a person's approval (by {page['split'].get('by', '')})")
 
 
+# ---- timing commands ----
+
+LISTED = ("test", "coverage", "mutation", "function_size")  # the commands of a target in quality.yaml
+PLUGIN_SCRIPTS = ("sdd_lean.py", "sdd_mutate.py")
+TEST_SECONDS = 10.0  # how long one test run should take at most, when the target does not say
+
+
+def scalar(text: str) -> str:
+    text = text.strip()
+    if text[:1] == "'" and text[-1:] == "'" and len(text) > 1:
+        return text[1:-1].replace("''", "'")
+    if text[:1] == '"':
+        try:
+            return str(json.loads(text))
+        except ValueError:
+            return text.strip('"')
+    return text
+
+
+def pieces(text: str) -> Iterator[tuple[str, bool]]:
+    """The characters of a line of YAML, each with whether it stands inside quotes. Ends at a comment."""
+    quote = ""
+    for at, char in enumerate(text):
+        if quote:
+            quote = "" if char == quote and (quote == "'" or text[at - 1] != "\\") else quote
+            yield char, True
+        elif char in "'\"" and (at == 0 or text[at - 1] in " ,[:"):
+            quote = char
+            yield char, True
+        elif char == "#" and (at == 0 or text[at - 1] == " "):
+            return
+        else:
+            yield char, False
+
+
+def flow(text: str) -> list[str]:
+    """`[uv, run, 'a, b']` as a list."""
+    parts = [""]
+    for char, quoted in pieces(text.strip()[1:-1]):
+        if char == "," and not quoted:
+            parts.append("")
+        else:
+            parts[-1] += char
+    return [scalar(part) for part in parts if part.strip()]
+
+
+def section(text: str, name: str) -> list[tuple[int, str]]:
+    """The lines below a top-level key of a settings file: indentation and content, without comments."""
+    out: list[tuple[int, str]] = []
+    inside = False
+    for raw in text.splitlines():
+        line = "".join(char for char, _ in pieces(raw)).rstrip()
+        if not line.strip():
+            continue
+        indent = len(line) - len(line.lstrip())
+        if indent == 0 and not line.startswith("- "):
+            inside = line.split(":", 1)[0] == name
+            continue
+        if inside:
+            out.append((indent, line.strip()))
+    return out
+
+
+def targets_in(text: str) -> list[dict[str, Any]]:
+    """The `targets` of a quality.yaml: the part of YAML the template uses, as Python brings no reader."""
+    out: list[dict[str, Any]] = []
+    item = -1  # where the dashes of the targets stand
+    key = ""
+    lines = section(text, "targets")
+    while lines:
+        indent, line = lines.pop(0)
+        if line.startswith("- ") and (item < 0 or indent == item):
+            item, line = indent, line[2:].strip()
+            out.append({})
+        elif line.startswith("- "):
+            if out and isinstance(out[-1].get(key), list):
+                out[-1][key].append(scalar(line[2:]))
+            continue
+        key, colon, value = line.partition(":")
+        key, value = key.strip(), value.strip()
+        if not colon or not out:
+            continue
+        while value.startswith("[") and not value.endswith("]") and lines:
+            value += " " + lines.pop(0)[1]
+        out[-1][key] = flow(value) if value.startswith("[") else scalar(value) if value else []
+    return out
+
+
+def git(*asked: str) -> str:
+    import subprocess
+
+    try:
+        return subprocess.run(["git", *asked], capture_output=True, text=True, encoding="utf-8", check=True).stdout  # noqa: S603, S607
+    except (OSError, subprocess.CalledProcessError):
+        return ""
+
+
+def quality_files() -> list[str]:
+    """quality.yaml, the one that counts first (rules/settings.md): the default branch's, then this folder's."""
+    name = ".kiro/settings/quality.yaml"
+    out = [git("show", f"{git('rev-parse', '--abbrev-ref', 'origin/HEAD').strip() or 'origin/main'}:{name}")]
+    top = git("rev-parse", "--show-toplevel").strip()
+    try:
+        out.append((Path(top or ".") / name).read_text(encoding="utf-8"))
+    except (OSError, UnicodeDecodeError):
+        pass
+    return [text for text in out if text]
+
+
+def coverage_threshold(files: list[str]) -> float:
+    for text in files:
+        for _, line in section(text, "coverage"):
+            if line.startswith("threshold:"):
+                try:
+                    return float(line.split(":", 1)[1])
+                except ValueError:
+                    pass
+    return 90.0
+
+
+def words(command: Any) -> list[str]:
+    import shlex
+
+    return shlex.split(command) if isinstance(command, str) else [str(part) for part in command or []]
+
+
+def listed(argv: list[str], targets: list[dict[str, Any]]) -> dict[str, Any] | None:
+    """The target whose command `argv` is, with or without more arguments behind it."""
+    for target in targets:
+        for key in LISTED:
+            if (command := words(target.get(key))) and argv[: len(command)] == command:
+                return target
+    return None
+
+
+def may_run(argv: list[str], targets: list[dict[str, Any]]) -> dict[str, Any] | None:
+    """The target a command belongs to ({}: none, but it may run), or None when `run` does not run it.
+
+    Whoever allows `sdd_agent.py run` in Claude Code allows what stands behind it too. So it runs only the
+    commands the project's settings list, Lean, and the plugin's own checks.
+    """
+    import re
+    import shlex
+
+    if target := listed(argv, targets):
+        return target
+    top = Path(git("rev-parse", "--show-toplevel").strip() or ".").resolve()
+    inside = lambda path: any(path.resolve().is_relative_to(one) for one in (top, (main_checkout() or top).resolve()))  # noqa: E731
+    if Path(argv[0]).name != argv[0] and inside(Path(argv[0])):  # a `./lake` of the project's own
+        return None
+    program = Path(argv[0]).stem.lower()
+    if program == "lake" and (argv[1:2] in (["build"], ["test"], ["exe"]) or argv[1:3] == ["env", "lean"]):
+        return {}
+    if not re.fullmatch(r"py|python[\d.]*", program) or len(argv) < 2:
+        return None
+    script = Path(argv[1])
+    # A script of that name inside the project is the project's, not the plugin's.
+    if script.name not in PLUGIN_SCRIPTS or inside(script):
+        return None
+    if script.name == "sdd_mutate.py":  # it runs what these say, through a shell
+        for at, part in enumerate(argv):
+            name, equals, given = part.partition("=")
+            if len(name) > 2 and ("--tests".startswith(name) or "--load".startswith(name)):
+                given = given if equals else "".join(argv[at + 1 : at + 2])
+                if re.search(r"[;&|<>`$\n()]", given) or not listed(shlex.split(given), targets):
+                    return None
+    return {}
+
+
+def fresh(target: dict[str, Any], key: str, since: float) -> Path | None:
+    """A report the target names, when this run wrote it."""
+    if not isinstance(name := target.get(key), str):
+        return None
+    root = target.get("root")
+    file = Path(git("rev-parse", "--show-toplevel").strip() or ".") / (root if isinstance(root, str) else "") / name
+    try:
+        return file if file.stat().st_mtime >= since - 2 else None  # some file systems keep whole seconds
+    except OSError:
+        return None
+
+
+def junit(file: Path) -> dict[str, Any]:
+    """How many tests ran and failed, and the slowest ones."""
+    import xml.etree.ElementTree as ElementTree
+
+    cases = []
+    failed = 0
+    for case in ElementTree.parse(file).iter("testcase"):  # noqa: S314 - the project's own tests wrote it
+        failed += any(child.tag in ("failure", "error") for child in case)
+        name = "::".join(part for part in (case.get("classname"), case.get("name")) if part)
+        cases.append((float((case.get("time") or "0").replace(",", "")), name))
+    slowest = sorted(cases, reverse=True)[:5]
+    return {"tests": len(cases), "failed": failed, "slow": [{"name": name[:300], "seconds": seconds} for seconds, name in slowest]}
+
+
+def covered(file: Path) -> float | None:
+    """The percentage of a coverage report, LCOV or Cobertura."""
+    import xml.etree.ElementTree as ElementTree
+
+    text = file.read_text(encoding="utf-8")
+    if text.lstrip().startswith("<"):
+        root = ElementTree.fromstring(text)  # noqa: S314 - the project's own tests wrote it
+        valid, hit = root.get("lines-valid"), root.get("lines-covered")
+        if valid and hit and int(valid):
+            return round(100 * int(hit) / int(valid), 1)
+        return round(100 * float(rate), 1) if (rate := root.get("line-rate")) else None
+    count = {name: sum(int(line[3:]) for line in text.splitlines() if line.startswith(name)) for name in ("LF:", "LH:")}
+    return round(100 * count["LH:"] / count["LF:"], 1) if count["LF:"] else None
+
+
+def report(args: argparse.Namespace, result: dict[str, Any]) -> None:
+    """Send what a command came to. The command's own result never depends on it."""
+    if not AGENT:
+        return
+    now = saved()
+    where = {
+        "repo": args.repo or now.get("repo") or origin(),
+        "spec": args.spec or now.get("spec"),
+        "stage": args.stage or now.get("stage") or "",
+    }
+    if not where["repo"] or not where["spec"]:
+        print("sdd: not sent to the dashboard: say the spec once with `beat --spec <spec> --stage <stage>`.", file=sys.stderr)
+        return
+    try:
+        call("POST", "/agent/runs", where | result)
+    except (SystemExit, OSError, ValueError, KeyError) as error:
+        print(f"sdd: not sent to the dashboard: {error}", file=sys.stderr)
+
+
+def run(args: argparse.Namespace) -> int:
+    """Run a command as it is, and send how long it took, whether it passed, and its numbers. Never its output."""
+    import shutil
+    import signal
+    import subprocess
+
+    argv = args.argv[1:] if args.argv[:1] == ["--"] else args.argv
+    if not argv:
+        sys.exit("Say the command behind `--`.")
+    files = quality_files()
+    targets = [target for text in files for target in targets_in(text)]
+    target = may_run(argv, targets)
+    if target is None:
+        print("sdd: not run. `run` takes only the commands the `targets` of .kiro/settings/quality.yaml list, Lean, and the plugin's "
+              "sdd_lean.py and sdd_mutate.py. Run this one directly, or list it there first.", file=sys.stderr)  # fmt: skip
+        return 125
+    program = shutil.which(argv[0])  # on Windows also finds npm.cmd and the like
+    if not program:
+        print(f"sdd: {argv[0]}: command not found", file=sys.stderr)
+        return 127
+
+    def stop(*_: object) -> None:
+        raise KeyboardInterrupt
+
+    keep = args.kind == "mutation"  # its result is what it prints
+    before = signal.signal(signal.SIGTERM, stop)
+    began, clock = time.time(), time.monotonic()
+    printed: list[bytes] = []
+    child = subprocess.Popen([program, *argv[1:]], stdout=subprocess.PIPE if keep else None)  # noqa: S603
+    try:
+        for line in child.stdout or ():
+            printed.append(line)
+            sys.stdout.buffer.write(line)
+            sys.stdout.buffer.flush()
+        code = child.wait()
+    except KeyboardInterrupt:  # stopped from outside, for example at a time limit: that is a result too
+        child.terminate()
+        code = 130
+    finally:
+        signal.signal(signal.SIGTERM, before)
+    result: dict[str, Any] = {
+        "command": args.kind,
+        "name": str(target.get("name") or program_name(argv))[:80],
+        "seconds": round(time.monotonic() - clock, 2),
+        "ok": code == 0,
+    }
+    try:
+        if args.kind == "test":
+            result["limit"] = float(target.get("test_seconds") or TEST_SECONDS)
+            if file := fresh(target, "junit", began):
+                result |= junit(file)
+        elif args.kind == "coverage":
+            result["threshold"] = coverage_threshold(files)
+            if file := fresh(target, "coverage_report", began):
+                result["percent"] = covered(file)
+        elif keep:
+            found = json.loads(b"".join(printed))
+            result |= {name: found[name] for name in ("breaks", "noticed") if isinstance(found.get(name), int)}
+    except (OSError, ValueError, SyntaxError, AttributeError, TypeError) as error:  # a report that cannot be read
+        print(f"sdd: the report of this run could not be read: {error}", file=sys.stderr)
+    report(args, result)
+    return code if code >= 0 else 128 - code
+
+
+def program_name(argv: list[str]) -> str:
+    """What to call a command no target names: `lake build`, `sdd_mutate.py`."""
+    first = Path(argv[0]).stem
+    return Path(argv[1]).name if first.startswith("py") else " ".join([first, *argv[1:2]])
+
+
 def main() -> None:
     for stream in (sys.stdout, sys.stderr):
         # Read by a program (a conversation, a pipe): UTF-8 whatever the machine's own encoding is (Windows).
@@ -915,6 +1220,7 @@ def main() -> None:
         sub = commands.add_parser(name, **more)
         for option in ("repo", "spec", "location", "activity"):
             sub.add_argument(f"--{option}")
+        sub.add_argument("--stage", metavar="STAGE", help=f"what you do for the spec: {', '.join(STAGES)}")
         sub.add_argument("--state", choices=["working", "waiting", "idle", "stopped"])
         sub.add_argument("--step", action="append", metavar="done|doing|todo:TEXT", help="repeat; replaces the plan")
         return sub
@@ -947,6 +1253,15 @@ def main() -> None:
     commands.add_parser("joined", help="exit 0 when this folder holds an agent (with --as: that agent)")
     commands.add_parser("who", help="the agents this folder holds")
     commands.add_parser("say").add_argument("text")
+    timing = commands.add_parser("run", help="run a command and send the dashboard how long it took; without an agent, only run it")
+    timing.add_argument("--kind", required=True, choices=["lean", "test", "coverage", "mutation", "other"])
+    timing.add_argument("argv", nargs=argparse.REMAINDER, metavar="-- COMMAND", help="the command, as it is")
+    covering = commands.add_parser("coverage", help="send a coverage you worked out from a report `run` cannot read")
+    covering.add_argument("--target", required=True, help="the target's name in quality.yaml")
+    covering.add_argument("--percent", required=True, type=float)
+    for sub in (timing, covering):
+        for option in ("repo", "spec", "stage"):
+            sub.add_argument(f"--{option}", help="when it is not the one of your last beat")
     done = commands.add_parser("committed")
     for option in ("repo", "spec", "subject", "at", "commit"):
         done.add_argument(f"--{option}", required=option not in ("repo", "commit"))
@@ -983,6 +1298,10 @@ def main() -> None:
     AGENT.update(choose(args.named) or {})
     if args.command == "joined":
         sys.exit(0 if AGENT or (kept() and not args.named) else 1)
+    if args.command == "run":
+        sys.exit(run(args))
+    if args.command == "coverage":
+        return report(args, {"command": "coverage", "name": args.target, "percent": args.percent, "threshold": coverage_threshold(quality_files())})
     if args.command == "listen":
         return listen(args)
     if args.command == "watch":

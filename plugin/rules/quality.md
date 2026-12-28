@@ -14,7 +14,7 @@ Work in a copy outside the repository (`git worktree add --detach` or a plain co
 
 ## Which tool
 
-In this order: the target's command in the settings; the project's own tool; what the language brings along (for example `node --test --experimental-test-coverage`, `go test -cover`, Python's `trace`); for coverage and function size only, a throwaway script. Mutation testing has its own order below. Say which was used. Add a dependency to the project only with the user's word.
+In this order: the target's command in the settings; the project's own tool; what the language brings along (for example `node --test --experimental-test-coverage`, `go test -cover`, Python's `trace`); for coverage and function size only, a throwaway script. Mutation testing has its own order below. Say which was used. An agent of a dashboard runs it, and the mutation testing, as `dashboard.md` says ("Timing commands"). Add a dependency to the project only with the user's word.
 
 ## Coverage
 

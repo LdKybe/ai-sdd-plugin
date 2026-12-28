@@ -14,7 +14,7 @@ Not a target: a change of only wording, appearance, or layout, of documents, or 
 
 ## Lean itself
 
-Look for `lake` first, also in `~/.elan/bin`. If it is missing, tell the user that installing it takes several minutes and about 3 GB, and install it (`elan`, from the Lean project's releases) with the version in `lean/lean-toolchain`. If that is not possible here, do not write the design: return it as a question, with "make Lean available" and "do without it for this spec" as choices. Never change the Lean version unasked.
+Look for `lake` first, also in `~/.elan/bin`. If it is missing, tell the user that installing it takes several minutes and about 3 GB, and install it (`elan`, from the Lean project's releases) with the version in `lean/lean-toolchain`. If that is not possible here, do not write the design: return it as a question, with "make Lean available" and "do without it for this spec" as choices. Never change the Lean version unasked. An agent of a dashboard runs Lean as `dashboard.md` says ("Timing commands").
 
 ## The model
 

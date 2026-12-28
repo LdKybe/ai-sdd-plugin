@@ -36,3 +36,8 @@ targets: []
 #   coverage: [uv, run, pytest, --cov=app]
 #   mutation: [uv, run, mutmut, run]
 #   function_size: [uv, run, ruff, check, --select, 'C901,PLR0913,PLR0915,PLR1702']
+#   # ダッシュボードに時間を表示するための項目(dashboard.md の「コマンドの時間を計測する」)。品質ゲートは読まない。
+#   test: [uv, run, pytest, --junitxml=junit.xml]
+#   test_seconds: 10                    # テスト1回の時間の目安(秒)
+#   junit: junit.xml                    # テストのコマンドが出力する報告。root から見た場所
+#   coverage_report: coverage.xml       # カバレッジのコマンドが出力する報告(LCOV か Cobertura)。root から見た場所
