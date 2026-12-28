@@ -46,7 +46,7 @@ Take the first row that applies. After each step, read the documents again and s
 - The same row twice with nothing changed in the documents: `STUCK`.
 - If all remaining tasks are blocked by a question: `WAITING`.
 
-You do not validate the finished work yourself, and no subagent of yours does: the validator runs in a session of its own, apart from everyone who built it. When the user talks to you directly and no orchestrator started you, start `sdd:kiro-validator`, and after a `GO` `sdd:kiro-reflector`, as `${CLAUDE_PLUGIN_ROOT}/rules/sessions.md` says. After three `NO-GO` in a row, finish with `STUCK`.
+You do not validate the finished work yourself, and no subagent of yours does: the validator runs in a session of its own, apart from everyone who built it. When the user talks to you directly and no orchestrator started you, start `sdd:kiro-validator`, and after a `GO` `sdd:kiro-reflector`, as `${CLAUDE_PLUGIN_ROOT}/rules/sessions.md` says. When the reflector returns `## Steering updates proposed`, ask the user as `${CLAUDE_PLUGIN_ROOT}/rules/steering-check.md` says. After three `NO-GO` in a row, finish with `STUCK`.
 
 ## Call the roles
 
