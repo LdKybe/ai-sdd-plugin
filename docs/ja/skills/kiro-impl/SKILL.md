@@ -43,7 +43,7 @@ argument-hint: <feature-name> [task-numbers] [-y] [--implementer main|subagent] 
 5. **タスクの列を作る**。記憶ではなく `tasks.md` と `git log` から作る。完了していないサブタスクを順に並べるか、指定された番号を使う(メジャータスクの番号は、そのサブタスクを1つずつ行うことを指す。メジャータスクは見出しであり、実行の単位ではない)。番号が指定されたときは、コマンドに `--implementer subagent` がない限り、あなたがコードを書く。タスクの `_Depends:_` に `[x]` でないものがあれば、それを先に行うか、ユーザーに警告する。`(P)` の付いたものも含めて、タスクは1つずつ実行する。
    - `_Blocked:_`: 理由が解決済みなら、注釈を削除し、回答を `## Implementation Notes` に追加し、タスクを列に戻す。そうでなければ飛ばす。
    - レビューが必要だったのに `_Reviewed:_` のない `[x]`: 最初にレビューする。
-   - `## Release` は、あなたの担当範囲ではない。オーケストレーターとユーザーに残す。
+   - `## Release` は、あなたの担当範囲ではない。全体管理担当とユーザーに残す。
 
 **`small` のスペック**(`${CLAUDE_PLUGIN_ROOT}/rules/change-size.md`)には、設計もタスクもない。`-y` は、その要件へのユーザーの承認である。`ready_for_implementation: true` と一緒に記録し、最初にコミットする。項目は `implementation.md` の `small` 1つだけで、`${CLAUDE_PLUGIN_ROOT}/templates/specs/implementation.md` から作る。テストやコードより先に、2つの表を埋める。それ自体が1つのメジャータスクで、すべての受け入れ条件と照らして、まとめてレビューする。`none` なら `_Review skipped_` と書く。コミットの前に毎回、`change-size.md` のとおりに変えたファイルを数え、収まらなくなったら「サイズを上げる」に従う。
 
@@ -106,7 +106,7 @@ argument-hint: <feature-name> [task-numbers] [-y] [--implementer main|subagent] 
 
 ## 最後に
 
-- **エージェント `sdd:kiro-implementer` として動くとき**: ここで停止し、結果を返す。検証担当が、独立したセッションで検証する。
+- **エージェント `sdd:kiro-implementer` として動くとき**: ここで停止し、結果を返す。最終検証担当が、独立したセッションで検証する。
 - **ブロックされたタスクだけが残ったとき**: 停止し、理由と一緒に報告する。
 - **タスクの番号が指定されたとき**: `/sdd:kiro-validate-impl {feature}` を案内する。自分では実行しない。
 - **すべてのタスクが完了したとき**: `/sdd:kiro-validate-impl {feature}` を実行する。`GO` なら、報告する前に、その主張に `kiro-verify-completion` を適用する。`NO-GO` なら、挙げられたものだけを修正し、もう一度検証する。最大3回とし、それでも `NO-GO` なら停止して、残った指摘を報告する。`MANUAL_VERIFY_REQUIRED` なら停止し、足りない手順を報告する。
