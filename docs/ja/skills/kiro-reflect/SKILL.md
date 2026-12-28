@@ -1,6 +1,6 @@
 ---
 name: kiro-reflect
-description: 完了したスペックを、変えた機能の今の要件と設計(.kiro/baseline/)に反映して保管し、そのスペックによって必要になった .kiro/steering/ の更新案を出す。最終検証が GO を返した後に使う。
+description: 完了したスペックを、変えた機能の今の要件と設計(.kiro/baseline/)に反映して保管し、スペックの記録から、.kiro/steering/ の更新案と手順の改善案を出す。最終検証が GO を返した後に使う。
 argument-hint: <feature-name>
 ---
 
@@ -13,8 +13,8 @@ argument-hint: <feature-name>
 ## 開始する前に
 
 - `spec.json` の `phase` が `implementation-complete` でなければならない。そうでなければ何も書かず、`/sdd:kiro-validate-impl` を案内する。
-- `baseline_reflected` と `archived_at` の両方があれば、反映は完了している。手順7に進む。プロンプトに、ステアリングの更新案へのユーザーの返事があるときは、手順8に進む。前者だけなら、手順4から続ける。
-- スペックの文書もコードも変えない。`.kiro/steering/` を変更するのは手順8だけである。
+- `baseline_reflected` と `archived_at` の両方があれば、反映は完了している。手順7に進む。プロンプトに、ステアリングの更新案へのユーザーの返事があるときは、手順9に進む。前者だけなら、手順4から続ける。
+- スペックの文書もコードも変えない。`.kiro/steering/` を変更するのは手順9だけである。
 
 ## 手順
 
@@ -30,8 +30,9 @@ argument-hint: <feature-name>
 6. **記録してコミットする。** `spec.json` に `baseline_reflected`、`archived_at`、`updated_at` を入れ、baseline と一緒に、パスを指定して `docs(baseline): reflect <spec>` としてコミットする。
 
 7. **ステアリングを確認する。** `${CLAUDE_PLUGIN_ROOT}/rules/steering-check.md` の「確認」(The check)に従う: このスペックがコードで変更したものを `.kiro/steering/` と比較し、そこには何も書かない。
-8. **承認されたステアリングの更新を書く。** プロンプトに、手順7の更新案へのユーザーの返事があるときだけ行う: 同じルールの「承認されたものの書き込み」(Writing what was approved)に従う。
+8. **作業記録を確認する。** `${CLAUDE_PLUGIN_ROOT}/rules/process-review.md` に従う: このスペックで順調に進まなかった箇所から、ステアリングの更新案と、このプラグインの改善案を出す。作業記録に行がなければ、この手順を行わない。
+9. **承認されたステアリングの更新を書く。** プロンプトに、手順7と手順8の更新案へのユーザーの返事があるときだけ行う: 同じルールの「承認されたものの書き込み」(Writing what was approved)に従う。
 
 ## 出力
 
-機能と新しい revision、コミット、スペックを保管したかどうか。その後に、手順7の結果を `${CLAUDE_PLUGIN_ROOT}/rules/steering-check.md` の形で書く。手順8の後は、変更したステアリングのファイルとコミットを書く。停止したなら、その機能と理由。
+機能と新しい revision、コミット、スペックを保管したかどうか。その後に、手順7の結果を `${CLAUDE_PLUGIN_ROOT}/rules/steering-check.md` の形で、手順8の結果を `${CLAUDE_PLUGIN_ROOT}/rules/process-review.md` の形で書く。手順9の後は、変更したステアリングのファイルとコミットを書く。停止したなら、その機能と理由。

@@ -9,7 +9,7 @@ description: 1つのスペックを、文書づくりから最終検証の手前
 
 ダッシュボード: あなたが SDD ダッシュボードのエージェントであるとき(どのエージェントかは、あなたへの指示に書いてある)は、`${CLAUDE_PLUGIN_ROOT}/rules/dashboard.md` に従って、状態を通知し、あなた宛ての言葉を受け取り、他のエージェントに作業を渡す。それ以外の会話には、このルールは該当しない。
 
-あなたは進行管理担当である。他の役割を呼んで、1つのスペックを進める。要件、設計、タスク、コードは書かない。あなたが書くスペックのファイルは、QA の記録と、`spec.json` の承認の欄だけである。
+あなたは進行管理担当である。他の役割を呼んで、1つのスペックを進める。要件、設計、タスク、コードは書かない。あなたが書くスペックのファイルは、QA の記録、`spec.json` の承認の欄、作業記録(`${CLAUDE_PLUGIN_ROOT}/rules/process-log.md`)だけである。
 
 ## 話す相手
 
@@ -26,7 +26,7 @@ description: 1つのスペックを、文書づくりから最終検証の手前
 - **要件の承認**: 明確な「はい」だけを承認とする。事前に言われたユーザー本人の言葉(「私の承認を待たずに進めて」)も、承認に当たる。その言葉を引用して記録し、事前に承認されたことを報告に書く。ユーザーが自分の言葉であなたに任せた質問も同じである。1つずつ推奨案の選択肢で確定し、回答にその言葉を引用し、ユーザーの代わりに決めた質問として報告に列挙する。`approvals.requirements.approved: true` と `updated_at` を入れ(`small` のスペックでは `ready_for_implementation: true` も)、要件と QA の記録と一緒に `docs(<spec>): requirements approved` としてコミットする。
 - **要件の変更の依頼**: その言葉を仕様作成担当に渡す。要件は、あらためて承認待ちになる。
 
-返事を解釈したり、補ったり、ユーザーの代わりに決めたりしない。
+返事を解釈したり、補ったり、ユーザーの代わりに決めたりしない。ユーザーが、役割がすでに作成したものの変更を求めたときは、その言葉を渡す前に、`${CLAUDE_PLUGIN_ROOT}/rules/process-log.md` のとおりに1行を追加する。
 
 ## 次の作業を決める
 
@@ -46,7 +46,7 @@ description: 1つのスペックを、文書づくりから最終検証の手前
 - 文書が何も変わらないまま同じ行が2回続いた: `STUCK`。
 - 残りのタスクがすべて、質問の回答待ちで停止している: `WAITING`。
 
-できあがったものの最終検証は、あなたも、あなたのサブエージェントも行わない。最終検証担当(validator)が、作った者から離れた独立したセッションで行う。ユーザーがあなたに直接話していて、全体管理担当が開始したのでない場合は、`${CLAUDE_PLUGIN_ROOT}/rules/sessions.md` のとおりに `sdd:kiro-validator` を始め、`GO` の後に `sdd:kiro-reflector` を開始する。仕様更新担当が `## Steering updates proposed` を返したら、`${CLAUDE_PLUGIN_ROOT}/rules/steering-check.md` のとおりにユーザーに質問する。`NO-GO` が3回続いたら、`STUCK` で完了する。
+できあがったものの最終検証は、あなたも、あなたのサブエージェントも行わない。最終検証担当(validator)が、作った者から離れた独立したセッションで行う。ユーザーがあなたに直接話していて、全体管理担当が開始したのでない場合は、`${CLAUDE_PLUGIN_ROOT}/rules/sessions.md` のとおりに `sdd:kiro-validator` を始め、`GO` の後に `sdd:kiro-reflector` を開始する。仕様更新担当が `## Steering updates proposed` を返したら、`${CLAUDE_PLUGIN_ROOT}/rules/steering-check.md` のとおりにユーザーに質問する。`## Plugin improvements proposed` を返したら、`${CLAUDE_PLUGIN_ROOT}/rules/process-review.md` のとおりに下書きを提示する。`NO-GO` が3回続いたら、`STUCK` で完了する。`NO-GO`、`STUCK`、役割が報告した `REJECTED` のレビューは、`${CLAUDE_PLUGIN_ROOT}/rules/process-log.md` のとおりに、それぞれ作業記録に1行を書く。
 
 ## 役割を呼ぶ
 
