@@ -64,24 +64,25 @@ Sessions are started with `claude --agent <role> --bg`. See them with `claude ag
 | `.kiro/settings/` | how this project is worked on (optional, see below) |
 | `.kiro/specs/<name>/` | one spec: `brief.md`, `requirements.md`, `design.md`, `tasks.md`, `qa/` (one file per question, and `index.md`, the list of decisions made from them) |
 | `.kiro/baseline/<feature>/` | what each feature is now |
-| `.kiro/steering/` | project knowledge and the roadmap |
+| `.kiro/steering/` | project knowledge, the commands the skills run, and the roadmap |
 
 ## Settings
 
-Copy the file you need from `plugin/templates/settings/` to `.kiro/settings/`, or tell the orchestrator what you want, such as "review after every task from now on". With a dashboard, change the common ones on its settings page, or for one spec on the page of its issue. Names, keys, and defaults are those of the original plugin, except `design.yaml` and the settings of one spec.
+Copy `settings.yaml` from `plugin/templates/settings/` to `.kiro/settings/`, or tell the orchestrator what you want, such as "review after every task from now on". With a dashboard, change the common ones on its settings page, or for one spec on the page of its issue; an agent commits the change. A project with the files of 0.22 or before keeps working, and the first change of a setting moves them (`plugin/rules/settings.md`).
 
-| File | Setting | Default |
+| Place | Setting | Default |
 |---|---|---|
-| `impl-flow.yaml` | who implements: `main`, or a fresh `subagent` per task | `main` |
-| | when to review: each `task`, each `major` task, or `none` | `major` |
-| `design.yaml` | review the design before the tasks: `always`, `none`, or `auto` (the designer decides) | `always` |
-| `quality.yaml` | coverage, at each review and at the end | `none`, `all` files, 90 % |
+| `.kiro/settings/settings.yaml` | review the design before the tasks: `always`, `none`, or `auto` (the designer decides) | `always` |
+| | when to review the implementation: each `task`, each `major` task, or `none` | `major` |
+| | who implements: `main`, or a fresh `subagent` per task | `main` |
+| | model and prove rules in Lean 4 (about 3 GB to install) | `true` |
+| | coverage, at each review and at the end | `none`, `all` files, 90 % |
 | | mutation testing, at each review and at the end | `none`, `diff` |
 | | function size: complexity, statements, arguments, nesting | 10, 50, 5, 5 |
-| `lean.yaml` | model and prove rules in Lean 4 (about 3 GB to install) | `true` |
-| `wording.yaml` | wording review: rounds, documents, words to avoid | 2 rounds, all documents |
-| `behavior.yaml` | how old versions of rewritten tests are run | the project's test command |
-| `rules/qa-style.yaml` | headings, lengths, and words of questions | see the file |
+| | rounds of the wording review | 2 |
+| `.kiro/steering/tech.md` | the commands that test and measure, and that run old versions of rewritten tests | the project's own tools |
+| `.kiro/settings/wording.yaml` | wording review: documents, words to avoid | all documents |
+| `.kiro/settings/rules/qa-style.yaml` | headings, lengths, and words of questions | see the file |
 
 ## Origin
 

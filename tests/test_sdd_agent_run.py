@@ -12,13 +12,14 @@ from pathlib import Path
 
 SCRIPTS = Path(__file__).resolve().parent.parent / "plugin" / "scripts"
 CLIENT = SCRIPTS / "sdd_agent.py"
-QUALITY = """version: 1
+SETTINGS = """version: 1
 coverage:
   task: none
   threshold: 80   # percent
 mutation:
   final: diff
-targets:
+"""
+TARGETS = """targets:
 - name: 'backend'            # shown in the result
   root: app
   include: ['src/**/*.py']
@@ -32,6 +33,28 @@ targets:
   coverage_report: out/lcov.info
 - name: words
   test: python3 app/checks.py 'two words'
+"""
+TECH = f"""# Technology Stack
+
+### Common Commands
+```bash
+# Test: make test
+```
+
+### Commands for the Skills
+```yaml
+# sdd-commands
+{TARGETS}
+behavior:
+  tests:
+  - name: hidden
+    test: [echo, hello]
+```
+
+```yaml
+targets:
+- test: [echo, hello]
+```
 """
 CHECKS = """import pathlib, sys
 print('ran', sys.argv[1:])
@@ -48,6 +71,7 @@ class Run(unittest.TestCase):
     def setUp(self) -> None:
         self.sent: list[tuple[str, dict]] = []
         self.status = 200
+        self.answers: list[dict] = []
         test = self
 
         class Dashboard(http.server.BaseHTTPRequestHandler):
@@ -56,7 +80,7 @@ class Run(unittest.TestCase):
                 test.sent.append((self.path, body))
                 self.send_response(test.status)
                 self.end_headers()
-                self.wfile.write(b'{"messages": [], "answers": []}')
+                self.wfile.write(json.dumps({"messages": [], "answers": test.answers}).encode())
 
             def log_message(self, *_: object) -> None:
                 pass
@@ -72,7 +96,9 @@ class Run(unittest.TestCase):
         subprocess.run(["git", "init", "-q", str(self.top)], check=True)
         (self.top / "app" / "checks.py").write_text(CHECKS)
         (self.top / ".kiro" / "settings").mkdir(parents=True)
-        (self.top / ".kiro" / "settings" / "quality.yaml").write_text(QUALITY)
+        (self.top / ".kiro" / "steering").mkdir()
+        (self.top / ".kiro" / "settings" / "settings.yaml").write_text(SETTINGS)
+        (self.top / ".kiro" / "steering" / "tech.md").write_text(TECH)
 
     def connect(self) -> None:
         folder = self.top / ".sdd" / "agents" / "team-one"
@@ -109,6 +135,45 @@ class Run(unittest.TestCase):
     def test_a_command_given_as_one_string_is_known(self) -> None:
         done = self.client("run", "--kind", "test", "--", "python3", "app/checks.py", "two words", folder=".")
         self.assertEqual(done.stdout, "ran ['two words']\n")
+
+    def test_the_files_of_before_still_count(self) -> None:
+        self.connect()
+        (self.top / ".kiro" / "steering" / "tech.md").unlink()
+        (self.top / ".kiro" / "settings" / "settings.yaml").unlink()
+        (self.top / ".kiro" / "settings" / "quality.yaml").write_text(SETTINGS + TARGETS)
+        self.client("run", "--kind", "coverage", "--", "python3", "checks.py", "--cov")
+        self.assertEqual((self.sent[0][1]["percent"], self.sent[0][1]["threshold"]), (75.0, 80.0))
+
+    def test_what_settings_yaml_does_not_say_comes_from_the_file_of_before(self) -> None:
+        self.connect()
+        (self.top / ".kiro" / "settings" / "settings.yaml").write_text("version: 1\nlean:\n  enabled: false\n")
+        (self.top / ".kiro" / "settings" / "quality.yaml").write_text("coverage:\n  threshold: 70\n")
+        self.client("run", "--kind", "coverage", "--", "python3", "checks.py", "--cov")
+        self.assertEqual(self.sent[0][1]["threshold"], 70.0)
+
+    def test_the_template_is_read(self) -> None:
+        template = (SCRIPTS.parent / "templates" / "steering" / "tech.md").read_text()
+        filled = template.replace("targets: []\n# - name: backend", "targets:\n- name: backend").replace("#   test: [uv, run, pytest, --junitxml=junit.xml]", "  test: [python3, checks.py]")
+        (self.top / ".kiro" / "steering" / "tech.md").write_text(filled)
+        self.assertEqual(self.client("run", "--kind", "test", "--", "python3", "checks.py").returncode, 0)
+
+    def test_a_change_of_the_project_settings_is_handed_over_once_and_reported_without_a_spec(self) -> None:
+        self.connect()
+        folder = self.top / ".sdd" / "agents" / "team-one"
+        kept = json.loads((folder / "agent.json").read_text()) | {"role": "orchestrator"}
+        (folder / "agent.json").write_text(json.dumps(kept))
+        code = (
+            f"import sys, json; sys.path.insert(0, {str(SCRIPTS)!r}); import sdd_agent as c\n"
+            "c.AGENT.update(c.choose(None))\n"
+            "c.call = lambda *_: {'agents': [{'id': 'm', 'spec': ''}]}\n"  # a spec manager runs too
+            "a = lambda spec: {'spec': spec, 'subject': 'settings', 'at': '1', 'selected': ['settings.yaml:lean.enabled=false']}\n"
+            "print([len(c.arrived({'messages': [], 'answers': [a(spec)]})) for spec in ('', '', 'calc')])"
+        )
+        done = subprocess.run([sys.executable, "-c", code], cwd=self.top, capture_output=True, text=True)
+        self.assertEqual(done.stdout, "[1, 0, 0]\n", done.stderr)
+        self.client("committed", "--subject", "settings", "--at", "1", "--commit", "abc")
+        [(path, body)] = self.sent
+        self.assertEqual((path, body["spec"], body["subject"], body["repo"]), ("/agent/answers/committed", "", "settings", "me/calc"))
 
     def test_without_an_agent_it_only_runs(self) -> None:
         self.assertEqual(self.client("run", "--kind", "test", "--", "python3", "checks.py").returncode, 0)

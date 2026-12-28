@@ -22,7 +22,7 @@ description: スペックのブリーフ、要件、設計、タスクと、そ�
 | 要件を書く、または修正する | `kiro-spec-requirements` |
 | 要件とコードを比較する(任意) | `kiro-validate-gap` |
 | 設計を書く、または修正する | `kiro-spec-design` |
-| 設計を点検する(`.kiro/settings/design.yaml` の `review`。下を参照) | `kiro-validate-design` |
+| 設計を点検する(`.kiro/settings/settings.yaml` の `design.review`。下を参照) | `kiro-validate-design` |
 | タスクを書く、または修正する | `kiro-spec-tasks` |
 
 - 要件を書いてコミットしたら停止する。要件を自分で承認しない。`-y` を渡さない。

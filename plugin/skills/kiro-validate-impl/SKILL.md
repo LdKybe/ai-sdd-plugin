@@ -35,7 +35,7 @@ The checks do not depend on each other. For a larger feature, give them to subag
 - **B. Leftovers**: `grep -rn "TBD\|TODO\|FIXME\|HACK\|XXX"` over the feature's files. What this feature added is a warning.
 - **C. Secrets**: `grep -rni "password\s*=\|api_key\s*=\|secret\s*=\|token\s*="` over the same files. A match that is not a reference to an environment variable is critical.
 - **D. Smoke**: start the real thing and reach its first usable state (open the page without console errors, launch the app to its first window, run the CLI with `--help`, call the health endpoint, use a mobile simulator or e2e harness if one already exists). A crash, an unhandled exception, a module that does not load, or missing configuration is `NO-GO`.
-- **Quality gate**: `${CLAUDE_PLUGIN_ROOT}/rules/quality.md` with the `final` scopes of `.kiro/settings/quality.yaml` (coverage, mutation testing, function size). A failure, also "not measured", is `NO-GO`.
+- **Quality gate**: `${CLAUDE_PLUGIN_ROOT}/rules/quality.md` with the `final` scopes of `.kiro/settings/settings.yaml` (coverage, mutation testing, function size). A failure, also "not measured", is `NO-GO`.
 - **Lean**: for a target, "Final validation" in `${CLAUDE_PLUGIN_ROOT}/rules/lean.md`.
 
 Without a known command for A or D, or the environment it needs: `MANUAL_VERIFY_REQUIRED`, with the missing command.

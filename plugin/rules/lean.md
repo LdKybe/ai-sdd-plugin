@@ -8,7 +8,7 @@ A spec is a **Lean target** when it adds or changes a rule that decides a result
 
 Not a target: a change of only wording, appearance, or layout, of documents, or of a setting's value. When it cannot be settled, the spec is a target. The programming language and whether the project already has Lean do not matter.
 
-**The setting** `enabled` in `.kiro/settings/lean.yaml` (`settings.md`; default `true`): with `false`, no spec is a target, the reason names the setting, and nobody asks. It decides for specs without a record; a change of it leaves the recorded ones as they are.
+**The setting** `lean.enabled` in `.kiro/settings/settings.yaml` (`settings.md`; default `true`): with `false`, no spec is a target, the reason names the setting, and nobody asks. It decides for specs without a record; a change of it leaves the recorded ones as they are.
 
 **Who decides**: discovery, in the brief's `## Lean`; init copies it to `spec.json` (`lean_target`, `lean_target_reason`). Without a record, the design decides, and it corrects the record when it finds a rule or finds that no real condition can be written. It is a decision by this rule, not a question; tell the user with the reason. The user's word about one spec comes before the rule and the setting, until its design is approved (for a `small` spec, until it is implemented). `settings.lean` in `spec.json` is such a word: with `on` the spec is a target, with `off` it is not. Whoever records it sets `lean_target` and `lean_target_reason` to match, and has the designer revise a design that is already written.
 

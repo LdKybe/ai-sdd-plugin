@@ -1,8 +1,0 @@
-# kiro-impl の動き方。.kiro/settings/impl-flow.yaml に写して使う。
-# ファイルやキーがなければ、ここに書いた値になる。コマンドに付けた指定は、このファイルより優先する。
-
-# サブタスクを誰が実装するか: main(kiro-impl を実行しているエージェント)か subagent(サブタスクごとに新しいサブエージェント)。
-implementer: main
-
-# 独立したレビュー担当がいつレビューするか: task(サブタスクごと)、major(メジャータスクごと)、none(しない)。
-review: major

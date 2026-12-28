@@ -1,0 +1,45 @@
+# How this project is worked on (rules/settings.md).
+# Copy to .kiro/settings/settings.yaml. A missing file or key means the value shown here.
+version: 1
+
+design:
+  # Whether the design is reviewed before the tasks are written: always, auto (the designer decides), none.
+  review: always
+
+implementation:
+  # When an independent reviewer reviews: task (each sub-task), major (each major task), none.
+  review: major
+  # Who implements each sub-task: main (the agent that runs kiro-impl) or subagent (a fresh one per sub-task).
+  implementer: main
+
+lean:
+  # Whether rules that can be stated as formulas are modeled and proved in Lean 4 (rules/lean.md).
+  enabled: true
+
+# Coverage, mutation testing, and function size (rules/quality.md).
+# Scope at each verification: all (every source file of the target) | diff (what the change touched) | none.
+# task: the reviews during the implementation. final: the final validation.
+coverage:
+  task: none
+  final: all
+  threshold: 90       # percent, an integer from 0 to 100
+mutation:
+  task: none
+  final: diff         # the whole functions the change touched, and no others
+
+# Limits for a function the change touched (each an integer of 1 or more).
+function_size:
+  complexity: 10
+  statements: 50
+  arguments: 5
+  nesting: 5
+
+rules:
+  exclusion_reason: true      # fail on a new exclusion comment without a reason
+  lint_suppression: true      # count comments that silence the function size rules as exclusion comments
+  loosened_settings: true     # list changes that loosen the quality gate
+  function_size_tool: true    # function size is measured by a linter or a script, not by reading
+
+wording:
+  # Reviews of one document before the writer may settle it without another (rules/wording-review.md).
+  max_reviews: 2

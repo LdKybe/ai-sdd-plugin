@@ -48,8 +48,8 @@ dashboard's event service): when something arrives it beats at once instead of a
 What to do with an answer: write it into `.kiro/specs/<spec>/qa/<subject>.yaml` as the user's own
 words (`answer.selected`, `answer.text`), commit, push, and report with `committed`. The subject
 `approval:requirements` is the approval of the requirements (`selected` is `approve` or `revise`).
-The subject `settings` holds the settings of that spec alone, which go into its `spec.json`
-(rules/dashboard.md of the plugin).
+The subject `settings` holds the settings of that spec alone, which go into its `spec.json`, or, when
+`spec` is empty, settings of the whole project, reported without `--spec` (rules/dashboard.md of the plugin).
 """
 
 import argparse
@@ -727,6 +727,7 @@ def arrived(result: dict[str, Any]) -> list[dict[str, Any]]:
 
     An answer comes with every beat until it is committed, and to every agent of the repository. The spec
     manager takes it; the orchestrator only when no running spec manager gets it; the other roles never.
+    One without a spec is about the project's settings: the dashboard gives it to one agent alone, which takes it.
     """
     agent = me()
     if not result["answers"] or agent["role"] in ("implementer", "validator", "reflector"):
@@ -739,7 +740,7 @@ def arrived(result: dict[str, Any]) -> list[dict[str, Any]]:
     new = [a for a in result["answers"] if [a["spec"], a["subject"], a["at"]] not in before]
     if new and agent["role"] != "spec-manager":
         managers = call("GET", "/agent/agents?role=spec-manager")["agents"]
-        new = [a for a in new if not any(m.get("spec") in (None, "", a["spec"]) for m in managers)]
+        new = [a for a in new if not a["spec"] or not any(m.get("spec") in (None, "", a["spec"]) for m in managers)]
     if new:
         before += [[a["spec"], a["subject"], a["at"]] for a in new]
         given.write_text(json.dumps(before[-200:]), encoding="utf-8")
@@ -909,7 +910,7 @@ def print_tree(page: dict[str, Any]) -> None:
 
 # ---- timing commands ----
 
-LISTED = ("test", "coverage", "mutation", "function_size")  # the commands of a target in quality.yaml
+LISTED = ("test", "coverage", "mutation", "function_size")  # the commands of a target
 PLUGIN_SCRIPTS = ("sdd_lean.py", "sdd_mutate.py")
 TEST_SECONDS = 10.0  # how long one test run should take at most, when the target does not say
 
@@ -971,7 +972,7 @@ def section(text: str, name: str) -> list[tuple[int, str]]:
 
 
 def targets_in(text: str) -> list[dict[str, Any]]:
-    """The `targets` of a quality.yaml: the part of YAML the template uses, as Python brings no reader."""
+    """The `targets` of the project's commands: the part of YAML the template uses, as Python brings no reader."""
     out: list[dict[str, Any]] = []
     item = -1  # where the dashes of the targets stand
     key = ""
@@ -1004,9 +1005,8 @@ def git(*asked: str) -> str:
         return ""
 
 
-def quality_files() -> list[str]:
-    """quality.yaml, the one that counts first (rules/settings.md): the default branch's, then this folder's."""
-    name = ".kiro/settings/quality.yaml"
+def versions(name: str) -> list[str]:
+    """A file of the project, the one that counts first (rules/settings.md): the default branch's, then this folder's."""
     out = [git("show", f"{git('rev-parse', '--abbrev-ref', 'origin/HEAD').strip() or 'origin/main'}:{name}")]
     top = git("rev-parse", "--show-toplevel").strip()
     try:
@@ -1016,8 +1016,24 @@ def quality_files() -> list[str]:
     return [text for text in out if text]
 
 
-def coverage_threshold(files: list[str]) -> float:
-    for text in files:
+OLD_QUALITY = ".kiro/settings/quality.yaml"  # held the limits and the targets until 0.22; still read
+
+
+def commands_in(text: str) -> str:
+    """The commands of a tech.md: the `yaml` block whose first line is `# sdd-commands`."""
+    import re
+
+    found = re.search(r"^```ya?ml[ \t]*\n(# sdd-commands[ \t]*\n.*?)^```", text, re.MULTILINE | re.DOTALL)
+    return found[1] if found else ""
+
+
+def known_targets() -> list[dict[str, Any]]:
+    files = [commands_in(text) for text in versions(".kiro/steering/tech.md")] + versions(OLD_QUALITY)
+    return [target for text in files for target in targets_in(text)]
+
+
+def coverage_threshold() -> float:
+    for text in versions(".kiro/settings/settings.yaml") + versions(OLD_QUALITY):
         for _, line in section(text, "coverage"):
             if line.startswith("threshold:"):
                 try:
@@ -1145,11 +1161,10 @@ def run(args: argparse.Namespace) -> int:
     argv = args.argv[1:] if args.argv[:1] == ["--"] else args.argv
     if not argv:
         sys.exit("Say the command behind `--`.")
-    files = quality_files()
-    targets = [target for text in files for target in targets_in(text)]
+    targets = known_targets()
     target = may_run(argv, targets)
     if target is None:
-        print("sdd: not run. `run` takes only the commands the `targets` of .kiro/settings/quality.yaml list, Lean, and the plugin's "
+        print("sdd: not run. `run` takes only the commands the `targets` in .kiro/steering/tech.md list, Lean, and the plugin's "
               "sdd_lean.py and sdd_mutate.py. Run this one directly, or list it there first.", file=sys.stderr)  # fmt: skip
         return 125
     program = shutil.which(argv[0])  # on Windows also finds npm.cmd and the like
@@ -1188,7 +1203,7 @@ def run(args: argparse.Namespace) -> int:
             if file := fresh(target, "junit", began):
                 result |= junit(file)
         elif args.kind == "coverage":
-            result["threshold"] = coverage_threshold(files)
+            result["threshold"] = coverage_threshold()
             if file := fresh(target, "coverage_report", began):
                 result["percent"] = covered(file)
         elif keep:
@@ -1257,14 +1272,14 @@ def main() -> None:
     timing.add_argument("--kind", required=True, choices=["lean", "test", "coverage", "mutation", "other"])
     timing.add_argument("argv", nargs=argparse.REMAINDER, metavar="-- COMMAND", help="the command, as it is")
     covering = commands.add_parser("coverage", help="send a coverage you worked out from a report `run` cannot read")
-    covering.add_argument("--target", required=True, help="the target's name in quality.yaml")
+    covering.add_argument("--target", required=True, help="the target's name in .kiro/steering/tech.md")
     covering.add_argument("--percent", required=True, type=float)
     for sub in (timing, covering):
         for option in ("repo", "spec", "stage"):
             sub.add_argument(f"--{option}", help="when it is not the one of your last beat")
     done = commands.add_parser("committed")
     for option in ("repo", "spec", "subject", "at", "commit"):
-        done.add_argument(f"--{option}", required=option not in ("repo", "commit"))
+        done.add_argument(f"--{option}", required=option in ("subject", "at"), default="")
     ticket = commands.add_parser("ticket")
     ticket.add_argument("ref", help="like SDD-1; with no option, prints what is new on the ticket since you last read it")
     ticket.add_argument("--all", action="store_true", help="print every comment")
@@ -1301,7 +1316,7 @@ def main() -> None:
     if args.command == "run":
         sys.exit(run(args))
     if args.command == "coverage":
-        return report(args, {"command": "coverage", "name": args.target, "percent": args.percent, "threshold": coverage_threshold(quality_files())})
+        return report(args, {"command": "coverage", "name": args.target, "percent": args.percent, "threshold": coverage_threshold()})
     if args.command == "listen":
         return listen(args)
     if args.command == "watch":
