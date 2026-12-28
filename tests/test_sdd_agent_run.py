@@ -175,6 +175,25 @@ class Run(unittest.TestCase):
         [(path, body)] = self.sent
         self.assertEqual((path, body["spec"], body["subject"], body["repo"]), ("/agent/answers/committed", "", "settings", "me/calc"))
 
+    def test_the_answers_of_a_spec_that_arrive_together_are_handed_over_as_one(self) -> None:
+        self.connect()
+        folder = self.top / ".sdd" / "agents" / "team-one"
+        kept = json.loads((folder / "agent.json").read_text()) | {"role": "spec-manager"}
+        (folder / "agent.json").write_text(json.dumps(kept))
+        code = (
+            f"import sys, json; sys.path.insert(0, {str(SCRIPTS)!r}); import sdd_agent as c\n"
+            "c.AGENT.update(c.choose(None))\n"
+            "a = lambda spec, id: {'spec': spec, 'subject': id, 'at': '1', 'selected': ['A'], 'text': '', 'by': 'x', 'ticket': spec.upper()}\n"
+            "given = [a('calc', 'Q-01'), a('list', 'Q-01'), a('calc', 'Q-02')]\n"
+            "print(json.dumps([c.arrived({'messages': [], 'answers': given}) for _ in range(2)]))"
+        )
+        done = subprocess.run([sys.executable, "-c", code], cwd=self.top, capture_output=True, text=True)
+        first, again = json.loads(done.stdout)
+        self.assertEqual([item["ticket"] for item in first], ["CALC", "LIST"])
+        said = [json.loads(line)["subject"] for line in first[0]["text"].splitlines() if line.startswith("{")]
+        self.assertEqual(said, ["Q-01", "Q-02"])
+        self.assertEqual(again, [])
+
     def test_without_an_agent_it_only_runs(self) -> None:
         self.assertEqual(self.client("run", "--kind", "test", "--", "python3", "checks.py").returncode, 0)
         self.assertEqual(self.sent, [])
