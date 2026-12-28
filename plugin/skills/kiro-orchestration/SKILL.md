@@ -48,6 +48,7 @@ Existing behavior the user did not mention stays, even when you ask a role to go
 | `SPLIT` | Tell the user how the work was split. Start one spec manager per spec, in dependency order. A spec starts only when the ones it depends on are reflected. While one waits for the user, go on with another that does not depend on it. |
 | `READY_FOR_VALIDATION` | If the task list has a `## Release` section, do your steps in it and ask the user for theirs, giving links they can open on the device they are using. Record the results. Then start `sdd:kiro-validator` for that spec, always in a fresh session. |
 | `GO` or `DONE` from a spec manager | Start `sdd:kiro-reflector` for that spec, unless it is archived already. |
+| `DONE` from the reflector with `## Steering updates proposed` | Show the user every proposal in full and ask which ones to apply (`${CLAUDE_PLUGIN_ROOT}/rules/steering-check.md`). Do not wait for the answer before going on with other specs. When the user answers, start `sdd:kiro-reflector` for that spec with the proposals, unchanged, and the reply, word for word. |
 | `NO-GO` | Start that spec's spec manager with the reasons, unchanged. After three in a row, tell the user what keeps failing and stop. |
 | `MANUAL_VERIFY_REQUIRED` | Tell the user what could not be checked and what they can do. When it is done, start the validator again with the result. |
 | `HELPER_NEEDED` | The role could not start subagents. Launch each helper it describes as a fresh subagent, with its prompt unchanged, then start the role again with the full results. |
@@ -62,6 +63,6 @@ Start the spec's spec manager again and quote the reply word for word. Do not in
 
 ## End
 
-When every spec is done and reflected, report for each one: its name, branch, range of commits, the features updated, and what is left, or that nothing is. Then delete the files in `.kiro/handoff/`.
+When every spec is done and reflected, report for each one: its name, branch, range of commits, the features updated, and what is left (also steering updates that were proposed and not answered), or that nothing is. Then delete the files in `.kiro/handoff/`.
 
 After a break or a compaction, rebuild your picture from `.kiro/specs/*/spec.json`, the question files, and `.kiro/handoff/`, not from memory.

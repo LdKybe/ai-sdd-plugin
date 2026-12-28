@@ -1,6 +1,6 @@
 ---
 name: kiro-reflect
-description: Apply a completed spec to the current requirements and design of the features it changed (.kiro/baseline/), then archive it. Use after the final validation returned GO.
+description: Apply a completed spec to the current requirements and design of the features it changed (.kiro/baseline/), archive it, and propose updates of .kiro/steering/ the spec made necessary. Use after the final validation returned GO.
 argument-hint: <feature-name>
 ---
 
@@ -13,8 +13,8 @@ Bring `.kiro/baseline/` up to date with the spec `$ARGUMENTS`. Read `${CLAUDE_PL
 ## Before you start
 
 - `phase` in `spec.json` must be `implementation-complete`. Otherwise write nothing and point to `/sdd:kiro-validate-impl`.
-- If `baseline_reflected` and `archived_at` are both there, it is done. If only the first is there, continue from step 4.
-- Do not change the spec's documents or any code.
+- If `baseline_reflected` and `archived_at` are both there, the reflection is done: go to step 7, or to step 8 when your prompt carries the user's reply to proposed steering updates. If only the first is there, continue from step 4.
+- Do not change the spec's documents or any code. Change `.kiro/steering/` only in step 8.
 
 ## Steps
 
@@ -29,6 +29,9 @@ Bring `.kiro/baseline/` up to date with the spec `$ARGUMENTS`. Read `${CLAUDE_PL
 5. **Check the difference.** Read `git diff -- .kiro/baseline/`. Every changed line must come from this spec; undo the rest. Compare each written block with the spec's requirement word for word.
 6. **Record and commit.** Set `baseline_reflected`, `archived_at`, and `updated_at` in `spec.json`, and commit it with the baselines, by path, as `docs(baseline): reflect <spec>`.
 
+7. **Check the steering.** Follow "The check" in `${CLAUDE_PLUGIN_ROOT}/rules/steering-check.md`: compare what this spec changed in the code with `.kiro/steering/`, and write nothing there.
+8. **Write approved steering updates.** Only when your prompt carries the user's reply to proposals from step 7: follow "Writing what was approved" in the same rule.
+
 ## Output
 
-The features with their new revisions, the commit, and whether the spec was archived. If you stopped, the feature and the reason.
+The features with their new revisions, the commit, and whether the spec was archived. Then the result of step 7 in the form `${CLAUDE_PLUGIN_ROOT}/rules/steering-check.md` gives, or after step 8 the steering files changed and the commit. If you stopped, the feature and the reason.
