@@ -70,7 +70,7 @@ People and agents talk in one place: the comments of issues. Agents do not talk 
 
 ## Issues
 
-An issue is known as `<KEY>-<number>` (`SDD-12`). A spec whose brief or requirements name an issue is linked to it by the dashboard itself, so name the issue the work came from in the brief.
+An issue is known as `<KEY>-<number>` (`SDD-12`). A spec whose brief or requirements name an issue, or whose interview record does while they name none, is linked to it by the dashboard itself. For a spec that names none, the dashboard makes a new issue at the first push. So name the issue the work came from before the first push: in the `purpose` of `qa/interview.yaml`, and in the brief.
 
 - When the work on an issue's spec reaches a result the user should know (requirements ready for approval, implementation complete, validation GO or NO-GO), comment on the issue.
 - The status is set twice: `--status in_progress` by the agent that first takes the user's request (usually the orchestrator), and `--status resolved` by the validator when it returns GO. Nobody else changes it, and a `NO-GO` leaves it. Never set `closed`: closing is the user's.
