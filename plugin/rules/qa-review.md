@@ -8,7 +8,7 @@ Only the paths of this round's question files, of `interview.yaml` in the same f
 
 ## What the reader checks
 
-1. The headings, lengths, and words of `qa-style.yaml`. A length may be exceeded only for something that cannot be shortened, such as a long name.
+1. The headings, lengths, and words of `qa-style.yaml`: run `python <plugin>/scripts/sdd_wording.py <question files>` and judge each candidate it lists. A word used in its proper sense stays. A length may be exceeded only for something that cannot be shortened, such as a long name.
 2. Each question, as a user who has seen neither the code nor the conversation:
    - Does the first line alone say what to decide?
    - Does it ask about one thing only?
