@@ -57,6 +57,7 @@ import base64
 import hashlib
 import json
 import os
+import re
 import socket
 import ssl
 import struct
@@ -89,7 +90,6 @@ def main_checkout() -> Path | None:
 
 def origin() -> str | None:
     """The repository on GitHub this folder is a clone of, as owner/name."""
-    import re
     import subprocess
 
     try:
@@ -495,6 +495,39 @@ def saved() -> dict[str, Any]:
         return {}
 
 
+PICTURE = re.compile(r"\]\(image:([0-9a-f]{24}\.(?:png|jpg|gif|webp))\)")
+
+
+def with_pictures(text: str, ref: str | None) -> str:
+    """The text of an issue's comment, with its pictures fetched into the agent's folder and named by their paths there."""
+
+    def fetched(found: re.Match[str]) -> str:
+        name = found[1]
+        file = me()["folder"].resolve() / "images" / name
+        if not file.exists():
+            try:
+                url = call("GET", f"/agent/tickets/{ref}/images/{name}")["url"]
+                with urllib.request.urlopen(url, timeout=60) as response:  # noqa: S310 - no token goes there: the address is signed
+                    data = response.read()
+            except (OSError, SystemExit) as error:  # the words come only once: they go on without the picture
+                return f"](image:{name}) (the picture could not be fetched: {error})"
+            file.parent.mkdir(exist_ok=True)
+            part = file.with_name(f"{name}.{os.getpid()}-{threading.get_ident()}")  # whole, or not there
+            part.write_bytes(data)
+            part.replace(file)
+        return f"](<{file.as_posix()}>)"
+
+    return PICTURE.sub(fetched, text) if ref else text
+
+
+def may_see(folder: Path) -> str:
+    """The permission rule for the pictures of an agent: its folder can be outside the one the session works in."""
+    where = (folder.resolve() / "images").as_posix()
+    if where[1:2] == ":":  # C:/… is /c/… in a rule
+        where = f"/{where[0].lower()}{where[2:]}"
+    return f"Read(/{where}/**)"
+
+
 def beat(args: argparse.Namespace) -> dict[str, Any]:
     """Send what the agent is doing. Options left out keep the value of the last beat."""
     mine = {
@@ -516,6 +549,8 @@ def beat(args: argparse.Namespace) -> dict[str, Any]:
     if early.exists():
         result["messages"] = json.loads(early.read_text(encoding="utf-8")) + result["messages"]
         early.unlink()
+    for message in result["messages"]:
+        message["text"] = with_pictures(message["text"], message.get("ticket"))
     (me()["folder"] / "state.json").write_text(json.dumps(now, ensure_ascii=False, indent=2), encoding="utf-8")
     return result
 
@@ -792,7 +827,7 @@ def answer(args: argparse.Namespace, message: dict[str, Any]) -> None:
         if not resumed:
             session.write_text(str(uuid.uuid4()), encoding="utf-8")
         command = [claude, "-p", "--permission-mode", args.permission_mode]
-        command += ["--allowedTools", f"Bash({client} ticket *)", f"Bash({client} agents *)", f"Bash({client} committed *)"]  # what the prompt tells it to run
+        command += ["--allowedTools", f"Bash({client} ticket *)", f"Bash({client} agents *)", f"Bash({client} committed *)", may_see(agent["folder"])]  # what the prompt tells it to run, and the pictures of comments
         command += ["--agent", f"sdd:kiro-{role}"] if role in ("spec-manager", "implementer", "validator", "reflector") else []
         # The orchestrator works by a skill that only a person may start: called as one types it, once per session.
         started, name = agent["folder"] / "skill", session.read_text(encoding="utf-8").strip()
@@ -1021,8 +1056,6 @@ OLD_QUALITY = ".kiro/settings/quality.yaml"  # held the limits and the targets u
 
 def commands_in(text: str) -> str:
     """The commands of a tech.md: the `yaml` block whose first line is `# sdd-commands`."""
-    import re
-
     found = re.search(r"^```ya?ml[ \t]*\n(# sdd-commands[ \t]*\n.*?)^```", text, re.MULTILINE | re.DOTALL)
     return found[1] if found else ""
 
@@ -1064,7 +1097,6 @@ def may_run(argv: list[str], targets: list[dict[str, Any]]) -> dict[str, Any] | 
     Whoever allows `sdd_agent.py run` in Claude Code allows what stands behind it too. So it runs only the
     commands the project's settings list, Lean, and the plugin's own checks.
     """
-    import re
     import shlex
 
     if target := listed(argv, targets):
@@ -1372,7 +1404,7 @@ def main() -> None:
                     quoted = f' "{place["quote"]}"' if place.get("quote") else ""
                     done = " (resolved)" if comment.get("resolved") else ""
                     print(f"[{place.get('spec', '')}/{where}]{quoted}{done}")
-                print(comment.get("text", ""))
+                print(with_pictures(comment.get("text", ""), args.ref))
             return
         else:
             out = call("POST", "/agent/tickets", body)["ticket"]
