@@ -1,5 +1,7 @@
 # Task Generation Rules
 
+Contents: Core Principles · Task Plan Review Gate · Task Hierarchy Rules · Requirements Coverage
+
 ## Core Principles
 
 ### 1. Natural Language Descriptions
@@ -25,11 +27,7 @@ Focus on capabilities and outcomes, not code structure.
 
 **Order implies dependency**: Task N implicitly depends on all tasks before it. This is the primary dependency mechanism.
 
-**Tasks must follow this phase order**:
-1. **Foundation**: Environment setup, test infrastructure, shared utilities, database schema, configuration
-2. **Core**: Primary feature implementation (parallel-capable tasks grouped here)
-3. **Integration**: Wiring components together, cross-boundary connections
-4. **Validation**: E2E tests, edge cases, regression checks
+**Tasks must follow the phase order of "Tasks" in the plugin's `rules/test-interfaces.md`**: Foundation, Skeleton, Core, Integration, Validation.
 
 **Rationale**: Foundation work unblocks everything else. Placing setup tasks early prevents downstream blocking. Core tasks can often run in parallel because foundation is already complete.
 
@@ -100,7 +98,7 @@ Focus on capabilities and outcomes, not code structure.
 
 **Include ONLY**:
 - Coding tasks (implementation)
-- Testing tasks (unit, integration, E2E)
+- Testing tasks, in the two cases "Tests" of the plugin's `rules/test-interfaces.md` allows
 - Technical setup tasks (infrastructure, configuration)
 
 **Exclude**:

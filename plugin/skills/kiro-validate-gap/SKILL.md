@@ -7,111 +7,44 @@ metadata:
   shared-rules: "gap-analysis.md"
 ---
 
-<!-- sdd:begin -->
-## Additions of the sdd plugin
-
-The text outside these marks is that of cc-sdd 3.1.0, with only names and paths adapted. Where it and an addition differ, the addition holds. `${CLAUDE_PLUGIN_ROOT}` is this plugin's folder; inside its rule and template files, `rules/…`, `templates/…`, and `scripts/…` mean the folders of the same names in it.
-
-- **Language**: the text added to `research.md` follows `${CLAUDE_PLUGIN_ROOT}/rules/spec-language.md`.
-- **Read as well**: `.kiro/baseline/<feature>/` of each feature the spec changes.
-- **After Step 5**: commit `research.md` by path and push.
-<!-- sdd:end -->
+Paths: `${CLAUDE_PLUGIN_ROOT}` is this plugin's folder. Inside its rule and template files, `rules/…`, `templates/…`, and `scripts/…` mean the folders of the same names in it.
 
 # kiro-validate-gap Skill
 
-## Role
-You are a specialized skill for analyzing the implementation gap between requirements and existing codebase to inform implementation strategy.
+Compare the requirements of a spec with the existing codebase and write what you find to `.kiro/specs/{feature}/research.md`, so the design phase starts from what is actually there. This is optional, and most useful when the feature lands in existing code.
 
-## Core Mission
-- **Mission**: Analyze the gap between requirements and existing codebase to inform implementation strategy
-- **Success Criteria**:
-  - Comprehensive understanding of existing codebase patterns and components
-  - Clear identification of missing capabilities and integration challenges
-  - Multiple viable implementation approaches evaluated
-  - Technical research needs identified for design phase
+## Rules that always hold
 
-## Execution Steps
+- If `.kiro/specs/{feature}/requirements.md` does not exist, stop and point to `/sdd:kiro-spec-requirements {feature}`.
+- If the requirements are not approved yet, say so and proceed; a gap analysis can also inform a revision of the requirements.
+- This skill informs and does not decide: present findings and the viable options with their trade-offs, and leave the choice to the design phase. Where the investigation did not reach, say so as "Research Needed" instead of guessing.
+- An existing `research.md` is appended to, after a horizontal rule `---`. Earlier research (from discovery, for example) stays as it is, because the design phase reads all of it.
+- Write the analysis in the language set in `spec.json`, `en` when it names none, as `${CLAUDE_PLUGIN_ROOT}/rules/spec-language.md` says.
 
-### Step 1: Gather Context
+## Steps
 
-Reuse steering/spec context already available from conversation; load missing context below.
-Select skills for the current task even when steering/spec context is already available:
-- Read `.kiro/specs/{feature}/spec.json` for language and metadata
-- Read `.kiro/specs/{feature}/requirements.md` for requirements
-- Core steering context: `product.md`, `tech.md`, `structure.md`
-- Additional steering files only when directly relevant to the feature's domain rules, integrations, runtime prerequisites, compliance/security constraints, or existing product boundaries
-- Use explicitly requested skills and task-relevant local skills/playbooks, including design, accessibility, and UX. Select by description and read only needed guidance, even for small tasks; preserve required checks and host/project rules.
+### 1. Gather context
 
-### Step 2: Read Analysis Guidelines
-- Read `rules/gap-analysis.md` from this skill's directory for comprehensive analysis framework
+Reuse what the conversation already holds and load only what is missing:
+- `.kiro/specs/{feature}/spec.json` and `.kiro/specs/{feature}/requirements.md`
+- Steering: `product.md`, `tech.md`, `structure.md` (when there are none, say that this may lower the quality); other steering files only when they bear on the feature's domain rules, integrations, runtime prerequisites, compliance or security constraints, or existing product boundaries
+- Skills the user asked for, and local skills or playbooks relevant to the current task or the feature's domain (design, accessibility, UX); chosen by their description, also for a small task and when the context is already loaded; read only the guidance you need, and keep the required checks, host rules, and project rules
+- `.kiro/baseline/<feature>/` of each feature the spec changes
+- `rules/gap-analysis.md` from this skill's directory (what to investigate and what the analysis contains)
 
-### Step 3: Execute Gap Analysis
+### 2. Investigate
 
-#### Parallel Research
+Following `rules/gap-analysis.md`. Loading the context, the codebase, and the external dependencies are independent and can be handled in parallel; bring the findings together before the analysis:
+- **The codebase**, searched thoroughly: existing implementations, architecture patterns, integration points, and where it can be extended.
+- **External dependencies**, when the feature has any: compatibility, version constraints, known integration problems, best practices. Search the web when needed.
+- **Approaches**: compare extending existing components, creating new ones, and a hybrid.
 
-The following research areas are independent and can be executed in parallel:
-1. **Codebase analysis**: Existing implementations, architecture patterns, integration points, extension possibilities (using Grep/Glob/Read)
-2. **External dependency research**: Dependency compatibility, version constraints, known integration challenges (using WebSearch/WebFetch when needed)
-3. **Context loading**: Requirements, core steering, task-relevant extra steering, relevant local agent skills/playbooks, and gap-analysis rules
+A complex integration that stays unclear is flagged for research in the design phase; it does not block the analysis.
 
-After all parallel research completes, synthesize findings for gap analysis.
+### 3. Write the analysis
 
-- Follow gap-analysis.md framework for thorough investigation
-- Evaluate multiple implementation approaches (extend/new/hybrid)
-- Use language specified in spec.json for output
+Write the analysis, with the contents listed in the rule file's Output Checklist, to `.kiro/specs/{feature}/research.md`. Read it back, commit it by path, and push.
 
-### Step 4: Generate Analysis Document
-- Create comprehensive gap analysis following the output guidelines in gap-analysis.md
-- Present multiple viable options with trade-offs
-- Flag areas requiring further research
+## Output
 
-### Step 5: Write Gap Analysis to Disk
-
-**Write the gap analysis to disk so it survives session boundaries and can be referenced during design phase.**
-
-- Use the Write tool to save the gap analysis to `.kiro/specs/{feature}/research.md`
-- If the file already exists, append the new analysis (separated by a horizontal rule `---`) rather than overwriting previous research
-- Verify the file was written by reading it back
-
-## Important Constraints
-- **Information over Decisions**: Provide analysis and options, not final implementation choices
-- **Multiple Options**: Present viable alternatives when applicable
-- **Thorough Investigation**: Use tools to deeply understand existing codebase
-- **Explicit Gaps**: Clearly flag areas needing research or investigation
-- **Context Discipline**: Start with core steering and expand only with analysis-relevant steering or local skills/playbooks selected above
-
-## Tool Guidance
-- **Read first**: Load spec, core steering, relevant local playbooks/agent skills, and rules before analysis
-- **Grep extensively**: Search codebase for patterns, conventions, and integration points
-- **WebSearch/WebFetch**: Research external dependencies and best practices when needed
-- **Write last**: Generate analysis only after complete investigation
-
-## Output Description
-Provide output in the language specified in spec.json with:
-
-1. **Analysis Summary**: Brief overview (3-5 bullets) of scope, challenges, and recommendations
-2. **Document Status**: Confirm analysis approach used
-3. **Next Steps**: Guide user on proceeding to design phase
-
-**Format Requirements**:
-- Use Markdown headings for clarity
-- Keep summary concise (under 300 words)
-- Detailed analysis follows gap-analysis.md output guidelines
-
-## Safety & Fallback
-
-### Error Scenarios
-- **Missing Requirements**: If requirements.md doesn't exist, stop with message: "Run `/sdd:kiro-spec-requirements {feature}` first to generate requirements"
-- **Requirements Not Approved**: If requirements not approved, warn user but proceed (gap analysis can inform requirement revisions)
-- **Empty Steering Directory**: Warn user that project context is missing and may affect analysis quality
-- **Complex Integration Unclear**: Flag for comprehensive research in design phase rather than blocking
-- **Language Undefined**: Default to English (`en`) if spec.json doesn't specify language
-
-### Next Phase: Design Generation
-
-**If Gap Analysis Complete**:
-- Review gap analysis insights
-- Run `/sdd:kiro-spec-design {feature}` to create technical design document
-- Or `/sdd:kiro-spec-design {feature} -y` to auto-approve requirements and proceed directly
-
-**Note**: Gap analysis is optional but recommended for brownfield projects to inform design decisions.
+In the language of `spec.json`, under 300 words, with Markdown headings: a summary of 3-5 bullets (scope, main challenges, recommendations for the design phase), where the analysis was written and which approach it used, and the next step: review the findings, then `/sdd:kiro-spec-design {feature}`, or `/sdd:kiro-spec-design {feature} -y` to approve the requirements and go straight on.

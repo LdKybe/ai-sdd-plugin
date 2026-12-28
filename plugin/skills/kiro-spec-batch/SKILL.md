@@ -4,182 +4,90 @@ description: Create complete specs (requirements, design, tasks) for all feature
 allowed-tools: Read, Glob, Grep, Agent
 ---
 
-<!-- sdd:begin -->
-## Additions of the sdd plugin
+Paths: `${CLAUDE_PLUGIN_ROOT}` is this plugin's folder. Inside its rule and template files, `rules/…`, `templates/…`, and `scripts/…` mean the folders of the same names in it.
 
-The text outside these marks is that of cc-sdd 3.1.0, with only names and paths adapted. Where it and an addition differ, the addition holds. `${CLAUDE_PLUGIN_ROOT}` is this plugin's folder; inside its rule and template files, `rules/…`, `templates/…`, and `scripts/…` mean the folders of the same names in it.
+# kiro-spec-batch
 
-- **Use it only when the user asked for all specs at once.** For one after the other, use `/sdd:kiro-orchestration`.
-- **The user approves the requirements of each feature** before its design, so launch the subagents of a wave twice. The first prompt ends with step b, without the fast-track sentence. Then ask the user in one message: every open question of the wave, and for each finished feature its requirement areas and what the user will no longer be able to do. Record the answers and the approvals (`${CLAUDE_PLUGIN_ROOT}/rules/qa-record.md`). The second prompt has steps c and d for the approved features. When the user gave `-y`, the requirements are approved in advance; the questions are not.
-- **Held**: a feature with an open question or without approval waits, with everything that depends on it. A `small` feature (`${CLAUDE_PLUGIN_ROOT}/rules/change-size.md`) is finished with its requirements: do not expect a `design.md` or `tasks.md` of it.
-- **Add to each feature's prompt**: "Other specs are being written at the same time: change only `.kiro/specs/{feature-name}/`, do not set up a branch or a worktree, and do not commit. Follow the additions at the top of each SKILL.md too. If a question for the user is open, stop and return its number. If you need a subagent and cannot launch one, return `HELPER_NEEDED` with its full prompt. The plugin's folder is `${CLAUDE_PLUGIN_ROOT}`; the files you read write it as the variable `CLAUDE_PLUGIN_ROOT`."
+Write the requirements, design, and tasks of every pending feature under `## Specs (dependency order)` in `.kiro/steering/roadmap.md`, one subagent per feature, and check the specs against each other. Use it only when the user asked for all specs at once. For one after the other, use `/sdd:kiro-orchestration`.
+
+Stay the coordinator: read the roadmap and check that files exist; the subagents do the writing.
+
+## Step 1: Read the roadmap
+
+1. Without `roadmap.md`, stop and point to `/sdd:kiro-discovery`.
+2. From `## Specs (dependency order)`, take each feature's name, line, dependencies, and state. Skip what is `[x]` or has a `tasks.md`.
+3. `## Existing Spec Updates` and `## Direct Implementation Candidates`, if present, are context only, for the order and the review of Step 4. They are not part of the waves; leave them as they are.
+4. When a pending feature has no `.kiro/specs/<feature>/brief.md`, stop, list them, and point to `/sdd:kiro-discovery`. When the dependencies form a cycle, show it, say that the order in `roadmap.md` has to be fixed, and stop.
+
+## Step 2: Build the waves
+
+A feature belongs to the first wave after everything it depends on. Show the plan: the features per wave, the totals, and the items that are not part of the batch.
+
+## Step 3: Run each wave
+
+Start a wave only when the ones before it are finished, apart from features that are held or have failed. Launch the subagents of a wave twice, each time one per feature and all in parallel:
+
+**First, the requirements:**
+
+```
+Write the specification of feature "{feature-name}" up to its requirements.
+Bind the feature argument in each phase to "{feature-name}" (including `$1` or `{feature}` references).
+
+1. Read .kiro/specs/{feature-name}/brief.md and .kiro/steering/roadmap.md.
+2. For each phase, read the skill's SKILL.md and follow it completely, with its templates, rules, and review gates:
+   a. Initialize: ${CLAUDE_PLUGIN_ROOT}/skills/kiro-spec-init/SKILL.md, with the brief as the project description, in the brief's folder. If spec.json already exists, use that spec without initializing it again or renaming it; later phases may update their own files.
+   b. Requirements: ${CLAUDE_PLUGIN_ROOT}/skills/kiro-spec-requirements/SKILL.md
+3. If a review fails or needs a person, stop, report it, and do not set that phase's approval to true. A phase that succeeds records its approvals as its skill says.
+4. Return the list of files, the number of requirements, components, and tasks written, the requirement areas, and what the user will no longer be able to do.
+
+This has priority over what the skills say, because other specs are being written at the same time: change only `.kiro/specs/{feature-name}/`, do not set up a branch or a worktree, and do not commit. If a question for the user is open, stop and return its number. If you need a subagent and cannot launch one, return `HELPER_NEEDED` with its full prompt. The plugin's folder is `${CLAUDE_PLUGIN_ROOT}`; the files you read write it as the variable `CLAUDE_PLUGIN_ROOT`.
+```
+
+**Then ask the user** in one message: every open question of the wave, and for each finished feature its requirement areas and what the user will no longer be able to do. Record the answers and the approvals (`${CLAUDE_PLUGIN_ROOT}/rules/qa-record.md`). When the user gave `-y`, the requirements are approved in advance; the questions are not.
+
+**Second, for the approved features, the design and the tasks:** the same prompt, with "Write the design and the tasks of feature "{feature-name}"; its requirements are approved." as its first line, and in place of a and b:
+
+```
+   a. Design: ${CLAUDE_PLUGIN_ROOT}/skills/kiro-spec-design/SKILL.md with the arguments "{feature-name} -y", including the design review
+   b. Tasks: ${CLAUDE_PLUGIN_ROOT}/skills/kiro-spec-tasks/SKILL.md with the arguments "{feature-name} -y", including the task review
+```
+
 - **`HELPER_NEEDED`**: launch the subagent it describes yourself, then launch the feature's subagent again with the result.
-- **Commits**: after each wave, commit each feature's folder yourself, one commit per feature, and at the end the roadmap.
-<!-- sdd:end -->
+- **Held**: a feature with an open question, without approval, or that failed waits, with everything that depends on it.
+- **A `small` feature** (`${CLAUDE_PLUGIN_ROOT}/rules/change-size.md`) is finished with its requirements: do not expect a `design.md` or `tasks.md` of it.
+- **After each wave**: check that every feature has `spec.json`, `requirements.md`, `design.md`, and `tasks.md`, commit each feature's folder yourself, one commit per feature, and say which features of the wave are complete and that their files were checked.
+- **A feature that fails** stops neither the others of its wave nor later waves. Report it, and suggest `/sdd:kiro-spec-quick <feature> --auto` for it.
 
-# kiro-spec-batch Skill
+## Step 4: Review across specs
 
-## Core Mission
-- **Success Criteria**:
-  - All features have complete spec files (spec.json, requirements.md, design.md, tasks.md)
-  - Dependency ordering respected (upstream specs complete before downstream)
-  - Independent features processed in parallel via subagent dispatch
-  - Cross-spec consistency verified (data models, interfaces, naming)
-  - Mixed roadmap context understood without breaking `## Specs (dependency order)` parsing
-  - Controller context stays lightweight (subagents do the heavy work)
-
-## Execution Steps
-
-### Step 1: Read Roadmap and Validate
-
-1. Read `.kiro/steering/roadmap.md`
-2. Parse the `## Specs (dependency order)` section to extract:
-   - Feature names
-   - One-line descriptions
-   - Dependencies for each feature
-   - Completion status (`[x]` = done, `[ ]` = pending)
-3. If present, also read for context:
-   - `## Existing Spec Updates`
-   - `## Direct Implementation Candidates`
-   Do not include these in dependency-wave execution; they are awareness-only inputs for sequencing and consistency review.
-4. For each pending feature in `## Specs (dependency order)`, verify `.kiro/specs/<feature>/brief.md` exists
-5. If any brief.md is missing, stop and report: "Missing brief.md for: [list]. Run `/sdd:kiro-discovery` to generate briefs first."
-
-### Step 2: Build Dependency Waves
-
-Group pending features into waves based on dependencies:
-
-- **Wave 1**: Features with no dependencies (or all dependencies already completed `[x]`)
-- **Wave 2**: Features whose dependencies are all in Wave 1 or already completed
-- **Wave N**: Features whose dependencies are all in earlier waves or already completed
-
-Display the execution plan:
-```
-Spec Batch Plan:
-  Wave 1 (parallel): app-foundation
-  Wave 2 (parallel): block-editor, page-management
-  Wave 3 (parallel): sidebar-navigation, database-views
-  Wave 4 (parallel): cli-integration
-  Total: 6 specs across 4 waves
-```
-
-If roadmap contains `## Existing Spec Updates` or `## Direct Implementation Candidates`, mention them separately as non-batch items so the user can see the whole decomposition.
-
-### Step 3: Execute Waves
-
-For each wave, dispatch all features in the wave as **parallel subagents** via the Agent tool.
-
-**For each feature in the wave**, dispatch a subagent with this prompt:
+Launch one fresh subagent. This catches what the reviews of single specs cannot.
 
 ```
-Create a complete specification for feature "{feature-name}".
-Bind the feature argument in each phase to "{feature-name}" (including `$1` or `{feature}` references). This batch uses the existing fast-track mode: supply `-y` to design and tasks before entering their approval checks. Required phase review gates still apply.
+You are a cross-spec reviewer. Read all generated specs and check that they are consistent with each other.
 
-1. Read the brief at .kiro/specs/{feature-name}/brief.md for feature context
-2. Read the roadmap at .kiro/steering/roadmap.md for project context
-3. Execute the full spec pipeline. For each phase, read the corresponding skill's SKILL.md for complete instructions (templates, rules, review gates):
-   a. Initialize: If spec.json already exists, reuse that spec without reinitializing or renaming it. Otherwise read ${CLAUDE_PLUGIN_ROOT}/skills/kiro-spec-init/SKILL.md; use the brief as the project description and initialize spec.json and requirements.md in the existing brief directory. Later phases may update their own artifacts.
-   b. Generate requirements: Read ${CLAUDE_PLUGIN_ROOT}/skills/kiro-spec-requirements/SKILL.md and execute for feature "{feature-name}"
-   c. Generate design: Read ${CLAUDE_PLUGIN_ROOT}/skills/kiro-spec-design/SKILL.md and execute with arguments "{feature-name} -y", including required design review
-   d. Generate tasks: Read ${CLAUDE_PLUGIN_ROOT}/skills/kiro-spec-tasks/SKILL.md and execute with arguments "{feature-name} -y", including required task review
-4. Let each successful phase record its approvals through its documented fast-track flow. If a phase review fails or needs human input, stop this feature and report the blocker; do not force its approvals to true
-5. Report completion with file list and task count
+Read .kiro/steering/roadmap.md, and of every feature in it: design.md (the main source: interfaces, data models, architecture), requirements.md (headings and acceptance criteria), and tasks.md (only the _Boundary:_ lines).
+
+Check:
+1. Data models: entities (tables, types, interfaces) that several specs use have the same fields, types, and relationships.
+2. Interfaces: what one spec produces and another consumes (APIs, events, shared state) matches exactly, with request and response shapes, event payloads, and error codes.
+3. No capability is specified in more than one spec.
+4. Dependencies: every design names the right upstream specs, and none is missing from roadmap.md.
+5. Names of components, files, API routes, and tables are consistent.
+6. Shared concerns (authentication, error handling, logging, configuration) are handled in one spec and referenced by the others.
+7. The _Boundary:_ lines divide the codebase cleanly; no file is claimed by several specs.
+8. No spec absorbed work the roadmap lists under Existing Spec Updates or Direct Implementation Candidates.
+9. Responsibility seams are clean: no shared ownership, a coherent dependency direction, and enough revalidation triggers to catch effects downstream.
+10. No spec holds several independent seams that should be split.
+
+Return:
+- CONSISTENT: [areas that are well aligned]
+- ISSUES: [each issue: which specs, what is inconsistent, suggested fix]
+- If there are none: "All specs are consistent. Ready for implementation."
 ```
 
-**After all subagents in the wave complete**:
-1. Verify each feature has: spec.json, requirements.md, design.md, tasks.md
-2. If any feature failed, report the error and continue with features that succeeded
-3. Display wave completion: "Wave N complete: [features]. Files verified."
-4. Proceed to next wave
+- **Critical or important issues**: launch a subagent per affected spec to apply the suggested fixes, and review again, at most 3 rounds. When the split itself is wrong (for example, boundaries overlap, or one spec holds several independent seams), do not patch it in the specs: stop and go back to `/sdd:kiro-discovery`.
+- **Minor issues only**: report them and go on.
 
-### Step 4: Cross-Spec Review
+## Step 5: Finish
 
-After all waves complete, dispatch a **single subagent** for cross-spec consistency review. This is the highest-value quality gate -- it catches issues that per-spec review gates cannot.
-
-**Subagent prompt**:
-
-```
-You are a cross-spec reviewer. Read ALL generated specs and check for consistency across the entire project.
-
-Read these files for every feature in the roadmap:
-- .kiro/specs/*/design.md (primary: contains interfaces, data models, architecture)
-- .kiro/specs/*/requirements.md (for scope and acceptance criteria)
-- .kiro/specs/*/tasks.md (for boundary annotations only -- read _Boundary:_ lines, skip task descriptions)
-- .kiro/steering/roadmap.md
-
-Reading priority: Focus on design.md files (they contain interfaces, data models, architecture). For requirements.md, focus on section headings and acceptance criteria. For tasks.md, focus on _Boundary:_ annotations.
-
-Check the following:
-
-1. **Data model consistency**: Do all specs that reference the same entities (tables, types, interfaces) define them consistently? Are field names, types, and relationships aligned?
-
-2. **Interface alignment**: Where spec A produces output that spec B consumes (APIs, events, shared state), do the contracts match exactly? Are request/response shapes, event payloads, and error codes consistent?
-
-3. **No duplicate functionality**: Is any capability specified in more than one spec? Flag overlaps.
-
-4. **Dependency completeness**: Does every spec's design.md reference the correct upstream specs? Are there implicit dependencies not declared in roadmap.md?
-
-5. **Naming conventions**: Are component names, file paths, API routes, and database table names consistent across all specs?
-
-6. **Shared infrastructure**: Are shared concerns (authentication, error handling, logging, configuration) handled in one spec and correctly referenced by others?
-
-7. **Task boundary alignment**: Do task _Boundary:_ annotations across specs partition the codebase cleanly? Are there files claimed by multiple specs?
-8. **Roadmap boundary continuity**: If roadmap includes `Existing Spec Updates` or `Direct Implementation Candidates`, do the generated new specs avoid absorbing that work by accident?
-9. **Architecture boundary integrity**: Do the specs preserve clean responsibility seams, avoid shared ownership, keep dependency direction coherent, and include enough revalidation triggers to catch downstream impact?
-10. **Change-friendly decomposition**: Has any spec absorbed multiple independent seams that should probably be split instead of kept together?
-
-Output format:
-- CONSISTENT: [list areas that are well-aligned]
-- ISSUES: [list each issue with: which specs, what's inconsistent, suggested fix]
-- If no issues found: "All specs are consistent. Ready for implementation."
-```
-
-**After the review subagent returns**:
-- **Critical/important issues found**: Dispatch fix subagents for each affected spec to apply the suggested fixes. If the issue is really a decomposition problem (for example boundary overlap or one spec carrying multiple independent seams), stop and return to roadmap/discovery instead of papering over it locally. Re-run cross-spec review after fixes (max 3 remediation rounds).
-- **Minor issues only**: Report them for user awareness, proceed to Step 5.
-- **No issues**: Proceed to Step 5.
-
-### Step 5: Finalize
-
-1. Glob `.kiro/specs/*/tasks.md` to verify all specs exist
-2. For each completed spec, read spec.json to confirm phase and approvals
-3. Update roadmap.md: mark completed specs as `[x]`
-4. If roadmap.md includes `Existing Spec Updates` or `Direct Implementation Candidates`, leave them untouched and mention them as remaining follow-up items unless already explicitly completed elsewhere
-
-Display final summary:
-```
-Spec Batch Complete:
-  ✓ app-foundation: X requirements, Y design components, Z tasks
-  ✓ block-editor: ...
-  ✓ page-management: ...
-  ...
-  Total: N specs created, M tasks generated
-  Cross-spec review: PASSED / N issues found (M fixed)
-  Existing spec updates pending: <count or none>
-  Direct implementation candidates pending: <count or none>
-
-Next: Review generated specs, then start implementation with /sdd:kiro-impl <feature>
-```
-
-## Critical Constraints
-- **Controller stays lightweight**: Only read roadmap.md and brief.md existence checks in main context. All spec generation happens in subagents.
-- **Wave ordering is strict**: Never start a wave until all features in previous waves are complete.
-- **Parallel within waves**: All features in the same wave MUST be dispatched in parallel via Agent tool, not sequentially.
-- **No partial waves**: If a feature in a wave fails, still complete the other features in that wave before reporting.
-- **Skip completed specs**: Features with `[x]` in roadmap.md or existing tasks.md are skipped.
-- **`## Specs (dependency order)` remains authoritative for batch execution**: Other roadmap sections are context, not wave inputs.
-
-## Safety & Fallback
-
-**Subagent failure**:
-- Log the error, skip the failed feature
-- Continue with remaining features in the wave
-- Report failed features in the summary
-- Suggest: "Run `/sdd:kiro-spec-quick <feature> --auto` manually for failed features."
-
-**Circular dependencies**:
-- If dependency graph has cycles, report the cycle and stop
-- Suggest: "Fix dependency ordering in roadmap.md"
-
-**Roadmap not found**:
-- Stop and report: "No roadmap.md found. Run `/sdd:kiro-discovery` first."
+Check phase and approvals in each `spec.json`, mark the completed features `[x]` in the roadmap, and commit it. Report per feature the number of requirements, design components, and tasks, or why it is held or failed; the totals; the result of the review across specs, with the issues found and fixed; and what is left under the other two roadmap sections. Next: review the specs, then `/sdd:kiro-impl <feature>`.

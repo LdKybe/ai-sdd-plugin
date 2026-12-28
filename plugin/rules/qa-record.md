@@ -1,5 +1,7 @@
 # QA Record: Questions to the User in Spec Work
 
+Contents: What goes into the record · Where it lives · The index · Writing a question · A round · Status · Receiving answers · Who writes and who asks · Resuming
+
 Rules for every question put to the user during spec work, at every phase, and for the record that holds those questions. Read it before you write the first question of a phase, and again after a resume.
 
 ## What goes into the record
