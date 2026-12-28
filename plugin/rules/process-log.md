@@ -1,6 +1,6 @@
 # The Process Log of a Spec
 
-`.kiro/specs/<name>/process-log.md` keeps, one line each, the points where the work on a spec did not go straight. Its lines are the material for improving the process later; no step of a spec reads it. Only the spec manager writes it, at the moment the event reaches it.
+`.kiro/specs/<name>/process-log.md` keeps, one line each, the points where the work on a spec did not go straight. Its lines are the material for improving the process later; the reflector reads them after the reflection (`rules/process-review.md`), and no other step of a spec does. Only the spec manager writes it, at the moment the event reaches it.
 
 ## What gets a line
 

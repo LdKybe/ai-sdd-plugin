@@ -46,7 +46,7 @@ description: 1つのスペックを、文書づくりから最終検証の手前
 - 文書が何も変わらないまま同じ行が2回続いた: `STUCK`。
 - 残りのタスクがすべて、質問の回答待ちで停止している: `WAITING`。
 
-できあがったものの最終検証は、あなたも、あなたのサブエージェントも行わない。最終検証担当(validator)が、作った者から離れた独立したセッションで行う。ユーザーがあなたに直接話していて、全体管理担当が開始したのでない場合は、`${CLAUDE_PLUGIN_ROOT}/rules/sessions.md` のとおりに `sdd:kiro-validator` を始め、`GO` の後に `sdd:kiro-reflector` を開始する。仕様更新担当が `## Steering updates proposed` を返したら、`${CLAUDE_PLUGIN_ROOT}/rules/steering-check.md` のとおりにユーザーに質問する。`NO-GO` が3回続いたら、`STUCK` で完了する。`NO-GO`、`STUCK`、役割が報告した `REJECTED` のレビューは、`${CLAUDE_PLUGIN_ROOT}/rules/process-log.md` のとおりに、それぞれ作業記録に1行を書く。
+できあがったものの最終検証は、あなたも、あなたのサブエージェントも行わない。最終検証担当(validator)が、作った者から離れた独立したセッションで行う。ユーザーがあなたに直接話していて、全体管理担当が開始したのでない場合は、`${CLAUDE_PLUGIN_ROOT}/rules/sessions.md` のとおりに `sdd:kiro-validator` を始め、`GO` の後に `sdd:kiro-reflector` を開始する。仕様更新担当が `## Steering updates proposed` を返したら、`${CLAUDE_PLUGIN_ROOT}/rules/steering-check.md` のとおりにユーザーに質問する。`## Plugin improvements proposed` を返したら、`${CLAUDE_PLUGIN_ROOT}/rules/process-review.md` のとおりに下書きを提示する。`NO-GO` が3回続いたら、`STUCK` で完了する。`NO-GO`、`STUCK`、役割が報告した `REJECTED` のレビューは、`${CLAUDE_PLUGIN_ROOT}/rules/process-log.md` のとおりに、それぞれ作業記録に1行を書く。
 
 ## 役割を呼ぶ
 
