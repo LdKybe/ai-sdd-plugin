@@ -36,3 +36,8 @@ targets: []
 #   coverage: [uv, run, pytest, --cov=app]
 #   mutation: [uv, run, mutmut, run]
 #   function_size: [uv, run, ruff, check, --select, 'C901,PLR0913,PLR0915,PLR1702']
+#   # For the times on a dashboard (dashboard.md, "Timing commands"); the gate does not read these.
+#   test: [uv, run, pytest, --junitxml=junit.xml]
+#   test_seconds: 10                    # how long one test run should take at most
+#   junit: junit.xml                    # the report the test command writes, from root
+#   coverage_report: coverage.xml       # the report the coverage command writes (LCOV or Cobertura), from root

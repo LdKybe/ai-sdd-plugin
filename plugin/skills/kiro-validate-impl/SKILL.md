@@ -31,7 +31,7 @@ The last gate of a spec. Tasks were reviewed one by one; this looks for what sho
 The checks do not depend on each other. For a larger feature, give them to subagents that each return a summary of findings; for a small one, run them yourself. The decision stays with you. When reviews were skipped during the implementation, look harder for gaps inside single tasks and say so in the report.
 
 **Mechanical** (the command's output decides)
-- **A. Tests**: the full suite. A failure is `NO-GO`.
+- **A. Tests**: the full suite. A failure is `NO-GO`. An agent of a dashboard runs it as "Timing commands" in `${CLAUDE_PLUGIN_ROOT}/rules/dashboard.md` says.
 - **B. Leftovers**: `grep -rn "TBD\|TODO\|FIXME\|HACK\|XXX"` over the feature's files. What this feature added is a warning.
 - **C. Secrets**: `grep -rni "password\s*=\|api_key\s*=\|secret\s*=\|token\s*="` over the same files. A match that is not a reference to an environment variable is critical.
 - **D. Smoke**: start the real thing and reach its first usable state (open the page without console errors, launch the app to its first window, run the CLI with `--help`, call the health endpoint, use a mobile simulator or e2e harness if one already exists). A crash, an unhandled exception, a module that does not load, or missing configuration is `NO-GO`.

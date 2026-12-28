@@ -17,22 +17,39 @@ The password and the sign-in are the user's. Never ask for the password, never t
 
 Put `--as <id>` in front of every command: several agents can share one project folder. Who you are (name, role, project) is fixed on the dashboard; a sign-in reaches the agents its user owns, and each agent its own project only.
 
-Subagents do not report: the agent that called them reports for them.
+Subagents do not report: the agent that called them reports for them. Only the commands they run are timed ("Timing commands").
 
 ## Saying what you are doing
 
 ```bash
-python .sdd/sdd_agent.py --as <id> beat --spec <spec> \
+python .sdd/sdd_agent.py --as <id> beat --spec <spec> --stage <stage> \
   --state working --activity "<the issue and the step, as a label>" \
   --step "done:<step>" --step "doing:<step>" --step "todo:<step>"
 ```
 
 - `--spec` is the spec you work on, if one. The repository is read from `git remote get-url origin`; `--repo <owner/name>` says another.
+- `--stage` is what you do for the spec, one of `requirements` (from the first question on), `design`, `tasks`, `implementation` (with its reviews), `release` (merging and publishing), `validation`, `reflection`. The dashboard adds up the time of each from your beats: while `--state` is `working` it counts as work, so say `waiting` as soon as you wait. Another `--spec` starts without a stage: give both.
 - `--step` is your plan as the user would follow it: for a spec manager the phases, during implementation the major tasks. Repeat the whole list each time it changes.
 - `--activity` is a label on a small card, never a sentence: the issue and the step as a noun, in the user's language, at most 20 characters (`SDD-12 実装`, `SDD-12 承認待ち`). While you only wait to be called, leave it empty (`--activity ""`): the state says that you wait.
 - `--state`: `working`; `waiting` while you wait for someone; `idle`; `stopped` as your last beat.
 
 Beat when you start, whenever what you are doing changes (a phase, a task, a question asked, an approval awaited), at least every 10 minutes while you work (say `--interval <seconds>` if you will be slower than that), and once with `--state stopped` when you end. Options left out keep their last value.
+
+## Timing commands
+
+Run every command that builds or checks Lean, runs tests, or measures coverage or mutation testing through the client, so that the dashboard can show what takes long:
+
+```bash
+python .sdd/sdd_agent.py --as <id> run --kind <lean|test|coverage|mutation|other> -- <the command, as you would run it>
+```
+
+- It runs the command in the current folder, prints what the command prints, and ends with its exit code. It sends the kind, the time, whether it passed, and numbers (tests, the slowest tests' names, coverage, breaks), never the output. Sending never changes the result.
+- One command, no pipe, `&&`, or `cd` behind `--`: put `cd <folder> &&` in front of the whole line, and a pipe behind it. `python` and the path are as your prompt gives them.
+- It runs only Lean (`lake build`, `lake test`, `lake exe`, `lake env lean`), the plugin's `sdd_lean.py` and `sdd_mutate.py`, and what the `targets` of `.kiro/settings/quality.yaml` list, with or without more arguments behind it (a test file, `-k`). It ends with 125 for anything else.
+- When no target lists the project's test command, add one with `name`, `root`, and `test` (also `junit`, when the test tool can write such a report and the command makes it do so), commit it with your work, and say so. Add no limits, and nothing that changes how the quality gate measures.
+- Give each subagent that runs such commands the line above, with your id and the folder filled in, in its prompt.
+- A coverage worked out from a report that is neither LCOV nor Cobertura: `sdd_agent.py --as <id> coverage --target <name> --percent <number>`.
+- When `run` is refused, by it or by a permission, run the command directly. When the client does not know `run`, copy the plugin's `scripts/sdd_agent.py` over `.sdd/sdd_agent.py`.
 
 ## What a beat returns
 
