@@ -23,7 +23,7 @@ In the project, add `"worktree": { "bgIsolation": "none" }` to `.claude/settings
 
 ### Connect the agents to the dashboard
 
-On the dashboard, open a project's agents page, add an agent for each role that should run as a session (orchestrator, spec manager, validator, reflector), Each agent belongs to who added it.
+On the dashboard, open a project's agents page, add an agent for each role that should run as a session (orchestrator, spec manager, implementer, validator, reflector), Each agent belongs to who added it.
 
 - **In a conversation** (the Claude desktop app, or `claude` in a terminal): copy the card's prompt and paste it into a new session opened in the project's folder. The session installs the plugin if it is missing, shows you an address and a code the first time on a machine, where you press a button on the dashboard (no password is typed, and the browser may be on another machine), and then stays that agent: it answers the comments that name it.
 - **Without a conversation**: copy the card's command and run it in a terminal in the project's folder. It installs the plugin, signs you in the same way, and then answers each comment that names the agent with the agent's own `claude -p` session.
@@ -38,6 +38,7 @@ Sessions are started with `claude --agent <role> --bg`. See them with `claude ag
 
 - Run `claude` once in the folder and accept the trust prompt first; background sessions need it.
 - A session asks for permissions like any other. To be asked less, set `permissions.defaultMode` in your Claude Code settings.
+- The spec manager starts the implementer by itself, with the same command. When it waits for the permission, `claude agents` shows it as needing input; to allow it beforehand, add `Bash(claude --agent *)` to `permissions.allow`.
 - No subagent starts another one, so nested subagents may be turned off (`CLAUDE_CODE_MAX_SUBAGENT_SPAWN_DEPTH=1`).
 - Where sessions cannot be started, the orchestrator says so and does the spec manager's part itself, with the other roles as subagents.
 

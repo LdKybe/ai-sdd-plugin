@@ -50,7 +50,7 @@ description: 1つのスペックを、文書づくりから最終検証の手前
 
 ## 役割を呼ぶ
 
-- `sdd:kiro-designer` と `sdd:kiro-implementer` は、Claude Code の Agent ツールで呼ぶ。同じ作業フォルダを使うので、1つずつ呼び、戻るのを待つ。
+- `sdd:kiro-designer` は、Claude Code の Agent ツールで呼ぶ。`sdd:kiro-implementer` は、`${CLAUDE_PLUGIN_ROOT}/rules/sessions.md` のとおり、独立したセッションとして開始する。実装担当が、あなたと同じダッシュボードのエージェントである場合は、代わりにそのエージェントに依頼する(`${CLAUDE_PLUGIN_ROOT}/rules/dashboard.md`)。同じ作業フォルダを使うので、役割は1つずつ動かし、戻るのを待つ。
 - スペックの名前とフォルダ、すること、前の段階の理由や回答を渡す。残りは、呼ばれた役割が文書から読む。
 - `HELPER_NEEDED`: 呼ばれた役割が、レビュー担当やデバッグ担当を自分で起動できなかった。書かれている補助サブエージェントを、プロンプトを変えずに新しいサブエージェントとして起動し、その結果をすべて渡して、再度その役割を呼ぶ。サブエージェントがサブエージェントを起動できない設定では、これが普通の進め方である。
 - `QUESTION:`: 回答がすでに文書にあれば、その回答を渡して再度その役割を呼ぶ。なければ QA の記録に書き、点検を受け(`${CLAUDE_PLUGIN_ROOT}/rules/qa-review.md`)、コミットする。

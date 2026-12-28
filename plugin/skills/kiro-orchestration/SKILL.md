@@ -25,7 +25,8 @@ $ARGUMENTS
 |---|---|---|
 | Orchestrator | this conversation | you |
 | Directly below you | **a session of its own** | `sdd:kiro-spec-manager` (one per spec), `sdd:kiro-validator`, `sdd:kiro-reflector` |
-| Below a session | subagents of that session | designer, implementer, reviewers, readers, debuggers, researchers |
+| Below a spec manager | **a session of its own** | `sdd:kiro-implementer`, started by the spec manager |
+| Below a session | subagents of that session | designer, reviewers, readers, debuggers, researchers |
 
 There is no level below that, so nothing here needs nested subagents.
 

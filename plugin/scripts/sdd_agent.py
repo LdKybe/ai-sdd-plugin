@@ -684,7 +684,7 @@ CALLED = """You are the agent "{name}" (role: {role}) of project {project} on th
 
 Rules:
 - You talk with people and with the other agents only through the comments of the dashboard's issues. The last text you print is posted as it is, as your comment on {where}. Write it in the language of the comment you answer.
-- To hand work to another role, look first, each time, for an agent that has it: `{client} agents --role <spec-manager|validator|reflector>` lists the running ones of your owner. To ask one, write @<its name> in that text: the comment calls it, and you do not start a session or a subagent for that role. When none is listed, start the role as `rules/sessions.md` says. Ask an agent of somebody else only when a person named it in a comment.
+- To hand work to another role, look first, each time, for an agent that has it: `{client} agents --role <spec-manager|implementer|validator|reflector>` lists the running ones of your owner. To ask one, write @<its name> in that text: the comment calls it, and you do not start a session or a subagent for that role. When none is listed, start the role as `rules/sessions.md` says. Ask an agent of somebody else only when a person named it in a comment.
 - When you need a person's answer or approval, or another agent's result, say what you wait for and end. You are called again, in this same session, when the comment arrives. So never run `watch` or `listen`: what called you is listening.
 - This session goes on from call to call, so what was said before is with you. {fresh}Read older comments only when you need them (`{client} ticket {where} --last <n>`, `--range <i>-<j>`, `--all`).
 - At a point where the work could be picked up by another session, keep a short note on the issue: `{client} ticket {where} --note "<where it stands, what was decided, what comes next>"`. It replaces the note before; keep it under 20 lines.
@@ -736,7 +736,7 @@ def answer(args: argparse.Namespace, message: dict[str, Any]) -> None:
             session.write_text(str(uuid.uuid4()), encoding="utf-8")
         command = [claude, "-p", "--permission-mode", args.permission_mode]
         command += ["--allowedTools", f"Bash({client} ticket *)", f"Bash({client} agents *)"]  # what the prompt tells it to run
-        command += ["--agent", f"sdd:kiro-{role}"] if role in ("spec-manager", "validator", "reflector") else []
+        command += ["--agent", f"sdd:kiro-{role}"] if role in ("spec-manager", "implementer", "validator", "reflector") else []
         # The orchestrator works by a skill that only a person may start: called as one types it, once per session.
         started, name = agent["folder"] / "skill", session.read_text(encoding="utf-8").strip()
         if role == "orchestrator" and (not started.exists() or started.read_text(encoding="utf-8") != name):
