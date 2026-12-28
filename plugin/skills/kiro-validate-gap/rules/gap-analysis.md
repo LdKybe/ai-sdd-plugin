@@ -1,5 +1,7 @@
 # Gap Analysis Process
 
+Contents: Objective · Analysis Framework · Principles
+
 ## Objective
 Analyze the gap between requirements and existing codebase to inform implementation strategy decisions.
 

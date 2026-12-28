@@ -78,7 +78,7 @@ Dispatch before writing the Step 5 approaches. Ask for, per candidate: what it i
 
 ## 3. Viability
 
-After the user chose an approach, give a fresh subagent the stack, the key libraries, and the use case. Ask it to check: (1) are they still maintained, (2) do the licenses fit, (3) do the parts work together for this use, (4) is there a known showstopper. It returns the issues found, or "No issues found". Record its result (issues found, or "No issues found") with the other research.
+After the user chose an approach, give a fresh subagent the stack, the key libraries, and the use case. Ask it to check: (1) are they still maintained, (2) do the licenses fit (for example, GPL contamination), (3) do the parts work together for this use, (4) is there a known showstopper (critical bugs, security vulnerabilities, platform limitations). It returns the issues found, or "No issues found". Record its result (issues found, or "No issues found") with the other research.
 
 ## Persisting research (Step 7)
 

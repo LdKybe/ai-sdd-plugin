@@ -1,8 +1,10 @@
 # Test Interfaces: What Tests Go Through, from the Design to the Implementation
 
+Contents: Design · Tasks · Implementation · Review
+
 The design lists the interfaces tests go through and the boundaries they replace. The first task builds those interfaces with fixed values. Each later task sees its tests fail against the fixed values before it implements the behavior. `test-rules.md` says how a test itself is written.
 
-This file replaces the Feature Flag Protocol of `kiro-impl` and its templates: a test fails against the interface's fixed value (for an interface that already existed, against its present behavior), not with a flag turned off. No flag is added.
+A test fails against the interface's fixed value (for an interface that already existed, against its present behavior), not with a flag turned off. No flag is added.
 
 ## Design
 
