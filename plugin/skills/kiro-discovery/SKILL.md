@@ -16,7 +16,8 @@ Turn a request into something the spec skills can continue from: `brief.md` per 
 ## Rules that always hold
 
 - **Every request that needs a spec gets a new one**, also when it changes an existing feature. It is written against `.kiro/baseline/<feature>/`, which holds what the feature is now (`${CLAUDE_PLUGIN_ROOT}/rules/baseline.md`). A completed spec is never extended.
-- **Decided by you and reported, not asked**: whether a spec is needed, how many, each one's change size (`${CLAUDE_PLUGIN_ROOT}/rules/change-size.md`), and whether it is a Lean target (`${CLAUDE_PLUGIN_ROOT}/rules/lean.md`). Tell the user in Step 8, with the reasons. The user can still change them.
+- **Decided by you and reported, not asked**: whether a spec is needed, each one's change size (`${CLAUDE_PLUGIN_ROOT}/rules/change-size.md`), and whether it is a Lean target (`${CLAUDE_PLUGIN_ROOT}/rules/lean.md`). Tell the user in Step 8, with the reasons. The user can still change them.
+- **Several specs need the user's approval** before Step 7 (`${CLAUDE_PLUGIN_ROOT}/rules/split.md`).
 - **Questions** go into the QA record at `.kiro/specs/<feature-name>/qa/` first (`${CLAUDE_PLUGIN_ROOT}/rules/qa-record.md`), and so does the choice of the approach. While one is not settled, do not go on to Step 7. While you wait, keep the user's words and the research so far under `findings` in `interview.yaml`.
 - **Existing behavior** the user did not ask to remove stays (`${CLAUDE_PLUGIN_ROOT}/rules/behavior.md`). Moving parts between specs does not create a removal.
 
@@ -52,7 +53,7 @@ Skip this step when the request leaves nothing to choose, and say so in the brie
 
 ### Step 6: Settle the shape
 
-Narrow the scope if needed: prefer smaller increments that can be delivered, with cleaner seams. For several specs: each is one boundary, every dependency is stated, items that need no spec stay out of the specs, and you weigh vertical slices (end-to-end value) against horizontal layers.
+Narrow the scope if needed: prefer smaller increments that can be delivered, with cleaner seams. For several specs: each is one boundary, every dependency is stated, items that need no spec stay out of the specs, and you weigh vertical slices (end-to-end value) against horizontal layers. Then propose the split and wait for the approval, as `${CLAUDE_PLUGIN_ROOT}/rules/split.md` says.
 
 ### Step 7: Write the files
 
