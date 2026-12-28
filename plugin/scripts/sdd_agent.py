@@ -258,10 +258,15 @@ def connect(args: argparse.Namespace) -> None:
     code, secret = started["user_code"], started["device_code"]
     address = f"{site}/connect?code={urllib.parse.quote(code)}"
     opened = False if args.no_browser else webbrowser.open(address)
-    print("The dashboard opened in the browser." if opened else "Open this address in a browser where you are signed in to the dashboard (any machine):")
-    if not opened:
-        print(address)
-    print(f"Check that the page shows the code {code}, and press the button to connect. The code lasts {started.get('expires_in', 600) // 60} minutes.")
+    # The address is printed even when a browser opened: that browser may not be one the person sees, and an
+    # agent that runs this has to pass the address on, because the person does not see a command's output.
+    print(f"""Open the address in a browser where you are signed in to the dashboard (any machine), check that the page shows the same code, and press the button to connect. The code lasts {started.get("expires_in", 600) // 60} minutes.{" (A browser was opened on this machine.)" if opened else ""}
+
+{address}
+
+Code: {code}
+
+If you are an agent: the user does not see this output. Before you wait, write a reply whose text contains the address above in full, on a line of its own and outside a code block, so that it can be clicked, and the code. Never write only "the address shown". Repeat both in every later reply until this command ends.""")
     sys.stdout.flush()
     until, username = time.time() + min(args.wait, started.get("expires_in", 600)), ""
     while time.time() < until:
