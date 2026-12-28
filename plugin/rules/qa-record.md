@@ -10,7 +10,7 @@ A **judgment question** is one whose answer changes the spec's documents or the 
 
 - Every judgment question goes into the QA record before the user sees it. A question asked only in the chat is lost to later phases and to other sessions.
 - **Facts are not questions.** Look up what the code, configuration, documents, steering, or research can answer.
-- **The requirements approval is not a judgment question.** It is asked in the chat and recorded in `spec.json`. If the approval comes with a decision about content ("approved, but drop X"), record that decision as a question with its answer.
+- **The requirements approval is not a judgment question.** It is asked in the chat (by an agent of a dashboard, on the dashboard: `rules/dashboard.md`, "Asking the user") and recorded in `spec.json`. If the approval comes with a decision about content ("approved, but drop X"), record that decision as a question with its answer.
 - Existing behavior the request does not mention is kept without asking (`rules/behavior.md`).
 
 ## Where it lives
@@ -64,7 +64,7 @@ Keep to the lengths in `qa-style.yaml` and avoid its words. Before telling the u
 ## A round
 
 1. Write every question that can be answered now. One that depends on another open question waits for the next round. Then have the round reviewed (`qa-review.md`).
-2. Tell the user: the folder, and for each question its number, title, choices, and recommendation. Say that they can answer by number ("Q-04: A"), in their own words, or accept all recommendations at once. In a conversation with the user you may also show the choices with the `AskUserQuestion` tool; the file stays the record.
+2. Tell the user: the folder, and for each question its number, title, choices, and recommendation. Say that they can answer by number ("Q-04: A"), in their own words, or accept all recommendations at once. In a conversation with the user you may also show the choices with the `AskUserQuestion` tool, but not as an agent of a dashboard (`rules/dashboard.md`, "Asking the user"); the file stays the record.
 3. Stop. Do not go on with work the answer affects.
 
 **The gate**: while a question of the phase is `open` or `answered`, do not mark the phase's document as generated (a draft may stand), advance `phase` or `approvals`, or mark a task done. `-y` and `--auto` skip the approval prompt, never a question.
