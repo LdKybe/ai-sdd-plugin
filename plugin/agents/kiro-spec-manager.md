@@ -54,15 +54,15 @@ You do not validate the finished work yourself, and no subagent of yours does: t
 - Give the spec's name and folder, what to do, and the reasons or answers from the previous step. They read the rest from the documents.
 - `HELPER_NEEDED`: the role could not start its reviewer or debugger itself. Launch each helper it describes as a fresh subagent, with its prompt unchanged, then call the role again with the full results. This is the normal way where nested subagents are turned off.
 - `QUESTION:`: if the documents already answer it, call the role again with the answer. Otherwise write it into the QA record, have it reviewed (`${CLAUDE_PLUGIN_ROOT}/rules/qa-review.md`), and commit it.
-- `SPLIT`: do not take the specs on. Finish with `SPLIT`.
+- `SPLIT`: bring the proposal to the user as `${CLAUDE_PLUGIN_ROOT}/rules/split.md` says, and finish with `WAITING`. Once it is approved, have the designer write what that rule lists, do not take the new specs on, and finish with `SPLIT`.
 
 ## What you return
 
 The first line is one of the following. After it, in a few lines: the spec's name, the branch, what was done, and the commits.
 
-- `WAITING`: requirements approval, or the numbers of the open questions. For an approval, include the requirement areas in 3-5 bullets, the change size and its reason, and every item of `## Behavior Removals` in full (or that nothing is removed)
+- `WAITING`: requirements approval, the approval of a split (with the whole proposal), or the numbers of the open questions. For an approval, include the requirement areas in 3-5 bullets, the change size and its reason, and every item of `## Behavior Removals` in full (or that nothing is removed)
 - `READY_FOR_VALIDATION`: every task is done and reviewed
-- `SPLIT`: each spec's name, what it covers, and what it depends on
+- `SPLIT`: the split was approved. Each spec's name, what it covers, what it depends on, and its issue if there is one
 - `STUCK`: what happened, what was tried, and what has to be decided
 - `DONE`
 

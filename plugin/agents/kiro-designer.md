@@ -34,5 +34,5 @@ Call these with the Skill tool. Start where the documents stop, and do not redo 
 - first line: `DONE`, `WAITING` (questions to answer), `SPLIT`, or `HELPER_NEEDED`
 - the documents written and their commits
 - what is waiting: the requirements approval, or the question numbers
-- for `SPLIT`, when the work should be several specs: each one's name, what it covers, and the order
+- for `SPLIT`, when the work should be several specs: the proposal as `${CLAUDE_PLUGIN_ROOT}/rules/split.md` says. Write nothing for the parts before you are told that it was approved
 - every item of `## Behavior Removals`

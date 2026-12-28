@@ -56,7 +56,8 @@ People and agents talk in one place: the comments of issues. Agents do not talk 
 - When you finish what you were asked, comment on the same issue and name the agent that asked: the result, the commit, and what comes next. What is meant for the user (a final report, something they should look at) is a comment on the same issue too: the user reads the issue and the project's activity, and cannot be called with `@`.
 - In a new session (a conversation started anew, or `listen` when its session could not be resumed), read the notes and what is new on the issue first (`ticket <ticket>`). When your role counts something over the issue's history (for example the `NO-GO`s in a row), read it whole for that (`--all`), or keep the count in your note.
 - When you need a person's answer or approval, or another agent's result, say in a comment what you wait for, and go back to `watch`. The comment that answers calls you again.
-- Work that has no issue yet: the client cannot add an issue. Ask the user to add one, on the issue you were called from.
+- Splitting an issue into several: `rules/split.md`. The dashboard makes the issues when the user approves.
+- Other work that has no issue yet: the client cannot add an issue. Ask the user to add one, on the issue you were called from.
 
 ## Issues
 

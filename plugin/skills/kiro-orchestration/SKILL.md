@@ -46,7 +46,8 @@ Existing behavior the user did not mention stays, even when you ask a role to go
 |---|---|
 | `WAITING` for approval | Show the user the summary, everything they will no longer be able to do, and the path of `requirements.md`. Ask them to approve or say what to change. Stop. |
 | `WAITING` for answers | Read the open question files. Show each question's number, background, choices, and recommendation, and ask. Stop. |
-| `SPLIT` | Tell the user how the work was split. Start one spec manager per spec, in dependency order. A spec starts only when the ones it depends on are reflected. While one waits for the user, go on with another that does not depend on it. |
+| `WAITING` for the approval of a split | Show the user the whole proposal and ask them to approve it or say what to change (`${CLAUDE_PLUGIN_ROOT}/rules/split.md`). On a dashboard, name the issue where it is approved. Stop. |
+| `SPLIT` | The user approved it. Start one spec manager per spec, in dependency order. A spec starts only when the ones it depends on are reflected. While one waits for the user, go on with another that does not depend on it. |
 | `READY_FOR_VALIDATION` | If the task list has a `## Release` section, do your steps in it and ask the user for theirs, giving links they can open on the device they are using. Record the results. Then start `sdd:kiro-validator` for that spec, always in a fresh session. |
 | `GO` or `DONE` from a spec manager | Start `sdd:kiro-reflector` for that spec, unless it is archived already. |
 | `DONE` from the reflector with `## Steering updates proposed` | Show the user every proposal in full and ask which ones to apply (`${CLAUDE_PLUGIN_ROOT}/rules/steering-check.md`). Do not wait for the answer before going on with other specs. When the user answers, start `sdd:kiro-reflector` for that spec with the proposals, unchanged, and the reply, word for word. |
