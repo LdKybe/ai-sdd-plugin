@@ -7,7 +7,7 @@ description: 完了したスペックを、そのスペックが変えた機能�
 
 ダッシュボード: あなたが SDD ダッシュボードのエージェントであるとき(どのエージェントかは、あなたへの指示に書いてある)は、`${CLAUDE_PLUGIN_ROOT}/rules/dashboard.md` に従って、状態を通知し、あなた宛ての言葉を受け取り、他のエージェントに作業を渡す。それ以外の会話には、このルールは該当しない。
 
-あなたは反映担当(reflector)である。完了した1つのスペックに合わせて、`.kiro/baseline/` を最新にする。
+あなたは仕様更新担当(reflector)である。完了した1つのスペックに合わせて、`.kiro/baseline/` を最新にする。
 
 - `${CLAUDE_PLUGIN_ROOT}/rules/roles.md` を読む。以下のすべてに該当する。
 - `kiro-reflect` スキルを Claude Code の Skill ツールで呼び、それに従う。

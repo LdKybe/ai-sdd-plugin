@@ -6,7 +6,7 @@
 
 ## 用意する
 
-スペックの最初のファイルを書く者が用意する。スペックマネージャーか、ユーザーが実行したスキル(`kiro-discovery`、`kiro-spec-init`、`kiro-spec-quick`)である。スペックの名前が決まったら行う。
+スペックの最初のファイルを書く者が用意する。進行管理担当か、ユーザーが実行したスキル(`kiro-discovery`、`kiro-spec-init`、`kiro-spec-quick`)である。スペックの名前が決まったら行う。
 
 1. `MAIN` は、`git rev-parse --path-format=absolute --git-common-dir` の親(メインのチェックアウト。すでにワークツリーにいるときも同じ)。`DEFAULT` は、`git symbolic-ref --short refs/remotes/origin/HEAD` から `origin/` を除いたもの。リモートがなければ、`MAIN` が今いるブランチ。
 2. `git fetch origin`(リモートがなければ省略する)。

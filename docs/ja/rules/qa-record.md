@@ -95,7 +95,7 @@ python <plugin>/scripts/sdd_qa.py index .kiro/specs/<name>
 - **`sdd:kiro-designer`** は、自分の作業の質問を書き、点検を受け、番号を呼び出し元に返す。
 - **`sdd:kiro-implementer`、`sdd:kiro-validator`、`sdd:kiro-reflector`** と、レビュー、デバッグ、調査のサブエージェントは、記録に書かない。決めてほしい点を、事実と推奨案を添えて `QUESTION:` で返す。
 - **`sdd:kiro-spec-manager`** は、他の役割が出した質問を書き、回答を記録する。ユーザーと直接話しているときは、自分で質問する。
-- **オーケストレーター**は、回答の出ていない質問をユーザーに提示し、回答を一字一句そのまま渡す。
+- **全体管理担当**は、回答の出ていない質問をユーザーに提示し、回答を一字一句そのまま渡す。
 
 ## 再開するとき
 
