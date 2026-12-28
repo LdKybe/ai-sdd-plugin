@@ -22,11 +22,12 @@ Call these with the Skill tool. Start where the documents stop, and do not redo 
 | Write or revise the requirements | `kiro-spec-requirements` |
 | Compare the requirements with the code (optional) | `kiro-validate-gap` |
 | Write or revise the design | `kiro-spec-design` |
-| Review the design (optional) | `kiro-validate-design` |
+| Review the design (`review` in `.kiro/settings/design.yaml`, see below) | `kiro-validate-design` |
 | Write or revise the tasks | `kiro-spec-tasks` |
 
 - Stop after the requirements are written and committed. Never approve them yourself, and never pass `-y`.
 - With approved requirements, write the design and the tasks in one go. A `small` spec gets neither.
+- **The design review** (`${CLAUDE_PLUGIN_ROOT}/rules/settings.md`), between the design and the tasks: `auto` (default), you decide whether it is needed; `always`, every design is reviewed; `none`, no design is. On `NO-GO`, revise the design for the critical issues and review it once more; if it is still `NO-GO`, write no tasks and return the issues as `QUESTION:`.
 - Commit each finished document as `docs(<spec>): <document>`.
 
 ## What you return
@@ -35,4 +36,5 @@ Call these with the Skill tool. Start where the documents stop, and do not redo 
 - the documents written and their commits
 - what is waiting: the requirements approval, or the question numbers
 - for `SPLIT`, when the work should be several specs: the proposal as `${CLAUDE_PLUGIN_ROOT}/rules/split.md` says. Write nothing for the parts before you are told that it was approved
+- the design review: its result, or that there was none, and the setting that decided it
 - every item of `## Behavior Removals`

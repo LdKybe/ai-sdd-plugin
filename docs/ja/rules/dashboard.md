@@ -40,6 +40,7 @@ python .sdd/sdd_agent.py --as <id> beat --spec <spec> \
 - `answers`: ユーザーがダッシュボードで回答、まだリポジトリに入っていないもの。それぞれに `spec`、`subject`、`selected`、`text`、`by`、`at` と、スペックの課題を示す `ticket` がある。`revises` があるときは、リポジトリに同じ質問への別の回答が既にあり、この回答で変更する。回答は、ユーザー本人の言葉である(`rules/qa-record.md` の「回答を受け取る」):
   - `subject` が質問の番号(`Q-03`)のとき: `selected` と `text` を、変更せずに `.kiro/specs/<spec>/qa/<subject>.yaml` の `answer` に書く。その後は、そのルールのとおりに扱う(索引を作り直し、一緒にコミットする)。
   - `subject` が `approval:requirements` のとき: `selected` は `["approve"]`(承認)か `["revise"]`(修正してほしい)で、`text` はユーザーのコメントである。チャットで承認されたか、修正を依頼されたのと同じに扱う。
+  - `subject` が `settings` のとき: ユーザーが、そのスペックだけの設定を変更した(`rules/settings.md`)。`selected` には `["review=task", "implementer=project", "lean=off"]` のように3つ全部がある。値が `project` のキーを除いて、`spec.json` の `settings` に書く。`lean` は `rules/lean.md` の「決める者」に従う。コミットは、実装担当の作業中でも、進行管理担当がする。`git commit` には `spec.json` のパスだけを渡し、push する。実装担当は、コミットを進行管理担当に任せ、次のメジャータスクの前に読む。
   - コミットし、push し、通知する: `sdd_agent.py --as <id> committed --spec <spec> --subject <subject> --at <at> --commit <sha>`。それまで、ダッシュボードではその回答が反映待ちと表示される。push したファイルをダッシュボードが取り込むと、質問が確定と表示される。反映済みになるのは、ファイルにある回答だけである。コマンドが `"status": "replaced"` を出力したときは、ユーザーがその後に別の回答を送信している。次の通知で届くので、変更された回答として扱う。
   - 別のエージェントが担当するスペックへの回答は、そのエージェントを名前で呼ぶコメントに、一字一句そのまま書いて渡す。コミットは、渡されたエージェントがする。
 

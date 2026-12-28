@@ -68,12 +68,13 @@ Sessions are started with `claude --agent <role> --bg`. See them with `claude ag
 
 ## Settings
 
-Copy the file you need from `plugin/templates/settings/` to `.kiro/settings/`, or tell the orchestrator what you want, such as "review after every task from now on". Names, keys, and defaults are those of the original plugin.
+Copy the file you need from `plugin/templates/settings/` to `.kiro/settings/`, or tell the orchestrator what you want, such as "review after every task from now on". With a dashboard, change the common ones on its settings page, or for one spec on the page of its issue. Names, keys, and defaults are those of the original plugin, except `design.yaml` and the settings of one spec.
 
 | File | Setting | Default |
 |---|---|---|
 | `impl-flow.yaml` | who implements: `main`, or a fresh `subagent` per task | `main` |
 | | when to review: each `task`, each `major` task, or `none` | `major` |
+| `design.yaml` | review the design before the tasks: `always`, `none`, or `auto` (the designer decides) | `auto` |
 | `quality.yaml` | coverage, at each review and at the end | `none`, `all` files, 90 % |
 | | mutation testing, at each review and at the end | `none`, `diff` |
 | | function size: complexity, statements, arguments, nesting | 10, 50, 5, 5 |

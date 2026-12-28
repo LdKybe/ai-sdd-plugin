@@ -22,11 +22,12 @@ description: スペックのブリーフ、要件、設計、タスクと、そ�
 | 要件を書く、または修正する | `kiro-spec-requirements` |
 | 要件とコードを比較する(任意) | `kiro-validate-gap` |
 | 設計を書く、または修正する | `kiro-spec-design` |
-| 設計を点検する(任意) | `kiro-validate-design` |
+| 設計を点検する(`.kiro/settings/design.yaml` の `review`。下を参照) | `kiro-validate-design` |
 | タスクを書く、または修正する | `kiro-spec-tasks` |
 
 - 要件を書いてコミットしたら停止する。要件を自分で承認しない。`-y` を渡さない。
 - 要件が承認済みなら、設計とタスクを続けて書く。`small` のスペックには、どちらも作らない。
+- **設計の点検**(`${CLAUDE_PLUGIN_ROOT}/rules/settings.md`)は、設計とタスクの間に行う。`auto`(デフォルト)では、必要かどうかをあなたが判断する。`always` では毎回点検し、`none` では点検しない。`NO-GO` なら、重大な問題について設計を修正し、もう一度だけ点検する。それでも `NO-GO` なら、タスクを書かず、問題を `QUESTION:` として返す。
 - 書き完了した文書は、1つごとに `docs(<spec>): <document>` としてコミットする。
 
 ## 返すもの
@@ -35,4 +36,5 @@ description: スペックのブリーフ、要件、設計、タスクと、そ�
 - 書いた文書と、そのコミット
 - 待っているもの: 要件の承認、または質問の番号
 - `SPLIT`(作業を複数のスペックに分けるべきとき)では、`${CLAUDE_PLUGIN_ROOT}/rules/split.md` のとおりの分割案。承認されたと伝えられるまで、分割後のスペックの文書を書かない
+- 設計の点検の結果、または点検しなかったことと、それを決めた設定
 - `## Behavior Removals` の全項目

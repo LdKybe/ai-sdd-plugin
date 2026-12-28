@@ -46,6 +46,8 @@ dashboard's event service): when something arrives it beats at once instead of a
 What to do with an answer: write it into `.kiro/specs/<spec>/qa/<subject>.yaml` as the user's own
 words (`answer.selected`, `answer.text`), commit, push, and report with `committed`. The subject
 `approval:requirements` is the approval of the requirements (`selected` is `approve` or `revise`).
+The subject `settings` holds the settings of that spec alone, which go into its `spec.json`
+(rules/dashboard.md of the plugin).
 """
 
 import argparse
