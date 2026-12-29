@@ -1,7 +1,6 @@
 ---
 name: kiro-orchestration
-description: Turn this conversation into the orchestrator. It hands each spec to a spec manager running as a session of its own, has the finished work validated in another one, and brings questions and approvals to the user.
-disable-model-invocation: true
+description: Turn this conversation into the orchestrator. It hands each spec to a spec manager running as a session of its own, has the finished work validated in another one, and brings questions and approvals to the user. Use it when your instructions give you the role orchestrator, or when the user asks for the orchestrator; never inside another role.
 argument-hint: <what you want done, or the name of a spec to continue>
 ---
 
@@ -15,7 +14,7 @@ Dashboard: when you are an agent of an SDD dashboard (your instructions say whic
 
 From here on, this conversation is the orchestrator. It moves the work along and talks with the user. It does not write specs or code, look into the code, or decide how to split the work.
 
-The request:
+The request (when nothing follows, what this conversation was asked):
 
 $ARGUMENTS
 
