@@ -12,7 +12,7 @@ Only when at least one spec will be created.
 | 2 | Technology options | Step 5, before proposing approaches | Which libraries/platforms are candidates, at what current versions, and do they fit `tech.md`? |
 | 3 | Viability | Step 5, after the user selects an approach | Is the chosen stack maintained, license-compatible, known to work together, free of showstoppers? |
 
-Each research step is one search subagent dispatched via the Agent tool, using WebSearch/WebFetch. Only its summary enters the main context. If you cannot launch a subagent, search yourself by the same rules.
+Each research step is one search subagent that searches the web and opens pages. Only its summary enters the main context. If you cannot launch a subagent, search yourself by the same rules.
 
 Skip a research step when its answer is already on disk (steering, an existing spec's `research.md`, `roadmap.md`) or when the request leaves nothing to decide (the user has fixed the approach and the stack). For a familiar kind of product, a few lookups for the facts the questions rest on are enough; the rounds below are not needed. When skipping, say in one line which step was skipped and why.
 
@@ -84,12 +84,12 @@ After the user chose an approach, give a fresh subagent the stack, the key libra
 
 Conversation text does not travel with the spec. Write the results to `.kiro/specs/<feature>/research.md` in the same Write pass as `brief.md`, in the same language as `brief.md`.
 
-- Use the shared template `templates/specs/research.md`. `/sdd:kiro-spec-design` reads this file if it exists and appends to it, so the structure must match.
+- Use the shared template `templates/specs/research.md`. The skill `kiro-spec-design` reads this file if it exists and appends to it, so the structure must match.
 - Fill **Summary** (Discovery Scope: `Discovery (pre-requirements)`; Key Findings: the three findings that most shaped the approach) and one **Research Log** entry per research step that ran:
   - `### Similar Systems` — Context, Sources Consulted (URLs with source type), Findings, Implications (effect on scope, boundaries, build-vs-adopt)
   - `### Technology Options` — same four fields; include versions and the date checked
   - `### Viability Check` — what was checked and the result
-- Leave **Architecture Pattern Evaluation** and **Design Decisions** for `/sdd:kiro-spec-design`. Record under **Risks & Mitigations** only risks the research actually surfaced.
+- Leave **Architecture Pattern Evaluation** and **Design Decisions** for the skill `kiro-spec-design`. Record under **Risks & Mitigations** only risks the research actually surfaced.
 - Carry the "not found" and "not searched" items into the Research Log entry as open items, so design knows the gap exists.
 - **Several specs**: put a 3-5 line summary in `roadmap.md` under `## Approach Decision`, and write to each new spec's `research.md` only the findings relevant to that spec.
 - If a research step was skipped, write one line in the Summary saying which and why.

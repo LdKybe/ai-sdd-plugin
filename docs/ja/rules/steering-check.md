@@ -1,10 +1,10 @@
 # スペックの後のステアリングの確認
 
-どの役割も `.kiro/steering/` を読むが、スペックのどの手順もステアリングを書かない(`tech.md` のコマンドを除く。`rules/settings.md`)。そのため、仕様更新担当(reflector)が、スペックごとに1回、反映の後にステアリングを確認し、ユーザーの承認があるときだけ変更する。ステアリングとコードベース全体の比較は、これまでどおり `/sdd:kiro-steering` が行う。
+どの役割も `.kiro/steering/` を読むが、スペックのどの手順もステアリングを書かない(`tech.md` のコマンドを除く。`rules/settings.md`)。そのため、仕様更新担当(reflector)が、スペックごとに1回、反映の後にステアリングを確認し、ユーザーの承認があるときだけ変更する。ステアリングとコードベース全体の比較は、これまでどおりスキル `kiro-steering` が行う。
 
 ## 確認
 
-1. `.kiro/steering/` に `product.md`、`tech.md`、`structure.md` のどれかがなければ、確認しない。返すものに、このプロジェクトには基本のステアリングがないことと、`/sdd:kiro-steering` で作成できることを書く。
+1. `.kiro/steering/` に `product.md`、`tech.md`、`structure.md` のどれかがなければ、確認しない。返すものに、このプロジェクトには基本のステアリングがないことと、スキル `kiro-steering` で作成できることを書く。
 2. `.kiro/steering/*.md` のすべてと `rules/steering-principles.md` を読む。
 3. スペックのフォルダで、スペックが `.kiro/` の外で変更したものを読む: `git diff --stat origin/<DEFAULT>...HEAD -- . ':!.kiro'`(`<DEFAULT>` は `rules/workspace.md` のとおり。リモートがなければ `<DEFAULT>...HEAD`)。その後、変更されたファイルのうち、ステアリングの記述に関係しうるものを読む。git のリポジトリではないプロジェクトでは、`tasks.md` か `implementation.md` に名前があるファイルを読む。
 4. このスペックによって古くなったものだけを探す:

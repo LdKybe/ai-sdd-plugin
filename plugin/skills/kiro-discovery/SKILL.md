@@ -5,9 +5,9 @@ allowed-tools: Read, Write, Glob, Grep, Agent, WebSearch, WebFetch, AskUserQuest
 argument-hint: <idea-or-request>
 ---
 
-Paths: `${CLAUDE_PLUGIN_ROOT}` is this plugin's folder. Inside its rule and template files, `rules/…`, `templates/…`, and `scripts/…` mean the folders of the same names in it. Where a rule or template file of this skill differs from this text, this text holds.
+Paths: `rules/…`, `templates/…`, `scripts/…`, `skills/…`, and `agents/…` are in this plugin's folder, `${CLAUDE_PLUGIN_ROOT}` (where that still reads as a variable: the folder two levels above this file), also inside its rule and template files. `./…` is this skill's own folder. Skills and roles are written by name: `rules/products.md` says how the product you run in calls them, and what to tell the user to type. Where a rule or template file of this skill differs from this text, this text holds.
 
-Workspace: work in the spec's own git worktree, on its branch `spec/<name>` (`${CLAUDE_PLUGIN_ROOT}/rules/workspace.md`). Set both up before writing the spec's first file.
+Workspace: work in the spec's own git worktree, on its branch `spec/<name>` (`rules/workspace.md`). Set both up before writing the spec's first file.
 
 # kiro-discovery
 
@@ -15,11 +15,11 @@ Turn a request into something the spec skills can continue from: `brief.md` per 
 
 ## Rules that always hold
 
-- **Every request that needs a spec gets a new one**, also when it changes an existing feature. It is written against `.kiro/baseline/<feature>/`, which holds what the feature is now (`${CLAUDE_PLUGIN_ROOT}/rules/baseline.md`). A completed spec is never extended.
-- **Decided by you and reported, not asked**: whether a spec is needed, each one's change size (`${CLAUDE_PLUGIN_ROOT}/rules/change-size.md`), and whether it is a Lean target (`${CLAUDE_PLUGIN_ROOT}/rules/lean.md`). Tell the user in Step 8, with the reasons. The user can still change them.
-- **Several specs need the user's approval** before Step 7 (`${CLAUDE_PLUGIN_ROOT}/rules/split.md`).
-- **Questions** go into the QA record at `.kiro/specs/<feature-name>/qa/` first (`${CLAUDE_PLUGIN_ROOT}/rules/qa-record.md`), and so does the choice of the approach. While one is not settled, do not go on to Step 7. While you wait, keep the user's words and the research so far under `findings` in `interview.yaml`.
-- **Existing behavior** the user did not ask to remove stays (`${CLAUDE_PLUGIN_ROOT}/rules/behavior.md`). Moving parts between specs does not create a removal.
+- **Every request that needs a spec gets a new one**, also when it changes an existing feature. It is written against `.kiro/baseline/<feature>/`, which holds what the feature is now (`rules/baseline.md`). A completed spec is never extended.
+- **Decided by you and reported, not asked**: whether a spec is needed, each one's change size (`rules/change-size.md`), and whether it is a Lean target (`rules/lean.md`). Tell the user in Step 8, with the reasons. The user can still change them.
+- **Several specs need the user's approval** before Step 7 (`rules/split.md`).
+- **Questions** go into the QA record at `.kiro/specs/<feature-name>/qa/` first (`rules/qa-record.md`), and so does the choice of the approach. While one is not settled, do not go on to Step 7. While you wait, keep the user's words and the research so far under `findings` in `interview.yaml`.
+- **Existing behavior** the user did not ask to remove stays (`rules/behavior.md`). Moving parts between specs does not create a removal.
 
 ## Steps
 
@@ -39,11 +39,11 @@ Read `product.md`, `tech.md`, the requirements of neighboring specs, and `.kiro/
 
 ### Step 4: Interview
 
-Steps 4 to 6 are one interview: call the `grilling` skill with the Skill tool and ask in rounds, not one question at a time. Before a round, walk through the finished thing as the user would use it, from first use to last, and add what is still undecided. Check that following every recommended answer works. When every question is settled, go on without asking for a last confirmation.
+Steps 4 to 6 are one interview: call the skill `grilling` and ask in rounds, not one question at a time. Before a round, walk through the finished thing as the user would use it, from first use to last, and add what is still undecided. Check that following every recommended answer works. When every question is settled, go on without asking for a last confirmation.
 
 What to find out, boundaries before details: who has the problem and what it costs them; what should be true when it is done; where the work could be split so that the parts can be implemented independently (look for seams, do not assign owners yet); what is out, even if related; what extends existing features and what is new; what it depends on and what will depend on it; constraints (technology, timeline, compatibility). Ask only what you cannot infer from what you loaded, skip what steering already answers, and clarify the user's intent through questions, not assumptions. When the user already gave a clear description, skip to Step 5.
 
-`rules/discovery-research.md` in this skill's folder says when to research similar systems (here), technology options and viability (Step 5), and how.
+`./rules/discovery-research.md` in this skill's folder says when to research similar systems (here), technology options and viability (Step 5), and how.
 
 ### Step 5: Approaches
 
@@ -53,11 +53,11 @@ Skip this step when the request leaves nothing to choose, and say so in the brie
 
 ### Step 6: Settle the shape
 
-Narrow the scope if needed: prefer smaller increments that can be delivered, with cleaner seams. For several specs: each is one boundary, every dependency is stated, items that need no spec stay out of the specs, and you weigh vertical slices (end-to-end value) against horizontal layers. Then propose the split and wait for the approval, as `${CLAUDE_PLUGIN_ROOT}/rules/split.md` says.
+Narrow the scope if needed: prefer smaller increments that can be delivered, with cleaner seams. For several specs: each is one boundary, every dependency is stated, items that need no spec stay out of the specs, and you weigh vertical slices (end-to-end value) against horizontal layers. Then propose the split and wait for the approval, as `rules/split.md` says.
 
 ### Step 7: Write the files
 
-Write them with the Write tool before you name a next command, and read them back: what stays only in the conversation is lost when it ends. Write as `${CLAUDE_PLUGIN_ROOT}/rules/spec-language.md` says.
+Write them to their files before you name a next command, and read them back: what stays only in the conversation is lost when it ends. Write as `rules/spec-language.md` says.
 
 For each spec, `.kiro/specs/<feature-name>/brief.md`:
 
@@ -95,10 +95,10 @@ For each spec, `.kiro/specs/<feature-name>/brief.md`:
 - **New features**: [features this spec creates]
 ## Change Size
 - **Size**: small | standard | large
-- **Reason**: [the criterion in ${CLAUDE_PLUGIN_ROOT}/rules/change-size.md]
+- **Reason**: [the criterion in rules/change-size.md]
 ## Lean
 - **Target**: yes | no
-- **Reason**: [by the criteria of ${CLAUDE_PLUGIN_ROOT}/rules/lean.md]
+- **Reason**: [by the criteria of rules/lean.md]
 ## QA
 - Interview record: `.kiro/specs/<feature-name>/qa/` (or: none)
 ```
@@ -136,8 +136,8 @@ For several specs, or one spec with such small items beside it, write every brie
 - [path of the interview record]
 ```
 
-Have each `brief.md` and `research.md` reviewed (`${CLAUDE_PLUGIN_ROOT}/rules/wording-review.md`), commit the files by path, and push the branch.
+Have each `brief.md` and `research.md` reviewed (`rules/wording-review.md`), commit the files by path, and push the branch.
 
 ### Step 8: Hand over
 
-Tell the user what will be made and in what order, with the decisions above. Name the next command and stop; do not run it: `/sdd:kiro-spec-init <feature>`, for several specs the first in the order. `/sdd:kiro-spec-quick <feature>` when the user explicitly wants to continue at once, `/sdd:kiro-spec-batch` only when the user wants all specs at once. Also mention `/sdd:kiro-orchestration`, which carries the specs to the end.
+Tell the user what will be made and in what order, with the decisions above. Name the next command and stop; do not run it: the skill `kiro-spec-init <feature>`, for several specs the first in the order. The skill `kiro-spec-quick <feature>` when the user explicitly wants to continue at once, the skill `kiro-spec-batch` only when the user wants all specs at once. Also mention the skill `kiro-orchestration`, which carries the specs to the end.

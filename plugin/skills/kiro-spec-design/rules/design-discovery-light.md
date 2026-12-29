@@ -20,7 +20,7 @@ Quickly analyze existing system and integration requirements for feature extensi
 
 ### 3. Quick Technology Verification
 **For New Libraries Only**:
-- Use WebSearch for official documentation
+- Search the web for official documentation
 - Verify basic usage patterns
 - Check for known compatibility issues
 - Confirm licensing compatibility

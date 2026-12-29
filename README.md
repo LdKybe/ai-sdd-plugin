@@ -1,8 +1,8 @@
 # ai-sdd-plugin
 
-A person and AI develop software together, driven by specs. This is the Claude Code plugin `sdd`: the skills and roles of the process. No hooks, no MCP servers.
+A person and AI develop software together, driven by specs. This is the plugin `sdd` for Claude Code and Codex: the skills and roles of the process. No hooks, no MCP servers.
 
-The agents run wherever Claude Code runs. They use the plugin's skills and commit the spec to the repository. With an SDD dashboard (a separate web app), they also report to it and talk with you in the comments of its issues.
+The agents run wherever Claude Code or Codex runs. What differs between the two is in `plugin/rules/products.md`. They use the plugin's skills and commit the spec to the repository. With an SDD dashboard (a separate web app), they also report to it and talk with you in the comments of its issues.
 
 ## Use the plugin
 
@@ -18,6 +18,15 @@ Then, in your project:
 ```
 
 The conversation becomes the orchestrator. It stops only to ask you questions and to have you approve the requirements. Answer in the same conversation, or on the dashboard.
+
+With Codex, in a terminal:
+
+```
+codex plugin marketplace add LdKybe/ai-sdd-plugin
+codex plugin add sdd@ai-sdd-plugin
+```
+
+A skill is then called as `$sdd:kiro-orchestration <what you want done>`. Codex starts no sessions for the roles: the conversation does the spec manager's part itself, with the other roles as subagents. The rest of this page is written for Claude Code.
 
 In the project, add `"worktree": { "bgIsolation": "none" }` to `.claude/settings.json` (all roles work in the same folder) and `.kiro/handoff/` to `.gitignore`.
 

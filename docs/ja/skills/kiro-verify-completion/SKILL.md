@@ -5,7 +5,7 @@ allowed-tools: Read, Bash, Grep, Glob
 argument-hint: <claim-type> <claim>
 ---
 
-パス: `${CLAUDE_PLUGIN_ROOT}` は、このプラグインのフォルダを指す。プラグインのルールとテンプレートのファイルの中にある `rules/…`、`templates/…`、`scripts/…` は、プラグインの同じ名前のフォルダを指す。
+パス: `rules/…`、`templates/…`、`scripts/…`、`skills/…`、`agents/…` は、このプラグインのフォルダ `${CLAUDE_PLUGIN_ROOT}`(変数のまま表示される場合は、このファイルの2つ上のフォルダ)にある。プラグインのルールとテンプレートのファイルの中でも同じである。`./…` は、このスキルのフォルダを指す。スキルと役割は名前で書く。使用中の製品での呼び出し方と、ユーザーに伝えるコマンドの形は `rules/products.md` にある。
 
 # kiro-verify-completion
 
@@ -28,8 +28,8 @@ argument-hint: <claim-type> <claim>
   - すべてのテスト
   - ビルドした成果物が最初に使える状態になることを示すスモークチェック。テストとビルドでは、起動することは分からない
   - 要件を満たしているか、タスクをまたぐ連携、設計との一致、ブロックされたタスク
-  - 品質ゲートの結果(`${CLAUDE_PLUGIN_ROOT}/rules/quality.md`)、既存の動作の読み合わせの結果(`${CLAUDE_PLUGIN_ROOT}/rules/behavior.md`)、Lean の対象なら Lean の検査の結果(`${CLAUDE_PLUGIN_ROOT}/rules/lean.md`)
-  - `small` のスペック(`${CLAUDE_PLUGIN_ROOT}/rules/change-size.md`)では、タスクと設計の代わりに: どの受け入れ条件も、その実装と、テストか確認に対応している。変えたファイルが、ブリーフの `## Scope` の中にある。`implementation.md` の項目 `small` に完了のマーカーがあり、`_Blocked:_` がない
+  - 品質ゲートの結果(`rules/quality.md`)、既存の動作の読み合わせの結果(`rules/behavior.md`)、Lean の対象なら Lean の検査の結果(`rules/lean.md`)
+  - `small` のスペック(`rules/change-size.md`)では、タスクと設計の代わりに: どの受け入れ条件も、その実装と、テストか確認に対応している。変えたファイルが、ブリーフの `## Scope` の中にある。`implementation.md` の項目 `small` に完了のマーカーがあり、`_Blocked:_` がない
 
 ## 結果
 

@@ -5,7 +5,7 @@ allowed-tools: Read, Bash, Grep, Glob, Agent
 argument-hint: <feature-name> [task-numbers]
 ---
 
-Paths: `${CLAUDE_PLUGIN_ROOT}` is this plugin's folder. Inside its rule and template files, `rules/…`, `templates/…`, and `scripts/…` mean the folders of the same names in it.
+Paths: `rules/…`, `templates/…`, `scripts/…`, `skills/…`, and `agents/…` are in this plugin's folder, `${CLAUDE_PLUGIN_ROOT}` (where that still reads as a variable: the folder two levels above this file), also inside its rule and template files. `./…` is this skill's own folder. Skills and roles are written by name: `rules/products.md` says how the product you run in calls them, and what to tell the user to type.
 
 # kiro-validate-impl
 
@@ -15,8 +15,8 @@ The last gate of a spec. Tasks were reviewed one by one; this looks for what sho
 
 - `GO` only when every check passed. A concrete failure is `NO-GO`. A required check that could not run is `MANUAL_VERIFY_REQUIRED`, never `GO`. Passing tests do not make up for responsibilities smeared across boundaries.
 - Fix nothing here. Say exactly what has to change.
-- As the agent `sdd:kiro-validator`, return what this text says to tell the user, and return a judgment question as `QUESTION:`.
-- A `small` spec (`${CLAUDE_PLUGIN_ROOT}/rules/change-size.md`) has no design and no tasks: skip check G, take the brief's scope as the boundary, and the item of `implementation.md` in place of the tasks. A section that a `standard` design leaves out is not a finding.
+- As the role `kiro-validator`, return what this text says to tell the user, and return a judgment question as `QUESTION:`.
+- A `small` spec (`rules/change-size.md`) has no design and no tasks: skip check G, take the brief's scope as the boundary, and the item of `implementation.md` in place of the tasks. A section that a `standard` design leaves out is not a finding.
 
 ## Steps
 
@@ -31,12 +31,12 @@ The last gate of a spec. Tasks were reviewed one by one; this looks for what sho
 The checks do not depend on each other. For a larger feature, give them to subagents that each return a summary of findings; for a small one, run them yourself. The decision stays with you. When reviews were skipped during the implementation, look harder for gaps inside single tasks and say so in the report.
 
 **Mechanical** (the command's output decides)
-- **A. Tests**: the full suite. A failure is `NO-GO`. An agent of a dashboard runs it as "Timing commands" in `${CLAUDE_PLUGIN_ROOT}/rules/dashboard.md` says.
+- **A. Tests**: the full suite. A failure is `NO-GO`. An agent of a dashboard runs it as "Timing commands" in `rules/dashboard.md` says.
 - **B. Leftovers**: `grep -rn "TBD\|TODO\|FIXME\|HACK\|XXX"` over the feature's files. What this feature added is a warning.
 - **C. Secrets**: `grep -rni "password\s*=\|api_key\s*=\|secret\s*=\|token\s*="` over the same files. A match that is not a reference to an environment variable is critical.
 - **D. Smoke**: start the real thing and reach its first usable state (open the page without console errors, launch the app to its first window, run the CLI with `--help`, call the health endpoint, use a mobile simulator or e2e harness if one already exists). A crash, an unhandled exception, a module that does not load, or missing configuration is `NO-GO`.
-- **Quality gate**: `${CLAUDE_PLUGIN_ROOT}/rules/quality.md` with the `final` scopes of `.kiro/settings/settings.yaml` (coverage, mutation testing, function size). A failure, also "not measured", is `NO-GO`.
-- **Lean**: for a target, "Final validation" in `${CLAUDE_PLUGIN_ROOT}/rules/lean.md`.
+- **Quality gate**: `rules/quality.md` with the `final` scopes of `.kiro/settings/settings.yaml` (coverage, mutation testing, function size). A failure, also "not measured", is `NO-GO`.
+- **Lean**: for a target, "Final validation" in `rules/lean.md`.
 
 Without a known command for A or D, or the environment it needs: `MANUAL_VERIFY_REQUIRED`, with the missing command.
 
@@ -45,9 +45,9 @@ Without a known command for A or D, or the environment it needs: `MANUAL_VERIFY_
 - **F. Requirements**: map every acceptance criterion to its completed task, to the code that implements it and to a test or check that shows it. One that lacks any of these is a gap, also when several tasks each cover a part.
 - **G. Design**: components, integration patterns, dependency direction, and the File Structure Plan match `design.md`.
 - **Boundary**: compare with `Boundary Commitments`, `Out of Boundary`, `Allowed Dependencies`, and `Revalidation Triggers`. Look for responsibility one area took from another, workarounds for a downstream feature placed upstream, and undeclared dependencies or shared ownership. When a trigger fired, check that the specs and integration points it affects were really checked again.
-- **Prototype**: when the requirements name its pictures, compare every one of them yourself (`${CLAUDE_PLUGIN_ROOT}/rules/prototype.md`, "Comparing"); the comparisons made during the implementation do not count.
-- **Test rules**: the tests the feature added or changed follow `${CLAUDE_PLUGIN_ROOT}/rules/test-rules.md`. A broken rule is `NO-GO`.
-- **Existing behavior**: the old tests and the reading of "At the final validation" in `${CLAUDE_PLUGIN_ROOT}/rules/behavior.md`, from `baseline_start` in `spec.json` to `HEAD`. Behavior that is gone and not listed is `NO-GO`. Commits in that range that belong to another spec, or to no spec, are not findings; list the latter in one line.
+- **Prototype**: when the requirements name its pictures, compare every one of them yourself (`rules/prototype.md`, "Comparing"); the comparisons made during the implementation do not count.
+- **Test rules**: the tests the feature added or changed follow `rules/test-rules.md`. A broken rule is `NO-GO`.
+- **Existing behavior**: the old tests and the reading of "At the final validation" in `rules/behavior.md`, from `baseline_start` in `spec.json` to `HEAD`. Behavior that is gone and not listed is `NO-GO`. Commits in that range that belong to another spec, or to no spec, are not findings; list the latter in one line.
 - **H. Open ends**: unfinished tasks (no `GO` for the feature while there are any), blocked tasks with their reasons and what they mean for the feature, open questions in `qa/`, major tasks without `_Reviewed:_` where a review was due, and `## Implementation Notes` that still need action.
 
 Refer to requirements and design by their own section numbers.
@@ -95,6 +95,6 @@ In the language of `spec.json`:
 
 ### 5. Next
 
-- **`GO`** for the whole feature, which needs every task `[x]`: set `phase: "implementation-complete"` and `updated_at` in `spec.json`, commit that file as `docs(<feature>): validated`, and push. Next: `/sdd:kiro-reflect {feature}`.
-- **`NO-GO`**: `/sdd:kiro-impl {feature} [tasks]` for the fixes, then validate again.
+- **`GO`** for the whole feature, which needs every task `[x]`: set `phase: "implementation-complete"` and `updated_at` in `spec.json`, commit that file as `docs(<feature>): validated`, and push. Next: the skill `kiro-reflect {feature}`.
+- **`NO-GO`**: the skill `kiro-impl {feature} [tasks]` for the fixes, then validate again.
 - **`MANUAL_VERIFY_REQUIRED`**: the feature is not complete. Give the exact step or environment that is missing.

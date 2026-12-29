@@ -64,7 +64,7 @@ Keep to the lengths in `qa-style.yaml` and avoid its words. Before telling the u
 ## A round
 
 1. Write every question that can be answered now. One that depends on another open question waits for the next round. Then have the round reviewed (`qa-review.md`).
-2. Tell the user: the folder, and for each question its number, title, choices, and recommendation. Say that they can answer by number ("Q-04: A"), in their own words, or accept all recommendations at once. In a conversation with the user you may also show the choices with the `AskUserQuestion` tool, but not as an agent of a dashboard (`rules/dashboard.md`, "Asking the user"); the file stays the record.
+2. Tell the user: the folder, and for each question its number, title, choices, and recommendation. Say that they can answer by number ("Q-04: A"), in their own words, or accept all recommendations at once. In a conversation with the user you may also show the choices as buttons (`rules/products.md`), but not as an agent of a dashboard (`rules/dashboard.md`, "Asking the user"); the file stays the record.
 3. Stop. Do not go on with work the answer affects.
 
 **The gate**: while a question of the phase is `open` or `answered`, do not mark the phase's document as generated (a draft may stand), advance `phase` or `approvals`, or mark a task done. `-y` and `--auto` skip the approval prompt, never a question.
@@ -94,9 +94,9 @@ Only the user's own words are an answer. Another agent's summary or opinion is n
 ## Who writes and who asks
 
 - **A conversation with the user** writes the questions and asks them.
-- **`sdd:kiro-designer`** writes the questions of its own work, has them reviewed, and returns their numbers to its caller.
-- **`sdd:kiro-implementer`, `sdd:kiro-validator`, `sdd:kiro-reflector`** and every reviewer, debugger, or research subagent do not write to the record. They return the point under `QUESTION:` with the facts and a recommendation.
-- **`sdd:kiro-spec-manager`** writes the questions other roles raise, and records the answers. When the user talks to it directly, it asks them itself.
+- **`kiro-designer`** writes the questions of its own work, has them reviewed, and returns their numbers to its caller.
+- **`kiro-implementer`, `kiro-validator`, `kiro-reflector`** and every reviewer, debugger, or research subagent do not write to the record. They return the point under `QUESTION:` with the facts and a recommendation.
+- **`kiro-spec-manager`** writes the questions other roles raise, and records the answers. When the user talks to it directly, it asks them itself.
 - **The orchestrator** shows the open questions to the user and passes the answers on word for word.
 
 ## Resuming

@@ -4,11 +4,11 @@ description: Build a working, throwaway prototype of a spec's screens on a branc
 argument-hint: <feature-name>
 ---
 
-Paths: `${CLAUDE_PLUGIN_ROOT}` is this plugin's folder. Inside its rule and template files, `rules/…`, `templates/…`, and `scripts/…` mean the folders of the same names in it.
+Paths: `rules/…`, `templates/…`, `scripts/…`, `skills/…`, and `agents/…` are in this plugin's folder, `${CLAUDE_PLUGIN_ROOT}` (where that still reads as a variable: the folder two levels above this file), also inside its rule and template files. `./…` is this skill's own folder. Skills and roles are written by name: `rules/products.md` says how the product you run in calls them, and what to tell the user to type.
 
 # kiro-prototype
 
-Give the user something to open and try, as early as possible, so that both mean the same thing before the requirements are approved. Read `${CLAUDE_PLUGIN_ROOT}/rules/prototype.md` first: it holds the states, the branch, the record, and how the later phases use it.
+Give the user something to open and try, as early as possible, so that both mean the same thing before the requirements are approved. Read `rules/prototype.md` first: it holds the states, the branch, the record, and how the later phases use it.
 
 ## Rules that always hold
 
@@ -33,11 +33,11 @@ For a change, make it and go on from step 4; keep the link. While the user talks
 ## Record (`accepted`)
 
 1. Take a picture of the whole page of each screen that is new or changed: its main state at every width, its other states at the width the user mostly uses, without the prototype's own controls.
-2. Complete `index.md` from `${CLAUDE_PLUGIN_ROOT}/templates/specs/prototype.md`, and copy the sample data to `data/`. Compare the prototype with the draft requirements and, in an existing app, with the present screens, so that "Beyond the Draft" and "Missing Existing Behavior" are complete.
+2. Complete `index.md` from `templates/specs/prototype.md`, and copy the sample data to `data/`. Compare the prototype with the draft requirements and, in an existing app, with the present screens, so that "Beyond the Draft" and "Missing Existing Behavior" are complete.
 3. Write `report.html` from `index.md`: the link first, the pictures by screen, then the user's decisions and the lists of `index.md`. It says nothing `index.md` does not say, works on a phone, and refers to the pictures as files beside it. Publish it next to the prototype.
 4. Look at every picture and at the report once more. Set `prototype: "recorded"`, commit `spec.json` and the folder by path as `docs(<name>): prototype recorded`, and push.
 
-Next: `/sdd:kiro-spec-requirements <name>`, which takes it into the requirements.
+Next: the skill `kiro-spec-requirements <name>`, which takes it into the requirements.
 
 ## Output
 
