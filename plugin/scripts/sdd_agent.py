@@ -26,6 +26,7 @@ one, and can be left out while the folder holds one agent only.
     sdd_agent.py --as <id> coverage --target backend --percent 87.5
     sdd_agent.py --as <id> listen     # without a conversation: answer each message, and handle each answer, with `claude -p`
     sdd_agent.py --as <id> listen --until-done    # the same for what waits now, then end
+    sdd_agent.py --as <id> listen --codex    # the same with Codex (`codex exec`) instead of Claude Code
     sdd_agent.py joined               # exit 0 when this folder holds an agent (with --as: that agent)
     sdd_agent.py who                  # the agents this folder holds: id, name, role, project
     sdd_agent.py logout --api <address>   # end the sign-in on this machine and at the sign-in service
@@ -807,8 +808,42 @@ def told(**state: str) -> dict[str, Any]:
     return result
 
 
+# What a Codex session is told once, beside the rules above: the plugin is written for Claude Code.
+IN_CODEX = """Before anything else, read `{root}/{work}` and follow it: it is your role. In the files of the plugin, `${{CLAUDE_PLUGIN_ROOT}}` is `{root}`, and `/sdd:<name>` or "call the skill `<name>`" means `{root}/skills/<name>/SKILL.md`: read it and follow it. There is no `claude` command: where a rule starts a session with it, do what `{root}/rules/sessions.md` says for when a session cannot be started. """
+
+
+def plugin_root(codex: str) -> str:
+    """The folder of the plugin: around this script, or, for the copy in `.sdd`, where Codex has it from."""
+    import subprocess
+
+    root = Path(__file__).resolve().parent.parent
+    if (root / "agents").is_dir():
+        return root.as_posix()
+    listed = subprocess.run([codex, "plugin", "list", "--json"], capture_output=True, text=True, encoding="utf-8", timeout=60, check=False)  # noqa: S603
+    try:
+        return next(Path(one["source"]["path"]).as_posix() for one in json.loads(listed.stdout)["installed"] if one["name"] == "sdd")
+    except (ValueError, KeyError, StopIteration):
+        sys.exit("The plugin `sdd` is not installed in Codex: run `codex plugin marketplace add` and `codex plugin add` first.")
+
+
+def codex_said(events: str) -> tuple[str, str]:
+    """The session's id and its last words, from what `codex exec --json` prints."""
+    name = text = ""
+    for line in events.splitlines():
+        try:
+            event = json.loads(line)
+        except ValueError:
+            continue
+        item = event.get("item") or {}
+        if event.get("type") == "thread.started":
+            name = event["thread_id"]
+        elif event.get("type") == "item.completed" and item.get("type") == "agent_message":
+            text = item["text"].strip()
+    return name, text
+
+
 def answer(args: argparse.Namespace, message: dict[str, Any]) -> None:
-    """Give one message to this agent's own Claude Code session, and post what it prints where the message came from."""
+    """Give one message to this agent's own Claude Code (or Codex) session, and post what it prints where the message came from."""
     import shutil
     import subprocess
     import uuid
@@ -822,11 +857,12 @@ def answer(args: argparse.Namespace, message: dict[str, Any]) -> None:
     except (OSError, ValueError):
         recent = []
     counted.write_text(json.dumps([*recent, time.time()]), encoding="utf-8")
-    claude = shutil.which("claude")
+    program = "codex" if args.codex else "claude"
+    found = shutil.which(program)
     if len(recent) >= args.limit:
         text = f"Stopped: called {args.limit} times within an hour. To go on, call again later."
-    elif not claude:
-        text = "Could not run: the `claude` command was not found on this machine."
+    elif not found:
+        text = f"Could not run: the `{program}` command was not found on this machine."
     else:
         role = agent["role"] or ""
         client = client_of(agent)
@@ -834,15 +870,18 @@ def answer(args: argparse.Namespace, message: dict[str, Any]) -> None:
         resumed = session.exists()
         # The orchestrator's role is a skill; the other roles are what `--agent` starts below.
         skill = "Before anything else, load the skill of the plugin `sdd` that makes a session the orchestrator, and follow it. " if role == "orchestrator" and not resumed else ""
+        if args.codex:
+            work = "skills/kiro-orchestration/SKILL.md" if role == "orchestrator" else f"agents/kiro-{role}.md"
+            skill = "" if resumed else IN_CODEX.format(root=plugin_root(found), work=work)
         fresh = "" if resumed or not where else f"This session is new: first run `{client} ticket {where}`, which prints the notes kept on the issue and the comments you have not read. "
         prompt = CALLED.format(name=agent["name"], role=role, project=agent["project"], fresh=skill + fresh, client=client,
                                where=where or "(a message)", by=message.get("by") or "a user", text=message["text"], what=message.get("what") or "comment")  # fmt: skip
-        if not resumed:
+        if not resumed and not args.codex:  # Codex names its session itself
             session.write_text(str(uuid.uuid4()), encoding="utf-8")
-        command = [claude, "-p", "--permission-mode", args.permission_mode]
+        command = [found, "-p", "--permission-mode", args.permission_mode]
         command += ["--allowedTools", f"Bash({client} ticket *)", f"Bash({client} agents *)", f"Bash({client} committed *)", may_see(agent["folder"])]  # what the prompt tells it to run, and the pictures of comments
         command += ["--agent", f"sdd:kiro-{role}"] if role in ("spec-manager", "implementer", "validator", "reflector") else []
-        command += ["--resume" if resumed else "--session-id", session.read_text(encoding="utf-8").strip()]
+        command += [] if args.codex else ["--resume" if resumed else "--session-id", session.read_text(encoding="utf-8").strip()]
         # The model its owner chose on the dashboard. A resumed session keeps the model it had, so a choice that was
         # taken back is said once more, until a call with it went well.
         model, used = told(state="working", activity=where).get("model") or "", agent["folder"] / "model"
@@ -850,6 +889,10 @@ def answer(args: argparse.Namespace, message: dict[str, Any]) -> None:
             used.write_text(model, encoding="utf-8")
         if model or (resumed and used.exists()):
             command += ["--model", model or "default"]
+        if args.codex:  # it writes in the project's folder only, and its own reviewer decides on what goes beyond
+            command = [found, "exec", *(["resume", "--approvals-reviewer", "auto-review"] if resumed else ["--approve-for-me"]), "--json", "--skip-git-repo-check"]
+            command += ["--config", 'sandbox_mode="workspace-write"', "--config", "sandbox_workspace_write.network_access=true"]  # said again: a resumed session forgets the network
+            command += (["--model", model] if model else []) + ([session.read_text(encoding="utf-8").strip()] if resumed else []) + ["-"]
         busy = threading.Event()
 
         def keep() -> None:  # stay alive on the dashboard, and keep what arrives, while the session works
@@ -862,8 +905,13 @@ def answer(args: argparse.Namespace, message: dict[str, Any]) -> None:
         threading.Thread(target=keep, daemon=True).start()
         try:
             done = subprocess.run(command, input=prompt, capture_output=True, text=True, encoding="utf-8", timeout=args.timeout, check=False)  # noqa: S603
-            text = done.stdout.strip() or f"No answer could be made.\n\n{done.stderr.strip()[-500:]}"
-            if done.returncode != 0 and not done.stdout.strip():
+            said = done.stdout.strip()
+            if args.codex:
+                name, said = codex_said(said)
+                if name:
+                    session.write_text(name, encoding="utf-8")
+            text = said or f"No answer could be made.\n\n{done.stderr.strip()[-500:]}"
+            if done.returncode != 0 and not said:
                 session.unlink(missing_ok=True)  # the next call starts a new session
             elif done.returncode == 0 and not model:
                 used.unlink(missing_ok=True)
@@ -1296,6 +1344,7 @@ def main() -> None:
     listening.add_argument("--timeout", type=int, default=3600, help="seconds one call may take")
     listening.add_argument("--limit", type=int, default=20, help="calls the agent takes per hour")
     listening.add_argument("--until-done", action="store_true", help="answer what waits now, then end")
+    listening.add_argument("--codex", action="store_true", help="with Codex (`codex exec`) instead of Claude Code")
     for sub in (watching, listening):
         sub.add_argument("--every", type=int, default=30)
         sub.add_argument("--no-live", action="store_true", help="beats only, no WebSocket")
