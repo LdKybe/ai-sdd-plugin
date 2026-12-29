@@ -523,6 +523,58 @@ def with_pictures(text: str, ref: str | None) -> str:
     return PICTURE.sub(fetched, text) if ref else text
 
 
+# A picture in Markdown; and code, which is found first so that what stands in it is left alone.
+SHOWN = re.compile(r"(?P<code>^[ \t]*(?P<fence>```+|~~~+).*?(?:^[ \t]*(?P=fence)|\Z)|(?P<tick>`+)(?!`).+?(?<!`)(?P=tick)(?!`))|!\[(?P<alt>[^\]\n]*)\]\((?:<(?P<inside>[^>\n]+)>|(?P<bare>[^)\n]+))\)", re.DOTALL | re.MULTILINE)
+PICTURE_BYTES = 5_000_000  # what the dashboard takes
+
+
+def picture_type(data: bytes) -> str | None:
+    """What the file is by its first bytes, whatever its name says: so nothing but a picture is ever sent."""
+    if data[:4] == b"RIFF" and data[8:12] == b"WEBP":
+        return "image/webp"
+    starts = {b"\x89PNG\r\n\x1a\n": "image/png", b"\xff\xd8\xff": "image/jpeg", b"GIF87a": "image/gif", b"GIF89a": "image/gif"}
+    return next((kind for start, kind in starts.items() if data.startswith(start)), None)
+
+
+def send_picture(path: str, ref: str) -> str:
+    """Send a picture for a comment on the issue. Returns the name the comment calls it by."""
+    if path.lower().startswith("file:"):
+        path = urllib.request.url2pathname(urllib.parse.urlsplit(path).path)
+    file = Path(path).expanduser()
+    if not file.is_file():
+        file = Path(urllib.parse.unquote(path)).expanduser()
+    if file.stat().st_size > PICTURE_BYTES:
+        raise ValueError("it is larger than 5 MB")
+    data = file.read_bytes()
+    kind = picture_type(data)
+    if not kind:
+        raise ValueError("it is not a PNG, JPEG, GIF, or WebP file")
+    place = call("POST", f"/agent/tickets/{ref}/images", {"type": kind, "size": len(data)})
+    request = urllib.request.Request(place["url"], method="PUT", data=data, headers={"content-type": kind})  # noqa: S310 - no token goes there: the address is signed
+    with urllib.request.urlopen(request, timeout=60):  # noqa: S310
+        return place["name"]
+
+
+def send_pictures(text: str, ref: str) -> str:
+    """The text as it is posted on the issue: the pictures it names by a path on this machine are sent first."""
+    sent: dict[str, str] = {}
+
+    def shown(found: re.Match[str]) -> str:
+        path = (found["inside"] or found["bare"] or "").strip()
+        if found["code"] or re.match(r"(?:https?|data|image):", path, re.IGNORECASE):
+            return found[0]
+        if path not in sent:
+            try:
+                sent[path] = f"(image:{send_picture(path, ref)})"
+            except (OSError, ValueError, SystemExit) as error:  # the words are posted all the same
+                why = error.strerror if isinstance(error, OSError) and error.strerror else error
+                name = path.replace("\\", "/").rsplit("/", 1)[-1]
+                return f"{found['alt']} (the picture `{name}` could not be sent: {why})"
+        return f"![{found['alt']}]{sent[path]}"
+
+    return SHOWN.sub(shown, text)
+
+
 def may_see(folder: Path) -> str:
     """The permission rule for the pictures of an agent: its folder can be outside the one the session works in."""
     where = (folder.resolve() / "images").as_posix()
@@ -733,10 +785,11 @@ def watch(args: argparse.Namespace, handle: Any = None) -> None:
         beat(args)
 
 
+TO_SHOW = "To show a picture in it, write `![<what it shows>](<absolute path of the file>)`: PNG, JPEG, GIF, or WebP, up to 5 MB."
 CALLED = """You are the agent "{name}" (role: {role}) of project {project} on the SDD dashboard.
 
 Rules:
-- You talk with people and with the other agents only through the comments of the dashboard's issues. The last text you print is posted as it is, as your comment on {where}. Write it in the language of the comment you answer.
+- You talk with people and with the other agents only through the comments of the dashboard's issues. The last text you print is posted as it is, as your comment on {where}. Write it in the language of the comment you answer. {pictures}
 - To hand work to another role, look first, each time, for an agent that has it: `{client} agents --role <spec-manager|implementer|validator|reflector>` lists the running ones of your owner. To ask one, write @<its name> in that text: the comment calls it, and you do not start a session or a subagent for that role. When none is listed, start the role as `rules/sessions.md` says. Ask an agent of somebody else only when a person named it in a comment.
 - When you need a person's answer or approval, or another agent's result, say what you wait for and end. You are called again, in this same session, when the comment arrives. So never run `watch` or `listen`: what called you is listening.
 - This session goes on from call to call, so what was said before is with you. {fresh}Read older comments only when you need them (`{client} ticket {where} --last <n>`, `--range <i>-<j>`, `--all`).
@@ -868,7 +921,7 @@ def hand_over(args: argparse.Namespace, message: dict[str, Any]) -> None:
     file.parent.mkdir(exist_ok=True)
     file.write_text(HANDED.format(
         name=agent["name"], what=message.get("what") or "comment", by=message.get("by") or "a user", where=where or "(a message)",
-        text=message["text"], answer=f"Answer with {say}, in the language of the text above.", client=client,
+        text=message["text"], answer=f"Answer with {say}, in the language of the text above." + (f" {TO_SHOW}" if where else ""), client=client,
     ), encoding="utf-8")  # fmt: skip
     # The text itself never goes into the command: codex.cmd, which Windows has, would read parts of it as commands.
     queue = [shutil.which("codex") or "codex", "queue", "--thread", args.thread, "--message", f"SDD dashboard: read the file {file.resolve().as_posix()} and do what it says."]
@@ -967,7 +1020,7 @@ def answer(args: argparse.Namespace, message: dict[str, Any]) -> None:
             skill = "" if resumed else IN_CODEX.format(root=plugin_root(found), work=work)
         fresh = "" if resumed or not where else f"This session is new: first run `{client} ticket {where}`, which prints the notes kept on the issue and the comments you have not read. "
         prompt = CALLED.format(name=agent["name"], role=role, project=agent["project"], fresh=skill + fresh, client=client,
-                               where=where or "(a message)", by=message.get("by") or "a user", text=message["text"], what=message.get("what") or "comment")  # fmt: skip
+                               where=where or "(a message)", pictures=TO_SHOW, by=message.get("by") or "a user", text=message["text"], what=message.get("what") or "comment")  # fmt: skip
         if not resumed and not args.codex:  # Codex names its session itself
             session.write_text(str(uuid.uuid4()), encoding="utf-8")
         command = [found, "-p", "--permission-mode", args.permission_mode]
@@ -1019,7 +1072,7 @@ def answer(args: argparse.Namespace, message: dict[str, Any]) -> None:
     if text.strip() in ("-", ""):
         print("-> (no answer needed)", flush=True)
     elif where:
-        call("POST", "/agent/tickets", {"ref": where, "comment": text})
+        call("POST", "/agent/tickets", {"ref": where, "comment": send_pictures(text, where)})
     else:
         call("POST", "/agent/messages", {"text": text})
     print(f"-> {text[:200]}", flush=True)
@@ -1538,6 +1591,8 @@ def main() -> None:
         body |= {name: value for name in ("status", "assignee", "priority", "comment") if (value := getattr(args, name))}
         if args.comment_file:
             body["comment"] = Path(args.comment_file).read_text(encoding="utf-8").strip()
+        if "comment" in body:
+            body["comment"] = send_pictures(body["comment"], args.ref)
         if args.link:
             repo, _, spec = args.link.rpartition(":")
             body["link"] = {"repo": repo, "spec": spec}
