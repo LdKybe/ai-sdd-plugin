@@ -1,4 +1,4 @@
-"""`sdd_agent.py listen`: the model chosen on the dashboard. `python -m unittest discover tests`"""
+"""`sdd_agent.py listen`: what it starts Claude Code with. `python -m unittest discover tests`"""
 
 import http.server
 import json
@@ -16,8 +16,7 @@ CLIENT = Path(__file__).resolve().parent.parent / "plugin" / "scripts" / "sdd_ag
 CLAUDE = f"""#!{sys.executable}
 import json, os, sys
 with open(os.environ["CALLS"], "a", encoding="utf-8") as file:
-    file.write(json.dumps(sys.argv[1:]) + "\\n")
-sys.stdin.read()
+    file.write(json.dumps([*sys.argv[1:], sys.stdin.read()]) + "\\n")
 print("-")
 sys.exit(int(os.environ["CODE"]))
 """
@@ -63,6 +62,11 @@ class Models(unittest.TestCase):
 
     def called(self, model: str | None, code: int = 0) -> str | None:
         """The model one call of the agent passes to Claude Code."""
+        argv = self.call(model, code)
+        return argv[argv.index("--model") + 1] if "--model" in argv else None
+
+    def call(self, model: str | None, code: int = 0) -> list[str]:
+        """What one call of the agent starts Claude Code with; the prompt is the last."""
         Dashboard.model, Dashboard.waiting = model, [{"ticket": "SDD-1", "by": "dana", "text": "@one Go"}]
         calls = self.top / "calls"
         env = {name: value for name, value in os.environ.items() if name != "SDD_HOME"}
@@ -70,8 +74,7 @@ class Models(unittest.TestCase):
         listen = [sys.executable, str(CLIENT), "listen", "--until-done"]
         done = subprocess.run(listen, cwd=self.top, env=env, capture_output=True, text=True, timeout=60)
         self.assertEqual(done.returncode, 0, done.stderr)
-        argv = json.loads(calls.read_text(encoding="utf-8").splitlines()[-1])
-        return argv[argv.index("--model") + 1] if "--model" in argv else None
+        return json.loads(calls.read_text(encoding="utf-8").splitlines()[-1])
 
     def test_the_choice_is_passed_at_every_call(self) -> None:
         self.assertEqual([self.called(model) for model in ("opus", "opus", "sonnet")], ["opus", "opus", "sonnet"])
@@ -84,6 +87,17 @@ class Models(unittest.TestCase):
         self.assertEqual(self.called("", code=1), "default")
         self.assertEqual(self.called(""), "default")
         self.assertIsNone(self.called(""))
+
+    def test_only_a_new_session_of_the_orchestrator_is_told_to_load_its_skill(self) -> None:
+        file = self.folder / "agent.json"
+        said = "load the skill of the plugin `sdd` that makes a session the orchestrator"
+        self.assertNotIn(said, self.call("")[-1])
+        (self.folder / "session").unlink()
+        file.write_text(json.dumps(json.loads(file.read_text(encoding="utf-8")) | {"role": "orchestrator"}), encoding="utf-8")
+        first, second = self.call("")[-1], self.call("")[-1]
+        self.assertTrue(first.startswith("You are the agent"))
+        self.assertIn(said, first)
+        self.assertNotIn(said, second)
 
 
 if __name__ == "__main__":

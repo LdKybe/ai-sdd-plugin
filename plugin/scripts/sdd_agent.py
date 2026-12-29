@@ -832,20 +832,17 @@ def answer(args: argparse.Namespace, message: dict[str, Any]) -> None:
         client = client_of(agent)
         session = agent["folder"] / "session"
         resumed = session.exists()
+        # The orchestrator's role is a skill; the other roles are what `--agent` starts below.
+        skill = "Before anything else, load the skill of the plugin `sdd` that makes a session the orchestrator, and follow it. " if role == "orchestrator" and not resumed else ""
         fresh = "" if resumed or not where else f"This session is new: first run `{client} ticket {where}`, which prints the notes kept on the issue and the comments you have not read. "
-        prompt = CALLED.format(name=agent["name"], role=role, project=agent["project"], fresh=fresh, client=client,
+        prompt = CALLED.format(name=agent["name"], role=role, project=agent["project"], fresh=skill + fresh, client=client,
                                where=where or "(a message)", by=message.get("by") or "a user", text=message["text"], what=message.get("what") or "comment")  # fmt: skip
         if not resumed:
             session.write_text(str(uuid.uuid4()), encoding="utf-8")
         command = [claude, "-p", "--permission-mode", args.permission_mode]
         command += ["--allowedTools", f"Bash({client} ticket *)", f"Bash({client} agents *)", f"Bash({client} committed *)", may_see(agent["folder"])]  # what the prompt tells it to run, and the pictures of comments
         command += ["--agent", f"sdd:kiro-{role}"] if role in ("spec-manager", "implementer", "validator", "reflector") else []
-        # The orchestrator works by a skill that only a person may start: called as one types it, once per session.
-        started, name = agent["folder"] / "skill", session.read_text(encoding="utf-8").strip()
-        if role == "orchestrator" and (not started.exists() or started.read_text(encoding="utf-8") != name):
-            prompt = f"/sdd:kiro-orchestration {prompt}"
-            started.write_text(name, encoding="utf-8")
-        command += ["--resume" if resumed else "--session-id", name]
+        command += ["--resume" if resumed else "--session-id", session.read_text(encoding="utf-8").strip()]
         # The model its owner chose on the dashboard. A resumed session keeps the model it had, so a choice that was
         # taken back is said once more, until a call with it went well.
         model, used = told(state="working", activity=where).get("model") or "", agent["folder"] / "model"
