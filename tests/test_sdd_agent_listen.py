@@ -27,11 +27,12 @@ sys.exit(int(os.environ["CODE"]))
 class Dashboard(http.server.BaseHTTPRequestHandler):
     waiting: list[dict[str, str]] = []
     model: str | None = ""  # None: a dashboard that knows no models
+    effort = ""
 
     def do_POST(self) -> None:  # noqa: N802
         self.rfile.read(int(self.headers["content-length"]))
         cls = type(self)
-        result = {"messages": cls.waiting, "answers": []} | ({} if cls.model is None else {"model": cls.model})
+        result = {"messages": cls.waiting, "answers": []} | ({} if cls.model is None else {"model": cls.model, "effort": cls.effort})
         cls.waiting = []
         data = json.dumps(result).encode()
         self.send_response(200)
@@ -84,6 +85,20 @@ class Models(unittest.TestCase):
 
     def test_without_a_choice_claude_code_decides(self) -> None:
         self.assertEqual([self.called(""), self.called(""), self.called(None)], [None, None, None])
+
+    def test_the_effort_is_passed_at_every_call_while_one_is_chosen(self) -> None:
+        self.addCleanup(setattr, Dashboard, "effort", "")
+        Dashboard.effort = "high"
+        for _ in range(2):  # a new session, and a resumed one
+            argv = self.call("")
+            self.assertEqual(argv[argv.index("--effort") + 1], "high")
+        (self.folder / "session").unlink()
+        for _ in range(2):
+            argv = self.call("gpt-6-luna", 0, "--codex")
+            self.assertEqual(argv[argv.index("model_reasoning_effort=high") - 1], "--config")
+            self.assertNotIn("--effort", argv)
+        Dashboard.effort = ""
+        self.assertNotIn("effort", " ".join([*self.call("", 0, "--codex")[:-1], *self.call("")[:-1]]))
 
     def test_a_choice_taken_back_does_not_stay_with_the_session(self) -> None:
         self.called("sonnet")
