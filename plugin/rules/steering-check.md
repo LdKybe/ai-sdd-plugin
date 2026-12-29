@@ -1,10 +1,10 @@
 # Checking the Steering After a Spec
 
-Every role reads `.kiro/steering/`, and no step of a spec writes it, except the commands in `tech.md` (`rules/settings.md`). So the reflector checks it once per spec, after the reflection, and changes it only with the user's approval. A full comparison of the steering with the whole codebase stays with `/sdd:kiro-steering`.
+Every role reads `.kiro/steering/`, and no step of a spec writes it, except the commands in `tech.md` (`rules/settings.md`). So the reflector checks it once per spec, after the reflection, and changes it only with the user's approval. A full comparison of the steering with the whole codebase stays with the skill `kiro-steering`.
 
 ## The check
 
-1. If `product.md`, `tech.md`, or `structure.md` is missing in `.kiro/steering/`, do not check. Say in what you return that the project has no core steering and that `/sdd:kiro-steering` creates it.
+1. If `product.md`, `tech.md`, or `structure.md` is missing in `.kiro/steering/`, do not check. Say in what you return that the project has no core steering and that the skill `kiro-steering` creates it.
 2. Read every `.kiro/steering/*.md` and `rules/steering-principles.md`.
 3. Read what the spec changed outside `.kiro/`, in the spec's folder: `git diff --stat origin/<DEFAULT>...HEAD -- . ':!.kiro'` (`<DEFAULT>` as in `rules/workspace.md`; without a remote, `<DEFAULT>...HEAD`), then the changed files a statement of the steering could be about. In a project that is not a git repository, read the files `tasks.md` or `implementation.md` names.
 4. Look only for what this spec made out of date:

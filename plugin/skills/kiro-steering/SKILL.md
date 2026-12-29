@@ -6,7 +6,7 @@ metadata:
   shared-rules: "steering-principles.md"
 ---
 
-Paths: `${CLAUDE_PLUGIN_ROOT}` is this plugin's folder. Inside its rule and template files, `rules/…`, `templates/…`, and `scripts/…` mean the folders of the same names in it.
+Paths: `rules/…`, `templates/…`, `scripts/…`, `skills/…`, and `agents/…` are in this plugin's folder, `${CLAUDE_PLUGIN_ROOT}` (where that still reads as a variable: the folder two levels above this file), also inside its rule and template files. `./…` is this skill's own folder. Skills and roles are written by name: `rules/products.md` says how the product you run in calls them, and what to tell the user to type.
 
 # kiro-steering Skill
 
@@ -18,9 +18,9 @@ Maintain `.kiro/steering/` as the project's persistent memory: create the three 
 - **No keys, passwords, or secrets** in steering. These files are read into every conversation.
 - **Add, don't replace.** Sections the user wrote stay. When in doubt whether steering or code is right, report both states and ask.
 - `.kiro/settings/` content is not documented in steering: settings are metadata, not project knowledge.
-- **The commands in `tech.md`** (the `yaml` block that starts with `# sdd-commands`) are read by the skills and a script: keep the block, its first line, and its values, also when the rest of the file is written anew. For a new `tech.md`, fill in only commands the project's own automation runs, and leave the rest as the template has it (`${CLAUDE_PLUGIN_ROOT}/rules/settings.md`).
+- **The commands in `tech.md`** (the `yaml` block that starts with `# sdd-commands`) are read by the skills and a script: keep the block, its first line, and its values, also when the rest of the file is written anew. For a new `tech.md`, fill in only commands the project's own automation runs, and leave the rest as the template has it (`rules/settings.md`).
 
-Read `${CLAUDE_PLUGIN_ROOT}/rules/steering-principles.md` before writing; it holds what belongs in each file.
+Read `rules/steering-principles.md` before writing; it holds what belongs in each file.
 
 ## Steps
 
@@ -28,7 +28,7 @@ Look at `.kiro/steering/`. If it is empty or any core file (`product.md`, `tech.
 
 ### Bootstrap
 
-1. Read the templates in `${CLAUDE_PLUGIN_ROOT}/templates/steering/`.
+1. Read the templates in `templates/steering/`.
 2. Analyze the codebase. The three areas are independent of each other and can be analyzed in parallel:
    - **Product**: README, manifests, documentation, for purpose, value, and core capabilities
    - **Tech**: config files, dependencies, frameworks, for technology decisions and conventions

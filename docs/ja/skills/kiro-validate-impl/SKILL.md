@@ -5,7 +5,7 @@ allowed-tools: Read, Bash, Grep, Glob, Agent
 argument-hint: <feature-name> [task-numbers]
 ---
 
-パス: `${CLAUDE_PLUGIN_ROOT}` は、このプラグインのフォルダを指す。プラグインのルールとテンプレートのファイルの中にある `rules/…`、`templates/…`、`scripts/…` は、プラグインの同じ名前のフォルダを指す。
+パス: `rules/…`、`templates/…`、`scripts/…`、`skills/…`、`agents/…` は、このプラグインのフォルダ `${CLAUDE_PLUGIN_ROOT}`(変数のまま表示される場合は、このファイルの2つ上のフォルダ)にある。プラグインのルールとテンプレートのファイルの中でも同じである。`./…` は、このスキルのフォルダを指す。スキルと役割は名前で書く。使用中の製品での呼び出し方と、ユーザーに伝えるコマンドの形は `rules/products.md` にある。
 
 # kiro-validate-impl
 
@@ -15,8 +15,8 @@ argument-hint: <feature-name> [task-numbers]
 
 - `GO` は、すべての確認に合格したときだけにする。具体的な失敗は `NO-GO` である。必要な確認を実行できなければ `MANUAL_VERIFY_REQUIRED` とし、決して `GO` にしない。テストが成功していても、責任が境界をまたいで混ざっていることの埋め合わせにはならない。
 - ここでは何も修正しない。何を変える必要があるかを正確に書く。
-- エージェント `sdd:kiro-validator` として動いているときは、この文章がユーザーに伝えるように言っている内容を、呼び出し元に返す。判断が必要な質問は `QUESTION:` として返す。
-- `small` のスペック(`${CLAUDE_PLUGIN_ROOT}/rules/change-size.md`)には、設計もタスクもない。確認 G を省略し、ブリーフの範囲を責任境界とし、タスクの代わりに `implementation.md` の項目を使う。`standard` の設計が省略したセクションは、指摘にしない。
+- 役割 `kiro-validator` として動いているときは、この文章がユーザーに伝えるように言っている内容を、呼び出し元に返す。判断が必要な質問は `QUESTION:` として返す。
+- `small` のスペック(`rules/change-size.md`)には、設計もタスクもない。確認 G を省略し、ブリーフの範囲を責任境界とし、タスクの代わりに `implementation.md` の項目を使う。`standard` の設計が省略したセクションは、指摘にしない。
 
 ## 手順
 
@@ -31,12 +31,12 @@ argument-hint: <feature-name> [task-numbers]
 確認は互いに依存しない。大きな機能では、それぞれが指摘の要約を返すサブエージェントに渡す。小さな機能では、自分で行う。決めるのはあなたである。実装のときにレビューを省略していたら、1つのタスクの中の抜けも注意して探し、報告にそう書く。
 
 **機械的な確認**(コマンドの出力で決める)
-- **A. テスト**: すべてのテスト。失敗すれば `NO-GO` である。ダッシュボードのエージェントは、`${CLAUDE_PLUGIN_ROOT}/rules/dashboard.md` の「コマンドの時間を計測する」のとおりに実行する。
+- **A. テスト**: すべてのテスト。失敗すれば `NO-GO` である。ダッシュボードのエージェントは、`rules/dashboard.md` の「コマンドの時間を計測する」のとおりに実行する。
 - **B. 残ったもの**: 機能のファイルに `grep -rn "TBD\|TODO\|FIXME\|HACK\|XXX"` を実行する。この機能が追加したものは警告とする。
 - **C. 秘密の値**: 同じファイルに `grep -rni "password\s*=\|api_key\s*=\|secret\s*=\|token\s*="` を実行する。環境変数の参照でないものは重大とする。
 - **D. スモークチェック**: 実物を起動し、最初に使える状態まで進める(コンソールのエラーなしでページを開く、アプリを最初のウィンドウまで起動する、CLI を `--help` で実行する、ヘルスエンドポイントを呼び出す、モバイルのシミュレーターや e2e の環境がすでにあれば使う)。クラッシュ、処理されない例外、モジュールの読み込みの失敗、設定の不足は `NO-GO` である。
-- **品質ゲート**: `${CLAUDE_PLUGIN_ROOT}/rules/quality.md` を、`.kiro/settings/settings.yaml` の `final` の範囲で行う(カバレッジ、ミューテーションテスト、関数のサイズ)。不合格は `NO-GO` である。「測っていない」も不合格である。
-- **Lean**: 対象のスペックでは、`${CLAUDE_PLUGIN_ROOT}/rules/lean.md` の「最終検証」を行う。
+- **品質ゲート**: `rules/quality.md` を、`.kiro/settings/settings.yaml` の `final` の範囲で行う(カバレッジ、ミューテーションテスト、関数のサイズ)。不合格は `NO-GO` である。「測っていない」も不合格である。
+- **Lean**: 対象のスペックでは、`rules/lean.md` の「最終検証」を行う。
 
 A か D のコマンドか、必要な環境がなければ、足りないコマンドを書いて `MANUAL_VERIFY_REQUIRED` とする。
 
@@ -45,9 +45,9 @@ A か D のコマンドか、必要な環境がなければ、足りないコマ
 - **F. 要件**: どの受け入れ条件も、完了したタスクと、それを実装したコードと、それを示すテストか確認に対応させる。どれか1つでもなければ抜けである。複数のタスクがそれぞれ一部だけを満たしているときも同じである。
 - **G. 設計**: コンポーネント、連携のパターン、依存の方向、File Structure Plan が `design.md` と一致している。
 - **責任境界**: `Boundary Commitments`、`Out of Boundary`、`Allowed Dependencies`、`Revalidation Triggers` と比べる。ある領域が別の領域から取った責任、下流の機能のために上流に置いた回避策、宣言していない依存や共有の所有を探す。再検証の条件に当たっていたら、影響を受けるスペックと連携点を実際に確認し直したかを確かめる。
-- **試作**: 要件が試作の画像を挙げているときは、すべての画像を自分で比較する(`${CLAUDE_PLUGIN_ROOT}/rules/prototype.md` の「比較する」)。実装中の比較は数えない。
-- **テストのルール**: 機能が追加するか変えたテストは `${CLAUDE_PLUGIN_ROOT}/rules/test-rules.md` に従う。ルールを破っていたら `NO-GO` である。
-- **既存の動作**: `${CLAUDE_PLUGIN_ROOT}/rules/behavior.md` の「最終検証のとき」にある、前のテストの実行と読み合わせを、`spec.json` の `baseline_start` から `HEAD` まで行う。なくなったのに書かれていない動作があれば `NO-GO` である。この範囲にある、他のスペックのコミットと、どのスペックにも属さないコミットは、指摘にしない。後者は1行で列挙する。
+- **試作**: 要件が試作の画像を挙げているときは、すべての画像を自分で比較する(`rules/prototype.md` の「比較する」)。実装中の比較は数えない。
+- **テストのルール**: 機能が追加するか変えたテストは `rules/test-rules.md` に従う。ルールを破っていたら `NO-GO` である。
+- **既存の動作**: `rules/behavior.md` の「最終検証のとき」にある、前のテストの実行と読み合わせを、`spec.json` の `baseline_start` から `HEAD` まで行う。なくなったのに書かれていない動作があれば `NO-GO` である。この範囲にある、他のスペックのコミットと、どのスペックにも属さないコミットは、指摘にしない。後者は1行で列挙する。
 - **H. 完了していないもの**: 終わっていないタスク(1つでもあれば、機能を `GO` にしない)、ブロックされたタスクとその理由と機能への影響、`qa/` の回答の出ていない質問、レビューが必要だったのに `_Reviewed:_` のないメジャータスク、まだ対応の必要な `## Implementation Notes`。
 
 要件と設計は、それぞれの文書のセクション番号で示す。
@@ -95,6 +95,6 @@ A か D のコマンドか、必要な環境がなければ、足りないコマ
 
 ### 5. 次へ
 
-- 機能の全体が **`GO`**(すべてのタスクが `[x]` であることが必要): `spec.json` に `phase: "implementation-complete"` と `updated_at` を入れ、そのファイルを `docs(<feature>): validated` としてコミットし、push する。次は `/sdd:kiro-reflect {feature}`。
-- **`NO-GO`**: 修正のために `/sdd:kiro-impl {feature} [tasks]` を行い、もう一度検証する。
+- 機能の全体が **`GO`**(すべてのタスクが `[x]` であることが必要): `spec.json` に `phase: "implementation-complete"` と `updated_at` を入れ、そのファイルを `docs(<feature>): validated` としてコミットし、push する。次はスキル `kiro-reflect {feature}`。
+- **`NO-GO`**: 修正のためにスキル `kiro-impl {feature} [tasks]` を行い、もう一度検証する。
 - **`MANUAL_VERIFY_REQUIRED`**: 機能は完了していない。足りない手順か環境を正確に示す。

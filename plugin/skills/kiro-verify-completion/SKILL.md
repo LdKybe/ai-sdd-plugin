@@ -5,7 +5,7 @@ allowed-tools: Read, Bash, Grep, Glob
 argument-hint: <claim-type> <claim>
 ---
 
-Paths: `${CLAUDE_PLUGIN_ROOT}` is this plugin's folder. Inside its rule and template files, `rules/…`, `templates/…`, and `scripts/…` mean the folders of the same names in it.
+Paths: `rules/…`, `templates/…`, `scripts/…`, `skills/…`, and `agents/…` are in this plugin's folder, `${CLAUDE_PLUGIN_ROOT}` (where that still reads as a variable: the folder two levels above this file), also inside its rule and template files. `./…` is this skill's own folder. Skills and roles are written by name: `rules/products.md` says how the product you run in calls them, and what to tell the user to type.
 
 # kiro-verify-completion
 
@@ -28,8 +28,8 @@ A gate against false completion claims. A task, a fix, or a feature is complete 
   - the full test suite
   - a smoke check that shows the built artifact reaching its first usable state; tests and a build do not show that it starts
   - the coverage of the requirements, the integration across tasks, the alignment with the design, and the blocked tasks
-  - the result of the quality gate (`${CLAUDE_PLUGIN_ROOT}/rules/quality.md`), of the reading of existing behavior (`${CLAUDE_PLUGIN_ROOT}/rules/behavior.md`), and, for a Lean target, of the Lean check (`${CLAUDE_PLUGIN_ROOT}/rules/lean.md`)
-  - for a `small` spec (`${CLAUDE_PLUGIN_ROOT}/rules/change-size.md`), in place of tasks and design: every acceptance criterion mapped to its implementation and to a test or check, the changed files inside the brief's `## Scope`, and the item `small` of `implementation.md` checked and free of `_Blocked:_`
+  - the result of the quality gate (`rules/quality.md`), of the reading of existing behavior (`rules/behavior.md`), and, for a Lean target, of the Lean check (`rules/lean.md`)
+  - for a `small` spec (`rules/change-size.md`), in place of tasks and design: every acceptance criterion mapped to its implementation and to a test or check, the changed files inside the brief's `## Scope`, and the item `small` of `implementation.md` checked and free of `_Blocked:_`
 
 ## Result
 

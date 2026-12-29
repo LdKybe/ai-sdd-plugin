@@ -5,9 +5,9 @@ allowed-tools: Read, Write, Edit, MultiEdit, Bash, Glob, Grep, Agent, WebSearch,
 argument-hint: <feature-name> [task-numbers] [-y] [--implementer main|subagent] [--review task|major|inline|none]
 ---
 
-パス: `${CLAUDE_PLUGIN_ROOT}` は、このプラグインのフォルダを指す。プラグインのルールとテンプレートのファイルの中にある `rules/…`、`templates/…`、`scripts/…` は、プラグインの同じ名前のフォルダを指す。
+パス: `rules/…`、`templates/…`、`scripts/…`、`skills/…`、`agents/…` は、このプラグインのフォルダ `${CLAUDE_PLUGIN_ROOT}`(変数のまま表示される場合は、このファイルの2つ上のフォルダ)にある。プラグインのルールとテンプレートのファイルの中でも同じである。`./…` は、このスキルのフォルダを指す。スキルと役割は名前で書く。使用中の製品での呼び出し方と、ユーザーに伝えるコマンドの形は `rules/products.md` にある。
 
-作業場所: スペック専用の git ワークツリーで、ブランチ `spec/<name>` で作業する(`${CLAUDE_PLUGIN_ROOT}/rules/workspace.md`)。どちらも、スペックの最初のファイルを書く前に用意する。
+作業場所: スペック専用の git ワークツリーで、ブランチ `spec/<name>` で作業する(`rules/workspace.md`)。どちらも、スペックの最初のファイルを書く前に用意する。
 
 # kiro-impl
 
@@ -15,8 +15,8 @@ argument-hint: <feature-name> [task-numbers] [-y] [--implementer main|subagent] 
 
 ## 常に守るルール
 
-- **既存の動作**(`${CLAUDE_PLUGIN_ROOT}/rules/behavior.md`): `## Behavior Removals` の項目に当たるときだけ、動作やそのテストを削除する。同じコミットで、どこへ行ったかをスペックのフォルダの `behavior.md` に書く。既存のテストが失敗したら、まず、そのテストが確認する動作を変えるよう依頼されたかを考える。依頼されていなければ、テストではなくコードを修正する。
-- **質問**: ユーザーにしか決められないことは、QA の記録に入れる(`${CLAUDE_PLUGIN_ROOT}/rules/qa-record.md`)。エージェント `sdd:kiro-implementer` として動くときは、代わりに `QUESTION:` で返す。影響を受けるタスクに `_Blocked: <question>_` と付け、他のタスクを完了させる。
+- **既存の動作**(`rules/behavior.md`): `## Behavior Removals` の項目に当たるときだけ、動作やそのテストを削除する。同じコミットで、どこへ行ったかをスペックのフォルダの `behavior.md` に書く。既存のテストが失敗したら、まず、そのテストが確認する動作を変えるよう依頼されたかを考える。依頼されていなければ、テストではなくコードを修正する。
+- **質問**: ユーザーにしか決められないことは、QA の記録に入れる(`rules/qa-record.md`)。役割 `kiro-implementer` として動くときは、代わりに `QUESTION:` で返す。影響を受けるタスクに `_Blocked: <question>_` と付け、他のタスクを完了させる。
 - **自分の作業を自分でレビューしない**。ユーザーが `--review inline` を指定したときだけは別である。
 - `git checkout .`、`git reset --hard` と、同じように変更を捨てるもの(`git restore`、`git stash`、`git clean`)、`git add -A`、`git add .` は**絶対に使わない**。ファイルはパスを指定してステージする。
 - **原因が別のスペックにあるとき**は、ここで回避しない。タスクをブロックしたままにし、そのスペックで修正してもらい、その後で、依存するスペックをもう一度検証する。
@@ -32,12 +32,12 @@ argument-hint: <feature-name> [task-numbers] [-y] [--implementer main|subagent] 
 | | `inline` | `task` と同じだが、あなた自身がレビューする。ユーザーが指定したときだけ使う |
 | | `none`、`off` | 実行中はレビューしない。この場合、機能が動くと言う前に、必ず `kiro-validate-impl` を行う |
 
-オプションがなければ `spec.json` の `settings`、次に `.kiro/settings/settings.yaml` の `implementation` で決まり、どちらもなければデフォルト値を使う(`${CLAUDE_PLUGIN_ROOT}/rules/settings.md`)。「レビューを省略して」のように、1つの値をはっきり指す普通の言葉も受け付ける。レビューについての言葉があいまいなときは `required` を使う。コマンドに付けた値が未知なら実行を停止し、有効な値を示す。開始する前に、値と、それぞれの出典を1行で書く。オプションがないときは、メジャータスクの前ごとに、スペックのブランチで `git pull --no-rebase` を実行し、両方を読み直す。変わった値は、そのメジャータスクから使い、そのことを1行で書く。
+オプションがなければ `spec.json` の `settings`、次に `.kiro/settings/settings.yaml` の `implementation` で決まり、どちらもなければデフォルト値を使う(`rules/settings.md`)。「レビューを省略して」のように、1つの値をはっきり指す普通の言葉も受け付ける。レビューについての言葉があいまいなときは `required` を使う。コマンドに付けた値が未知なら実行を停止し、有効な値を示す。開始する前に、値と、それぞれの出典を1行で書く。オプションがないときは、メジャータスクの前ごとに、スペックのブランチで `git pull --no-rebase` を実行し、両方を読み直す。変わった値は、そのメジャータスクから使い、そのことを1行で書く。
 
 ## 開始する前に
 
-1. **読む**: `spec.json`、`tasks.md`、`requirements.md` と `design.md` のうちタスクが挙げるセクションと、それが依存する契約、`.kiro/steering/` の `product.md`、`tech.md`、`structure.md`、`${CLAUDE_PLUGIN_ROOT}/rules/test-rules.md`、`${CLAUDE_PLUGIN_ROOT}/rules/test-interfaces.md` の「実装」、`${CLAUDE_PLUGIN_ROOT}/rules/behavior.md`、Lean の対象なら `${CLAUDE_PLUGIN_ROOT}/rules/lean.md` の「実装」。会話にすでにあるものは再利用する。他のステアリング文書は、選んだタスクの責任境界、実行時の前提、連携、ドメインのルール、セキュリティや性能の制約、実装や検証に影響するチームの規約に直接関係するときだけ読む。ユーザーが依頼したスキルと、タスクの分野に合うスキル(デザイン、アクセシビリティ、UX)は、説明を見て選んで使う。小さなタスクでも、文脈が読み込み済みでも同じである。読むのは必要なガイドだけにする。必須の確認と、実行環境とプロジェクトのルールは守る。
-2. **承認を確認する。** スペックのファイルが足りないか、タスクが未承認なら停止し、完了させるフェーズのコマンドを示す(`/sdd:kiro-spec-requirements`、`/sdd:kiro-spec-design`、`/sdd:kiro-spec-tasks`)。
+1. **読む**: `spec.json`、`tasks.md`、`requirements.md` と `design.md` のうちタスクが挙げるセクションと、それが依存する契約、`.kiro/steering/` の `product.md`、`tech.md`、`structure.md`、`rules/test-rules.md`、`rules/test-interfaces.md` の「実装」、`rules/behavior.md`、Lean の対象なら `rules/lean.md` の「実装」。会話にすでにあるものは再利用する。他のステアリング文書は、選んだタスクの責任境界、実行時の前提、連携、ドメインのルール、セキュリティや性能の制約、実装や検証に影響するチームの規約に直接関係するときだけ読む。ユーザーが依頼したスキルと、タスクの分野に合うスキル(デザイン、アクセシビリティ、UX)は、説明を見て選んで使う。小さなタスクでも、文脈が読み込み済みでも同じである。読むのは必要なガイドだけにする。必須の確認と、実行環境とプロジェクトのルールは守る。
+2. **承認を確認する。** スペックのファイルが足りないか、タスクが未承認なら停止し、完了させるフェーズのコマンドを示す(スキル `kiro-spec-requirements`、`kiro-spec-design`、`kiro-spec-tasks`)。
 3. **コマンドを見つける**: テスト、ビルド、スモークチェック(実物が起動することを確認する、信頼できる最も軽い方法。ルート URL を読み込む、アプリを起動する、CLI を `--help` で実行する、ヘルスエンドポイントを呼び出す、モバイルのシミュレーターや e2e の環境がすでにあれば使う)。プロジェクトのマニフェスト、タスクランナー、CI のファイル、既存の e2e の設定、README の順に探す。リポジトリの自動化がすでに使っているものを優先する。
 4. **すでにあるコミットしていない変更を記録し**(`git status --porcelain`)、自分のコミットに入れない。
 5. **タスクの列を作る**。記憶ではなく `tasks.md` と `git log` から作る。完了していないサブタスクを順に並べるか、指定された番号を使う(メジャータスクの番号は、そのサブタスクを1つずつ行うことを指す。メジャータスクは見出しであり、実行の単位ではない)。番号が指定されたときは、コマンドに `--implementer subagent` がない限り、あなたがコードを書く。タスクの `_Depends:_` に `[x]` でないものがあれば、それを先に行うか、ユーザーに警告する。`(P)` の付いたものも含めて、タスクは1つずつ実行する。
@@ -45,7 +45,7 @@ argument-hint: <feature-name> [task-numbers] [-y] [--implementer main|subagent] 
    - レビューが必要だったのに `_Reviewed:_` のない `[x]`: 最初にレビューする。
    - `## Release` は、あなたの担当範囲ではない。全体管理担当とユーザーに残す。
 
-**`small` のスペック**(`${CLAUDE_PLUGIN_ROOT}/rules/change-size.md`)には、設計もタスクもない。`-y` は、その要件へのユーザーの承認である。`ready_for_implementation: true` と一緒に記録し、最初にコミットする。項目は `implementation.md` の `small` 1つだけで、`${CLAUDE_PLUGIN_ROOT}/templates/specs/implementation.md` から作る。テストやコードより先に、2つの表を埋める。それ自体が1つのメジャータスクで、すべての受け入れ条件と照らして、まとめてレビューする。`none` なら `_Review skipped_` と書く。コミットの前に毎回、`change-size.md` のとおりに変えたファイルを数え、収まらなくなったら「サイズを上げる」に従う。
+**`small` のスペック**(`rules/change-size.md`)には、設計もタスクもない。`-y` は、その要件へのユーザーの承認である。`ready_for_implementation: true` と一緒に記録し、最初にコミットする。項目は `implementation.md` の `small` 1つだけで、`templates/specs/implementation.md` から作る。テストやコードより先に、2つの表を埋める。それ自体が1つのメジャータスクで、すべての受け入れ条件と照らして、まとめてレビューする。`none` なら `_Review skipped_` と書く。コミットの前に毎回、`change-size.md` のとおりに変えたファイルを数え、収まらなくなったら「サイズを上げる」に従う。
 
 ## タスクごとに
 
@@ -53,7 +53,7 @@ argument-hint: <feature-name> [task-numbers] [-y] [--implementer main|subagent] 
 
 1. **完了とは何かを決める**。タスクが挙げるセクションから、確認できるべき動作、存在すべきファイルと関数とテスト、従う決定、確認の方法を決める。要件や設計が現実と矛盾するときは、`_Blocked: <reason>_` でタスクをブロックする。黙って回避しない。
 2. **作る**。`_Boundary:_` の内側で、タスクの種類に合わせて、`test-interfaces.md` の「実装」のとおりに作る。`subagent` のときは下を参照。
-3. **確認する。** 新しいテストも既存のテストもすべて成功し、手順1で決めた確認も成功する。ダッシュボードのエージェントは、ここと手順2のテストを、`${CLAUDE_PLUGIN_ROOT}/rules/dashboard.md` の「コマンドの時間を計測する」のとおりに実行し、その行をサブエージェントにも渡す。失敗するテストがあれば、先に進む前に修正し、もう一度実行する。画面を変えるタスクでは、要件が挙げるサイズで画面を開き、スクリーンショットを撮り、見て、おかしく見える所を修正する。要件が試作の画像を挙げているときは、作る前に画像を開き、後で比較する(`${CLAUDE_PLUGIN_ROOT}/rules/prototype.md`)。結果はコミットの `Tests:` の行に書く。
+3. **確認する。** 新しいテストも既存のテストもすべて成功し、手順1で決めた確認も成功する。ダッシュボードのエージェントは、ここと手順2のテストを、`rules/dashboard.md` の「コマンドの時間を計測する」のとおりに実行し、その行をサブエージェントにも渡す。失敗するテストがあれば、先に進む前に修正し、もう一度実行する。画面を変えるタスクでは、要件が挙げるサイズで画面を開き、スクリーンショットを撮り、見て、おかしく見える所を修正する。要件が試作の画像を挙げているときは、作る前に画像を開き、後で比較する(`rules/prototype.md`)。結果はコミットの `Tests:` の行に書く。
 4. **`task` か `inline` のときは、ここでレビューし**(「レビュー」)、`APPROVED` の後でだけ進む。
 5. **完了させる。** 新しい証拠で `kiro-verify-completion` を適用し、タスクを `[x]` にし、後のタスクに必要なことが分かったときは、`## Implementation Notes` に1行で追加し、タスクのファイルと `tasks.md` をパスを指定してコミットし、push する:
 
@@ -72,7 +72,7 @@ argument-hint: <feature-name> [task-numbers] [-y] [--implementer main|subagent] 
 
 ### 実装担当のサブエージェント
 
-新しいサブエージェントに、このスキルのフォルダの `templates/implementer-prompt.md` と、次のものを渡す: タスクとその責任境界、種類と `_Interfaces:_`、スペックのファイルのパス、文書の番号のままの正確なセクション番号、必要なコマンドとステアリング文書、従うスキルと、サブエージェントが自分で開けないガイドの内容、前提になる前のタスクの結果とそのコミットや証拠、解決していない制約、関係する `## Implementation Notes`。前の作業のやり取りの全文は渡さない。上の「既存の動作」と「絶対に使わない」と、`test-rules.md`、`test-interfaces.md`、`behavior.md`、対象なら `lean.md` のルールも伝える。同じタスクで呼び直すたびに、このすべてを繰り返し、新しい指摘を追加する。
+新しいサブエージェントに、このスキルのフォルダの `./templates/implementer-prompt.md` と、次のものを渡す: タスクとその責任境界、種類と `_Interfaces:_`、スペックのファイルのパス、文書の番号のままの正確なセクション番号、必要なコマンドとステアリング文書、従うスキルと、サブエージェントが自分で開けないガイドの内容、前提になる前のタスクの結果とそのコミットや証拠、解決していない制約、関係する `## Implementation Notes`。前の作業のやり取りの全文は渡さない。上の「既存の動作」と「絶対に使わない」と、`test-rules.md`、`test-interfaces.md`、`behavior.md`、対象なら `lean.md` のルールも伝える。同じタスクで呼び直すたびに、このすべてを繰り返し、新しい指摘を追加する。
 
 `## Status Report` の `- STATUS:` の行だけを読む。読み取れなければ、もう一度だけブロックを求める。推測しない。読み取れる状態がなければ、レビューに進まない。
 - `READY_FOR_REVIEW`: 手順3に進む。
@@ -81,7 +81,7 @@ argument-hint: <feature-name> [task-numbers] [-y] [--implementer main|subagent] 
 
 ## レビュー
 
-新しいサブエージェントを起動し、このスキルのフォルダの `templates/reviewer-prompt.md`、`REVIEW_PROTOCOL_PATH` として `../kiro-review/SKILL.md` の絶対パス、タスクの文章、スペックのセクション番号とパス、責任境界、必要なコマンドとステアリング文書、実装担当の報告を渡す。試作のある画面では、画像のパスも渡す。`inline` のときは、自分で `kiro-review` を適用する。
+新しいサブエージェントを起動し、このスキルのフォルダの `./templates/reviewer-prompt.md`、`REVIEW_PROTOCOL_PATH` として `../kiro-review/SKILL.md` の絶対パス、タスクの文章、スペックのセクション番号とパス、責任境界、必要なコマンドとステアリング文書、実装担当の報告を渡す。試作のある画面では、画像のパスも渡す。`inline` のときは、自分で `kiro-review` を適用する。
 
 - **範囲**: タスク1つなら、コミットしていない差分。メジャータスクなら、サブタスクがすべて完了するかブロックされた後の `<最初のコミットの親>..HEAD`。範囲の中に、このメジャータスクのどのタスクにも属さないコミットがあれば、レビュー担当が対象から外せるように伝える。スケルトンだけのメジャータスクは、次のメジャータスクと一緒にレビューする。
 - `## Review Verdict` の `- VERDICT:` の行だけを読む。読み取れなければ、もう一度だけ求める。読み取れる判定がなければ、何も承認されていない。
@@ -91,7 +91,7 @@ argument-hint: <feature-name> [task-numbers] [-y] [--implementer main|subagent] 
 
 ## 行き詰まったとき
 
-新しいサブエージェントを起動し、このスキルのフォルダの `templates/debugger-prompt.md`、`DEBUG_PROTOCOL_PATH` として `../kiro-debug/SKILL.md` の絶対パス、タスクとその責任境界とセクション、失敗の出力や指摘、今の差分、関係する注記と制約、試したこととその結果を短く渡す(やり取りの全文は渡さない)。分かったことを `## Implementation Notes` に追加し、`## Debug Report` の `- NEXT_ACTION:` の行に従う。有効な報告がなければ実行を停止し、何が足りないかを伝える。
+新しいサブエージェントを起動し、このスキルのフォルダの `./templates/debugger-prompt.md`、`DEBUG_PROTOCOL_PATH` として `../kiro-debug/SKILL.md` の絶対パス、タスクとその責任境界とセクション、失敗の出力や指摘、今の差分、関係する注記と制約、試したこととその結果を短く渡す(やり取りの全文は渡さない)。分かったことを `## Implementation Notes` に追加し、`## Debug Report` の `- NEXT_ACTION:` の行に従う。有効な報告がなければ実行を停止し、何が足りないかを伝える。
 
 - `RETRY_TASK`: 作業ツリーはそのまま残す。計画を実行し(`subagent` のときは、`FIX_PLAN`、`NOTES`、差分も渡した新しい実装担当が行う。編集だけで修正し、何も元に戻さないように伝える)、確認し、レビューする。それが失敗するか却下されたら、新しい診断に戻る。診断は合わせて最大2回とする。
 - `BLOCK_TASK`: `_Blocked: <root cause>_` と書き、次のタスクに進む。
@@ -101,15 +101,15 @@ argument-hint: <feature-name> [task-numbers] [-y] [--implementer main|subagent] 
 
 ## サブエージェント
 
-- 手順ごとに独立したチャットやセッションを作らず、サブエージェントを使う。どのプロンプトにも次を入れる: "The plugin's folder is `${CLAUDE_PLUGIN_ROOT}`; the files you read write it as the variable `CLAUDE_PLUGIN_ROOT`."(プラグインのフォルダの場所と、読むファイルの中では変数で書かれていることの説明)
-- 起動できないときは、自分でコードを書く。レビューやデバッグには、できた所までコミットし、`${CLAUDE_PLUGIN_ROOT}/rules/roles.md` の「補助サブエージェント」に従う。レビュー担当にはコミットの範囲を渡し、タスクを `[x]` にするのはレビューの後にする。
+- 手順ごとに独立したチャットやセッションを作らず、サブエージェントを使う。どのプロンプトにも次を入れる: "The plugin's folder is <plugin>; `rules/…`, `templates/…`, `scripts/…`, `skills/…`, and `agents/…` in the files you read are in it."(`<plugin>` には、このプラグインのフォルダの絶対パスを書く。読むファイルの中のパスが、そのフォルダを指すことの説明)
+- 起動できないときは、自分でコードを書く。レビューやデバッグには、できた所までコミットし、`rules/roles.md` の「補助サブエージェント」に従う。レビュー担当にはコミットの範囲を渡し、タスクを `[x]` にするのはレビューの後にする。
 
 ## 最後に
 
-- **エージェント `sdd:kiro-implementer` として動くとき**: ここで停止し、結果を返す。最終検証担当が、独立したセッションで検証する。
+- **役割 `kiro-implementer` として動くとき**: ここで停止し、結果を返す。最終検証担当が、独立したセッションで検証する。
 - **ブロックされたタスクだけが残ったとき**: 停止し、理由と一緒に報告する。
-- **タスクの番号が指定されたとき**: `/sdd:kiro-validate-impl {feature}` を案内する。自分では実行しない。
-- **すべてのタスクが完了したとき**: `/sdd:kiro-validate-impl {feature}` を実行する。`GO` なら、報告する前に、その主張に `kiro-verify-completion` を適用する。`NO-GO` なら、挙げられたものだけを修正し、もう一度検証する。最大3回とし、それでも `NO-GO` なら停止して、残った指摘を報告する。`MANUAL_VERIFY_REQUIRED` なら停止し、足りない手順を報告する。
+- **タスクの番号が指定されたとき**: スキル `kiro-validate-impl {feature}` を案内する。自分では実行しない。
+- **すべてのタスクが完了したとき**: スキル `kiro-validate-impl {feature}` を実行する。`GO` なら、報告する前に、その主張に `kiro-verify-completion` を適用する。`NO-GO` なら、挙げられたものだけを修正し、もう一度検証する。最大3回とし、それでも `NO-GO` なら停止して、残った指摘を報告する。`MANUAL_VERIFY_REQUIRED` なら停止し、足りない手順を報告する。
 
 ## 出力
 

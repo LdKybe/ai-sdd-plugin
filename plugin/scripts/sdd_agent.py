@@ -808,8 +808,8 @@ def told(**state: str) -> dict[str, Any]:
     return result
 
 
-# What a Codex session is told once, beside the rules above: the plugin is written for Claude Code.
-IN_CODEX = """Before anything else, read `{root}/{work}` and follow it: it is your role. In the files of the plugin, `${{CLAUDE_PLUGIN_ROOT}}` is `{root}`, and `/sdd:<name>` or "call the skill `<name>`" means `{root}/skills/<name>/SKILL.md`: read it and follow it. There is no `claude` command: where a rule starts a session with it, do what `{root}/rules/sessions.md` says for when a session cannot be started. """
+# What a Codex session is told once, beside the rules above: Codex does not load the plugin's roles.
+IN_CODEX = """Before anything else, read `{root}/{work}` and follow it: it is your role. The plugin's folder is `{root}`; `rules/products.md` in it says how skills and roles are called in Codex, which you run in. """
 
 
 def plugin_root(codex: str) -> str:
@@ -891,7 +891,7 @@ def answer(args: argparse.Namespace, message: dict[str, Any]) -> None:
             command += ["--model", model or "default"]
         if args.codex:  # it writes in the project's folder only, and its own reviewer decides on what goes beyond
             command = [found, "exec", *(["resume", "--approvals-reviewer", "auto-review"] if resumed else ["--approve-for-me"]), "--json", "--skip-git-repo-check"]
-            command += ["--config", 'sandbox_mode="workspace-write"', "--config", "sandbox_workspace_write.network_access=true"]  # said again: a resumed session forgets the network
+            command += ["--config", "sandbox_mode=workspace-write", "--config", "sandbox_workspace_write.network_access=true"]  # said again: a resumed session forgets the network
             command += (["--model", model] if model else []) + ([session.read_text(encoding="utf-8").strip()] if resumed else []) + ["-"]
         busy = threading.Event()
 

@@ -6,7 +6,7 @@ metadata:
   shared-rules: "steering-principles.md"
 ---
 
-パス: `${CLAUDE_PLUGIN_ROOT}` は、このプラグインのフォルダを指す。プラグインのルールとテンプレートのファイルの中にある `rules/…`、`templates/…`、`scripts/…` は、プラグインの同じ名前のフォルダを指す。
+パス: `rules/…`、`templates/…`、`scripts/…`、`skills/…`、`agents/…` は、このプラグインのフォルダ `${CLAUDE_PLUGIN_ROOT}`(変数のまま表示される場合は、このファイルの2つ上のフォルダ)にある。プラグインのルールとテンプレートのファイルの中でも同じである。`./…` は、このスキルのフォルダを指す。スキルと役割は名前で書く。使用中の製品での呼び出し方と、ユーザーに伝えるコマンドの形は `rules/products.md` にある。
 
 # kiro-steering-custom スキル
 
@@ -19,20 +19,20 @@ metadata:
 - 中核のステアリング文書に記載済みの内容を繰り返さない。
 - エージェントツールのディレクトリ(`.cursor/`、`.gemini/`、`.claude/`)は対象外とする。`.kiro/specs/` と `.kiro/steering/` への簡単な言及は可。`.kiro/` の他のディレクトリはプロジェクトの知識ではない。
 
-作成前に `${CLAUDE_PLUGIN_ROOT}/rules/steering-principles.md` を読む。中核のステアリング文書と同じ粒度の原則を適用する。会話にすでにあるファイルは読み直さない。
+作成前に `rules/steering-principles.md` を読む。中核のステアリング文書と同じ粒度の原則を適用する。会話にすでにあるファイルは読み直さない。
 
 ## 手順
 
 1. 必要な内容を**ユーザーに質問する**。ドメインまたはトピックと、文書化する具体的な要件やパターンを確認する。
-2. **テンプレート**: 対象ドメインの `${CLAUDE_PLUGIN_ROOT}/templates/steering-custom/{name}.md` があれば読み、出発点としてプロジェクトに合わせて調整する。テンプレートがなければ、ドメインの知識に基づいて作成する。
+2. **テンプレート**: 対象ドメインの `templates/steering-custom/{name}.md` があれば読み、出発点としてプロジェクトに合わせて調整する。テンプレートがなければ、ドメインの知識に基づいて作成する。
 3. 対象ドメインのパターンについて、**コードベースを分析する**。テンプレートと原則の読み込みと並行して実施できる。
 4. 文書を**作成する**。テンプレートがあればその構造を使用し、内容にはプロジェクトの実際のパターンを記載する。
 5. `.kiro/steering/{name}.md` に**ファイルを作成する**。
 
-`${CLAUDE_PLUGIN_ROOT}/templates/steering-custom/` のテンプレート:
+`templates/steering-custom/` のテンプレート:
 
 - `api-standards.md`: REST/GraphQL の規約、エラー処理
-- `testing.md`: テストの構成、モック、カバレッジ。スペックのテストは `${CLAUDE_PLUGIN_ROOT}/rules/test-rules.md` に従う。テンプレートの "Test Types" と "Mocking & Data" がこれと違う所では、`test-rules.md` の内容を書く。最も外側の関数を通す動作のテスト、`boundary` のマークを付けた少数の確認、設計が列挙した境界だけのフェイクである。
+- `testing.md`: テストの構成、モック、カバレッジ。スペックのテストは `rules/test-rules.md` に従う。テンプレートの "Test Types" と "Mocking & Data" がこれと違う所では、`test-rules.md` の内容を書く。最も外側の関数を通す動作のテスト、`boundary` のマークを付けた少数の確認、設計が列挙した境界だけのフェイクである。
 - `security.md`: 認証パターン、入力検証、シークレット
 - `database.md`: スキーマ設計、マイグレーション、クエリパターン
 - `error-handling.md`: エラーの種類、ログ、リトライ戦略

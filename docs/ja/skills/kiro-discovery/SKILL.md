@@ -5,9 +5,9 @@ allowed-tools: Read, Write, Glob, Grep, Agent, WebSearch, WebFetch, AskUserQuest
 argument-hint: <考えや依頼>
 ---
 
-パス: `${CLAUDE_PLUGIN_ROOT}` は、このプラグインのフォルダを指す。プラグインのルールとテンプレートのファイルの中にある `rules/…`、`templates/…`、`scripts/…` は、プラグインの同じ名前のフォルダを指す。このスキルのルールやテンプレートのファイルが、この文章と違う所では、この文章に従う。
+パス: `rules/…`、`templates/…`、`scripts/…`、`skills/…`、`agents/…` は、このプラグインのフォルダ `${CLAUDE_PLUGIN_ROOT}`(変数のまま表示される場合は、このファイルの2つ上のフォルダ)にある。プラグインのルールとテンプレートのファイルの中でも同じである。`./…` は、このスキルのフォルダを指す。スキルと役割は名前で書く。使用中の製品での呼び出し方と、ユーザーに伝えるコマンドの形は `rules/products.md` にある。このスキルのルールやテンプレートのファイルが、この文章と違う所では、この文章に従う。
 
-作業場所: スペック専用の git ワークツリーで、ブランチ `spec/<name>` で作業する(`${CLAUDE_PLUGIN_ROOT}/rules/workspace.md`)。どちらも、スペックの最初のファイルを書く前に用意する。
+作業場所: スペック専用の git ワークツリーで、ブランチ `spec/<name>` で作業する(`rules/workspace.md`)。どちらも、スペックの最初のファイルを書く前に用意する。
 
 # kiro-discovery
 
@@ -15,11 +15,11 @@ argument-hint: <考えや依頼>
 
 ## 常に守るルール
 
-- **スペックの必要な依頼には、常に新しいスペックを作る**。既存の機能を変えるときも同じである。機能の今の姿がある `.kiro/baseline/<feature>/` を元に書く(`${CLAUDE_PLUGIN_ROOT}/rules/baseline.md`)。完了したスペックを拡張しない。
-- **あなたが決めて、質問せずに報告するもの**: スペックが必要かどうか、それぞれの変更サイズ(`${CLAUDE_PLUGIN_ROOT}/rules/change-size.md`)、Lean の対象かどうか(`${CLAUDE_PLUGIN_ROOT}/rules/lean.md`)。Step 8 で、理由と一緒にユーザーに伝える。ユーザーは、それを変えられる。
-- **複数のスペックには、ユーザーの承認が必要**である。Step 7 の前に承認をもらう(`${CLAUDE_PLUGIN_ROOT}/rules/split.md`)。
-- **質問**は、先に `.kiro/specs/<feature-name>/qa/` の QA の記録に書く(`${CLAUDE_PLUGIN_ROOT}/rules/qa-record.md`)。アプローチの選択も同じである。確定していない質問がある間は、Step 7 に進まない。待っている間は、ユーザーの言葉とそれまでの調査を、`interview.yaml` の `findings` に入れておく。
-- ユーザーが削除してと依頼していない**既存の動作**は残す(`${CLAUDE_PLUGIN_ROOT}/rules/behavior.md`)。スペックの間で部分を移しても、削除したことにはしない。
+- **スペックの必要な依頼には、常に新しいスペックを作る**。既存の機能を変えるときも同じである。機能の今の姿がある `.kiro/baseline/<feature>/` を元に書く(`rules/baseline.md`)。完了したスペックを拡張しない。
+- **あなたが決めて、質問せずに報告するもの**: スペックが必要かどうか、それぞれの変更サイズ(`rules/change-size.md`)、Lean の対象かどうか(`rules/lean.md`)。Step 8 で、理由と一緒にユーザーに伝える。ユーザーは、それを変えられる。
+- **複数のスペックには、ユーザーの承認が必要**である。Step 7 の前に承認をもらう(`rules/split.md`)。
+- **質問**は、先に `.kiro/specs/<feature-name>/qa/` の QA の記録に書く(`rules/qa-record.md`)。アプローチの選択も同じである。確定していない質問がある間は、Step 7 に進まない。待っている間は、ユーザーの言葉とそれまでの調査を、`interview.yaml` の `findings` に入れておく。
+- ユーザーが削除してと依頼していない**既存の動作**は残す(`rules/behavior.md`)。スペックの間で部分を移しても、削除したことにはしない。
 
 ## 手順
 
@@ -39,11 +39,11 @@ argument-hint: <考えや依頼>
 
 ### Step 4: 聞き取り
 
-Step 4 から Step 6 までが1つの聞き取りである。Claude Code の Skill ツールで `grilling` スキルを呼び、1問ずつではなく、回に分けて質問する。回の前に、でき上がったものをユーザーが初めて使う所から最後まで順にたどり、まだ決まっていないものを追加する。推奨案の回答にすべて従っても、成功することを確認する。すべての質問が確定したら、最後の確認を求めずに進む。
+Step 4 から Step 6 までが1つの聞き取りである。スキル `grilling` を呼び出し、1問ずつではなく、回に分けて質問する。回の前に、でき上がったものをユーザーが初めて使う所から最後まで順にたどり、まだ決まっていないものを追加する。推奨案の回答にすべて従っても、成功することを確認する。すべての質問が確定したら、最後の確認を求めずに進む。
 
 細部より境界を先にして、明らかにすること: 誰に問題があり、どんな負担になっているか。完了したときに何が実現しているべきか。それぞれを独立して実装できるように、作業をどこで分けられるか(境目を探すだけで、担当はまだ決めない)。関係があっても、何を範囲の外にするか。既存の機能の拡張は何で、新しいものは何か。何に依存し、何がこれに依存するか。制約(技術、期限、互換性)。読み込んだものから推測できないことだけを質問し、ステアリング文書がすでに答えている質問は省略する。ユーザーの意図は、思い込みではなく質問で明らかにする。ユーザーの説明がすでに明確なら、Step 5 に進む。
 
-このスキルのフォルダの `rules/discovery-research.md` に、似たシステム(ここ)、技術の選択肢と実現できるか(Step 5)を、いつ、どう調査するかがある。
+このスキルのフォルダの `./rules/discovery-research.md` に、似たシステム(ここ)、技術の選択肢と実現できるか(Step 5)を、いつ、どう調査するかがある。
 
 ### Step 5: アプローチ
 
@@ -53,11 +53,11 @@ Step 4 から Step 6 までが1つの聞き取りである。Claude Code の Ski
 
 ### Step 6: 形を決める
 
-必要なら範囲を狭める。提供できる、より小さな単位と、よりきれいな境目を優先する。複数のスペックでは、それぞれを1つの責任境界とし、すべての依存関係を書き、スペックの必要ない項目はスペックに入れず、縦に切る分け方(最初から最後まで通る価値)と横の層で切る分け方を比べる。そのあと `${CLAUDE_PLUGIN_ROOT}/rules/split.md` のとおりに分割を提案し、承認を待つ。
+必要なら範囲を狭める。提供できる、より小さな単位と、よりきれいな境目を優先する。複数のスペックでは、それぞれを1つの責任境界とし、すべての依存関係を書き、スペックの必要ない項目はスペックに入れず、縦に切る分け方(最初から最後まで通る価値)と横の層で切る分け方を比べる。そのあと `rules/split.md` のとおりに分割を提案し、承認を待つ。
 
 ### Step 7: ファイルを書く
 
-次のコマンドを示す前に、Claude Code の Write ツールで書き、読み直して確認する。会話の中にしかないものは、会話が終わると失われる。`${CLAUDE_PLUGIN_ROOT}/rules/spec-language.md` のとおりに書く。
+次のコマンドを示す前に、ファイルに書き、読み直して確認する。会話の中にしかないものは、会話が終わると失われる。`rules/spec-language.md` のとおりに書く。
 
 スペックごとに `.kiro/specs/<feature-name>/brief.md`:
 
@@ -95,10 +95,10 @@ Step 4 から Step 6 までが1つの聞き取りである。Claude Code の Ski
 - **New features**: [このスペックが作る機能]
 ## Change Size
 - **Size**: small | standard | large
-- **Reason**: [${CLAUDE_PLUGIN_ROOT}/rules/change-size.md のどの基準によるか]
+- **Reason**: [rules/change-size.md のどの基準によるか]
 ## Lean
 - **Target**: yes | no
-- **Reason**: [${CLAUDE_PLUGIN_ROOT}/rules/lean.md の基準による]
+- **Reason**: [rules/lean.md の基準による]
 ## QA
 - Interview record: `.kiro/specs/<feature-name>/qa/` (なければ none)
 ```
@@ -136,8 +136,8 @@ Step 4 から Step 6 までが1つの聞き取りである。Claude Code の Ski
 - [聞き取りの記録のパス]
 ```
 
-それぞれの `brief.md` と `research.md` の点検を受け(`${CLAUDE_PLUGIN_ROOT}/rules/wording-review.md`)、パスを指定してコミットし、ブランチを push する。
+それぞれの `brief.md` と `research.md` の点検を受け(`rules/wording-review.md`)、パスを指定してコミットし、ブランチを push する。
 
 ### Step 8: 引き渡す
 
-何をどの順番で作るかを、上の決定と一緒にユーザーに伝える。次のコマンドを示して停止する。自分では実行しない。`/sdd:kiro-spec-init <feature>`(複数のスペックでは、順番の最初のもの)。ユーザーが、すぐ続けたいとはっきり言ったときは `/sdd:kiro-spec-quick <feature>`。`/sdd:kiro-spec-batch` は、ユーザーがすべてのスペックを一度に作りたいときだけ使う。スペックを最後まで進める `/sdd:kiro-orchestration` も案内する。
+何をどの順番で作るかを、上の決定と一緒にユーザーに伝える。次のコマンドを示して停止する。自分では実行しない。スキル `kiro-spec-init <feature>`(複数のスペックでは、順番の最初のもの)。ユーザーが、すぐ続けたいとはっきり言ったときはスキル `kiro-spec-quick <feature>`。スキル `kiro-spec-batch` は、ユーザーがすべてのスペックを一度に作りたいときだけ使う。スペックを最後まで進めるスキル `kiro-orchestration` も案内する。

@@ -4,11 +4,11 @@ description: スペックの画面の、実際に動く使い捨ての試作を�
 argument-hint: <feature-name>
 ---
 
-パス: `${CLAUDE_PLUGIN_ROOT}` は、このプラグインのフォルダを指す。プラグインのルールとテンプレートのファイルの中にある `rules/…`、`templates/…`、`scripts/…` は、プラグインの同じ名前のフォルダを指す。
+パス: `rules/…`、`templates/…`、`scripts/…`、`skills/…`、`agents/…` は、このプラグインのフォルダ `${CLAUDE_PLUGIN_ROOT}`(変数のまま表示される場合は、このファイルの2つ上のフォルダ)にある。プラグインのルールとテンプレートのファイルの中でも同じである。`./…` は、このスキルのフォルダを指す。スキルと役割は名前で書く。使用中の製品での呼び出し方と、ユーザーに伝えるコマンドの形は `rules/products.md` にある。
 
 # kiro-prototype
 
-ユーザーが開いて試せるものを、できるだけ早く渡す。要件の承認の前に、完成の姿について双方の理解を一致させるためである。先に `${CLAUDE_PLUGIN_ROOT}/rules/prototype.md` を読む。状態、ブランチ、記録、後の段階での使い方が書いてある。
+ユーザーが開いて試せるものを、できるだけ早く渡す。要件の承認の前に、完成の姿について双方の理解を一致させるためである。先に `rules/prototype.md` を読む。状態、ブランチ、記録、後の段階での使い方が書いてある。
 
 ## 常に守ること
 
@@ -33,11 +33,11 @@ argument-hint: <feature-name>
 ## 記録する(`accepted`)
 
 1. 新しい画面と変更した画面について、ページ全体の画像を撮影する。主な状態はすべての幅で、ほかの状態はユーザーが主に使う幅で撮影する。試作だけの操作部品は写さない。
-2. `${CLAUDE_PLUGIN_ROOT}/templates/specs/prototype.md` から `index.md` を完成させ、サンプルデータを `data/` にコピーする。試作を要件の下書きと比較し、既存のアプリでは今の画面とも比較して、「Beyond the Draft」と「Missing Existing Behavior」に漏れがないようにする。
+2. `templates/specs/prototype.md` から `index.md` を完成させ、サンプルデータを `data/` にコピーする。試作を要件の下書きと比較し、既存のアプリでは今の画面とも比較して、「Beyond the Draft」と「Missing Existing Behavior」に漏れがないようにする。
 3. `index.md` から `report.html` を書く。最初にリンク、次に画面ごとの画像、その後にユーザーの決定と `index.md` の一覧を置く。`index.md` にないことは書かない。スマートフォンで読めるようにし、画像は同じ場所のファイルとして参照する。試作と同じ場所に公開する。
 4. すべての画像とレポートをもう一度見る。`prototype: "recorded"` にし、`spec.json` とフォルダをパスを指定して `docs(<name>): prototype recorded` としてコミットし、push する。
 
-次は、試作を要件に反映する `/sdd:kiro-spec-requirements <name>` である。
+次は、試作を要件に反映するスキル `kiro-spec-requirements <name>` である。
 
 ## 出力
 

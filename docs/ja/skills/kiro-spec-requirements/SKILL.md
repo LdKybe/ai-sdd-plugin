@@ -6,7 +6,7 @@ metadata:
   shared-rules: "ears-format.md, requirements-review-gate.md"
 ---
 
-パス: `${CLAUDE_PLUGIN_ROOT}` は、このプラグインのフォルダを指す。プラグインのルールとテンプレートのファイルの中にある `rules/…`、`templates/…`、`scripts/…` は、プラグインの同じ名前のフォルダを指す。このスキルのルールやテンプレートのファイルが、この文章と違う所では、この文章に従う。
+パス: `rules/…`、`templates/…`、`scripts/…`、`skills/…`、`agents/…` は、このプラグインのフォルダ `${CLAUDE_PLUGIN_ROOT}`(変数のまま表示される場合は、このファイルの2つ上のフォルダ)にある。プラグインのルールとテンプレートのファイルの中でも同じである。`./…` は、このスキルのフォルダを指す。スキルと役割は名前で書く。使用中の製品での呼び出し方と、ユーザーに伝えるコマンドの形は `rules/products.md` にある。このスキルのルールやテンプレートのファイルが、この文章と違う所では、この文章に従う。
 
 # kiro-spec-requirements
 
@@ -14,10 +14,10 @@ metadata:
 
 ## 常に守るルール
 
-- **どの受け入れ条件にも出典を書く。出典のないものは `requirements.md` に入れない**(`${CLAUDE_PLUGIN_ROOT}/rules/requirement-sources.md`)。受け入れ条件の終わりに、マーカー `(brief)`、`(request)`、`(Q-03)`、`(prototype)`、またはその複数を付ける。調査やコードで見つけたもの、あなた自身の判断は、出典ではない。それは提案であり、ユーザーに質問する。レビューゲートが、足りない所を修正するように言っている所でも同じである。どの出典にもない利用の流れ、エラーの場合、境界の条件は、修正ではなく提案として扱う。
-- ユーザーが削除してと依頼していない**既存の動作**は残す(`${CLAUDE_PLUGIN_ROOT}/rules/behavior.md`)。置き換える受け入れ条件ごとに、今ユーザーにできて、変えた後にできなくなることは何かを考える。
-- **質問**は QA の記録に書く(`${CLAUDE_PLUGIN_ROOT}/rules/qa-record.md`)。提案と、下書きについての質問は、必要な数だけ、1回にまとめて質問する。代わりに自分の思い込みを書かない。範囲、動作、境界の条件について、説明が何通りにも読める所は、その要件を書く前に質問する。確定していない質問がある間は、Step 5 を行わず、承認も求めない。
-- **言語**: 見出し、ラベル、EARS の定型句は英語のまま残す。内容は `spec.json` の言語で書く(指定がなければ英語。`${CLAUDE_PLUGIN_ROOT}/rules/spec-language.md`)。
+- **どの受け入れ条件にも出典を書く。出典のないものは `requirements.md` に入れない**(`rules/requirement-sources.md`)。受け入れ条件の終わりに、マーカー `(brief)`、`(request)`、`(Q-03)`、`(prototype)`、またはその複数を付ける。調査やコードで見つけたもの、あなた自身の判断は、出典ではない。それは提案であり、ユーザーに質問する。レビューゲートが、足りない所を修正するように言っている所でも同じである。どの出典にもない利用の流れ、エラーの場合、境界の条件は、修正ではなく提案として扱う。
+- ユーザーが削除してと依頼していない**既存の動作**は残す(`rules/behavior.md`)。置き換える受け入れ条件ごとに、今ユーザーにできて、変えた後にできなくなることは何かを考える。
+- **質問**は QA の記録に書く(`rules/qa-record.md`)。提案と、下書きについての質問は、必要な数だけ、1回にまとめて質問する。代わりに自分の思い込みを書かない。範囲、動作、境界の条件について、説明が何通りにも読める所は、その要件を書く前に質問する。確定していない質問がある間は、Step 5 を行わず、承認も求めない。
+- **言語**: 見出し、ラベル、EARS の定型句は英語のまま残す。内容は `spec.json` の言語で書く(指定がなければ英語。`rules/spec-language.md`)。
 
 ## ここに書くもの
 
@@ -31,15 +31,15 @@ metadata:
 ### Step 1: 文脈を収集する
 
 - `spec.json`、`brief.md`、QA の記録、プロジェクトの説明のある `requirements.md`。説明がなければ質問する
-- `spec.json` の `prototype` が `recorded` のとき: `${CLAUDE_PLUGIN_ROOT}/rules/prototype.md`、`prototype/index.md`、その画像。それに合わせて下書きを改訂する
+- `spec.json` の `prototype` が `recorded` のとき: `rules/prototype.md`、`prototype/index.md`、その画像。それに合わせて下書きを改訂する
 - `.kiro/steering/` の `product.md`、`tech.md`、`structure.md`。なければ、品質が下がる可能性があると伝える
-- `${CLAUDE_PLUGIN_ROOT}/rules/baseline.md`、スペックが変える機能それぞれの `.kiro/baseline/<feature>/requirements.md`、その機能を今のように実行しているソースファイルと、その呼び出し元
+- `rules/baseline.md`、スペックが変える機能それぞれの `.kiro/baseline/<feature>/requirements.md`、その機能を今のように実行しているソースファイルと、その呼び出し元
 
 会話にすでにあるものは再利用する。他のステアリング文書は、機能の範囲、利用者の像、業務やドメインのルール、コンプライアンスやセキュリティの制約、運用の制約、既存の製品の境界に直接関係するときだけ読む。ユーザーが依頼したスキルと、タスクの分野に合うスキル(デザイン、アクセシビリティ、UX)は、説明を見て選んで使う。小さなタスクでも、文脈が読み込み済みでも同じである。読むのは必要なガイドだけにする。必須の確認と、実行環境とプロジェクトのルールは守る。
 
 ### Step 2: ルールを読み、調査する
 
-このスキルのフォルダの `rules/ears-format.md` と `rules/requirements-review-gate.md`、`${CLAUDE_PLUGIN_ROOT}/templates/specs/requirements.md` を読む。テンプレートがなければ、パスと一緒にそう伝え、基本的な構成で書く。
+このスキルのフォルダの `./rules/ears-format.md` と `./rules/requirements-review-gate.md`、`templates/specs/requirements.md` を読む。テンプレートがなければ、パスと一緒にそう伝え、基本的な構成で書く。
 
 調査をこの会話に入れずに済むときは、サブエージェントに短い要約(150行未満)を返させる。要件が関係する、コードの既存の機能とインターフェイスとパターン。必要なときは、その分野の外部の知識(分野に固有の要件、標準、ベストプラクティス)。多くのステアリング文書やプレイブックのうち、ここで必要な部分。コードの少ない新しいプロジェクトでは使わない。結果は、下書きの前に自分でまとめる。
 
@@ -59,7 +59,7 @@ metadata:
 ### Step 4: レビューする
 
 1. Requirements Review Gate を実行する。下書きだけの問題は修正し、もう一度実行する。修正は最大2回とする。実際のあいまいさや矛盾は、ユーザーへの質問にする。
-2. レビュー担当が読めるように、下書きを `requirements.md` に書く。`approvals.requirements.generated` は `false` のままにする。次の3つを、それぞれ新しいサブエージェントが行う。出典のレビュー(`requirement-sources.md`)、既存の動作の読み合わせ(`behavior.md` の「要件をユーザーに提示する前」。アプリも baseline も存在しないプロジェクトでは行わない)、文章が固まってからの文章レビュー(`${CLAUDE_PLUGIN_ROOT}/rules/wording-review.md`)。起動できなければ、`phase: "requirements-drafted"` を入れてコミットし、`${CLAUDE_PLUGIN_ROOT}/rules/roles.md` の「補助サブエージェント」に従う。
+2. レビュー担当が読めるように、下書きを `requirements.md` に書く。`approvals.requirements.generated` は `false` のままにする。次の3つを、それぞれ新しいサブエージェントが行う。出典のレビュー(`requirement-sources.md`)、既存の動作の読み合わせ(`behavior.md` の「要件をユーザーに提示する前」。アプリも baseline も存在しないプロジェクトでは行わない)、文章が固まってからの文章レビュー(`rules/wording-review.md`)。起動できなければ、`phase: "requirements-drafted"` を入れてコミットし、`rules/roles.md` の「補助サブエージェント」に従う。
 
 ### Step 5: 完了させる
 
@@ -72,8 +72,8 @@ metadata:
 - `## Behavior Removals` の全項目、または何も削除しないこと
 - 分かっていれば、変更サイズとその理由
 - 試作があれば、レポートのリンク
-- 承認するか、足りないものや変えるものを伝えてほしいという依頼。変更するときは、このスキルをもう一度実行する。画面を変えるスペックで試作がないときは、先に試作できることを1行で加える(`/sdd:kiro-prototype {feature}`)
+- 承認するか、足りないものや変えるものを伝えてほしいという依頼。変更するときは、このスキルをもう一度実行する。画面を変えるスペックで試作がないときは、先に試作できることを1行で加える(スキル `kiro-prototype {feature}`)
 
-**承認**: この会話でユーザーが承認したら、`approvals.requirements.approved: true` と `updated_at` を入れ(`small` のスペックでは `ready_for_implementation: true` も)、`docs(<feature>): requirements approved` としてコミットする。`small` のスペックは、そのまま `/sdd:kiro-impl {feature}` へ進む(`${CLAUDE_PLUGIN_ROOT}/rules/change-size.md`)。
+**承認**: この会話でユーザーが承認したら、`approvals.requirements.approved: true` と `updated_at` を入れ(`small` のスペックでは `ready_for_implementation: true` も)、`docs(<feature>): requirements approved` としてコミットする。`small` のスペックは、そのままスキル `kiro-impl {feature}` へ進む(`rules/change-size.md`)。
 
-他のサイズでは、次は `/sdd:kiro-spec-design {feature}`。`-y` を付けると、要件を承認してそのまま進む。既存のコードでは、先に `/sdd:kiro-validate-gap {feature}` を行うことを勧めるが、任意である。
+他のサイズでは、次はスキル `kiro-spec-design {feature}`。`-y` を付けると、要件を承認してそのまま進む。既存のコードでは、先にスキル `kiro-validate-gap {feature}` を行うことを勧めるが、任意である。

@@ -6,7 +6,7 @@ metadata:
   shared-rules: "ears-format.md, requirements-review-gate.md"
 ---
 
-Paths: `${CLAUDE_PLUGIN_ROOT}` is this plugin's folder. Inside its rule and template files, `rules/…`, `templates/…`, and `scripts/…` mean the folders of the same names in it. Where a rule or template file of this skill differs from this text, this text holds.
+Paths: `rules/…`, `templates/…`, `scripts/…`, `skills/…`, and `agents/…` are in this plugin's folder, `${CLAUDE_PLUGIN_ROOT}` (where that still reads as a variable: the folder two levels above this file), also inside its rule and template files. `./…` is this skill's own folder. Skills and roles are written by name: `rules/products.md` says how the product you run in calls them, and what to tell the user to type. Where a rule or template file of this skill differs from this text, this text holds.
 
 # kiro-spec-requirements
 
@@ -14,10 +14,10 @@ Write `.kiro/specs/{feature}/requirements.md`: what the feature must do, as numb
 
 ## Rules that always hold
 
-- **Every acceptance criterion names its source, and nothing without a source enters `requirements.md`** (`${CLAUDE_PLUGIN_ROOT}/rules/requirement-sources.md`). End each criterion with its mark: `(brief)`, `(request)`, `(Q-03)`, `(prototype)`, or several. What you find by research, in the code, or by your own judgment is not a source: it is a proposal, and the user is asked about it. This also holds where the review gate says to repair missing coverage: a journey, an error case, or an edge condition that no source covers is a proposal, not a repair.
-- **Existing behavior** the user did not ask to remove stays (`${CLAUDE_PLUGIN_ROOT}/rules/behavior.md`). For each criterion you replace, ask what a user can do today that they could not do afterwards.
-- **Questions** go into the QA record (`${CLAUDE_PLUGIN_ROOT}/rules/qa-record.md`). Ask the proposals and the questions of the draft in one round, as many as are needed; do not write your own assumption instead. Where the description can be read in several ways on scope, behavior, or a boundary condition, ask before you write that requirement. While one is not settled, do not carry out Step 5 or ask for the approval.
-- **Language**: headings, labels, and the EARS words stay in English; the content is written in the language of `spec.json` (English when it names none; `${CLAUDE_PLUGIN_ROOT}/rules/spec-language.md`).
+- **Every acceptance criterion names its source, and nothing without a source enters `requirements.md`** (`rules/requirement-sources.md`). End each criterion with its mark: `(brief)`, `(request)`, `(Q-03)`, `(prototype)`, or several. What you find by research, in the code, or by your own judgment is not a source: it is a proposal, and the user is asked about it. This also holds where the review gate says to repair missing coverage: a journey, an error case, or an edge condition that no source covers is a proposal, not a repair.
+- **Existing behavior** the user did not ask to remove stays (`rules/behavior.md`). For each criterion you replace, ask what a user can do today that they could not do afterwards.
+- **Questions** go into the QA record (`rules/qa-record.md`). Ask the proposals and the questions of the draft in one round, as many as are needed; do not write your own assumption instead. Where the description can be read in several ways on scope, behavior, or a boundary condition, ask before you write that requirement. While one is not settled, do not carry out Step 5 or ask for the approval.
+- **Language**: headings, labels, and the EARS words stay in English; the content is written in the language of `spec.json` (English when it names none; `rules/spec-language.md`).
 
 ## What belongs here
 
@@ -31,15 +31,15 @@ Requirements describe what a user can observe. If a criterion can be written wit
 ### Step 1: Gather context
 
 - `spec.json`, `brief.md`, the QA record, and `requirements.md` for the project description; when that is missing, ask for it
-- when `prototype` in `spec.json` is `recorded`: `${CLAUDE_PLUGIN_ROOT}/rules/prototype.md`, `prototype/index.md`, and its pictures. Revise the draft by them
+- when `prototype` in `spec.json` is `recorded`: `rules/prototype.md`, `prototype/index.md`, and its pictures. Revise the draft by them
 - `product.md`, `tech.md`, and `structure.md` in `.kiro/steering/`; when there are none, say that this may lower the quality
-- `${CLAUDE_PLUGIN_ROOT}/rules/baseline.md`, `.kiro/baseline/<feature>/requirements.md` of each feature the spec changes, and the source files that make those features behave as they do now, with their callers
+- `rules/baseline.md`, `.kiro/baseline/<feature>/requirements.md` of each feature the spec changes, and the source files that make those features behave as they do now, with their callers
 
 Reuse what the conversation already holds. Read further steering files only when they are directly relevant to feature scope, user personas, business or domain rules, compliance or security constraints, operational constraints, or existing product boundaries. Use the skills the user asked for and those that fit the task's domain (design, accessibility, UX), chosen by their description, also for a small task and when the context is already loaded; read only the guidance you need. Required checks, host rules, and project rules stay.
 
 ### Step 2: Read the rules, and research
 
-Read `rules/ears-format.md` and `rules/requirements-review-gate.md` in this skill's folder, and `${CLAUDE_PLUGIN_ROOT}/templates/specs/requirements.md`. If the template is missing, say so with its path, and use a basic structure.
+Read `./rules/ears-format.md` and `./rules/requirements-review-gate.md` in this skill's folder, and `templates/specs/requirements.md`. If the template is missing, say so with its path, and use a basic structure.
 
 Where it keeps exploration out of this conversation, have subagents return short summaries (under 150 lines): existing features, interfaces, and patterns in the code that the requirements touch; when it is needed, outside knowledge of the domain (requirements, standards, best practices); the parts of many steering files or playbooks that matter here. Not for a new project with little code. Bring the results together before you draft.
 
@@ -59,7 +59,7 @@ Keep the draft in the conversation until the review gate passes.
 ### Step 4: Review
 
 1. Run the Requirements Review Gate. Repair what is local to the draft and run it again, at most 2 repair passes. A real ambiguity or contradiction is a question to the user.
-2. Write the draft to `requirements.md` so that the reviewers can read it, and leave `approvals.requirements.generated` at `false`. A fresh subagent each does the source review (`requirement-sources.md`), the reading of existing behavior (`behavior.md`, "Before the requirements go to the user"; not for a project that has no app and no baseline yet), and, once the text is final, the wording review (`${CLAUDE_PLUGIN_ROOT}/rules/wording-review.md`). If you cannot launch one, set `phase: "requirements-drafted"`, commit, and follow "Helpers" in `${CLAUDE_PLUGIN_ROOT}/rules/roles.md`.
+2. Write the draft to `requirements.md` so that the reviewers can read it, and leave `approvals.requirements.generated` at `false`. A fresh subagent each does the source review (`requirement-sources.md`), the reading of existing behavior (`behavior.md`, "Before the requirements go to the user"; not for a project that has no app and no baseline yet), and, once the text is final, the wording review (`rules/wording-review.md`). If you cannot launch one, set `phase: "requirements-drafted"`, commit, and follow "Helpers" in `rules/roles.md`.
 
 ### Step 5: Finish
 
@@ -72,8 +72,8 @@ Under 300 words, not counting the removals, with Markdown headings, in the langu
 - every item of `## Behavior Removals` in full, or that nothing is removed
 - the change size with its reason, when it is known
 - the link of the prototype's report, if there is one
-- a request to approve, or to say what is missing or has to change. For changes, run this skill again. When the spec changes a screen and has no prototype, add in one line that one can be made first (`/sdd:kiro-prototype {feature}`)
+- a request to approve, or to say what is missing or has to change. For changes, run this skill again. When the spec changes a screen and has no prototype, add in one line that one can be made first (the skill `kiro-prototype {feature}`)
 
-**Approval**: when the user approves in this conversation, set `approvals.requirements.approved: true` and `updated_at` (for a `small` spec also `ready_for_implementation: true`), and commit it as `docs(<feature>): requirements approved`. A `small` spec goes straight on to `/sdd:kiro-impl {feature}` (`${CLAUDE_PLUGIN_ROOT}/rules/change-size.md`).
+**Approval**: when the user approves in this conversation, set `approvals.requirements.approved: true` and `updated_at` (for a `small` spec also `ready_for_implementation: true`), and commit it as `docs(<feature>): requirements approved`. A `small` spec goes straight on to the skill `kiro-impl {feature}` (`rules/change-size.md`).
 
-Next, for the other sizes: `/sdd:kiro-spec-design {feature}`, or with `-y` to approve the requirements and go straight on. In existing code, `/sdd:kiro-validate-gap {feature}` first is recommended, but optional.
+Next, for the other sizes: the skill `kiro-spec-design {feature}`, or with `-y` to approve the requirements and go straight on. In existing code, the skill `kiro-validate-gap {feature}` first is recommended, but optional.

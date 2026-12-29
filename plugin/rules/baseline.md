@@ -1,6 +1,6 @@
 # Baseline: the Current Requirements and Design of Each Feature
 
-`.kiro/baseline/<feature>/` holds what a feature is now. A spec is a change to the baselines of the features it touches. Once its final validation passes, `/sdd:kiro-reflect` applies its differences to them.
+`.kiro/baseline/<feature>/` holds what a feature is now. A spec is a change to the baselines of the features it touches. Once its final validation passes, the skill `kiro-reflect` applies its differences to them.
 
 A feature is named (kebab-case) for what it is to the user or the project, not for the spec that first touched it.
 
@@ -31,7 +31,7 @@ _From: <spec> requirement 2_
 - `Revision` counts reflections. `Next number` is the number the next added requirement gets.
 - A requirement's number never changes and is never reused.
 - The blocks hold only what is in force. History is in the table and in git.
-- Only `/sdd:kiro-reflect` changes these files.
+- Only the skill `kiro-reflect` changes these files.
 
 ## Marking a spec's requirements
 

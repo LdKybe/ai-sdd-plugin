@@ -15,8 +15,8 @@ These hold for the designer, implementer, validator, and reflector, however they
 A helper is a subagent a skill asks for: a reviewer, a reader, a debugger, or a researcher. The process never needs a subagent that starts another one, so it also works where nesting is turned off.
 
 - A helper starts no agents. Say so in its prompt.
-- **You have the Agent tool**: launch the helper yourself.
-- **You do not have it** (you run as a subagent yourself):
+- **You can launch subagents**: launch the helper yourself.
+- **You cannot** (you run as a subagent yourself):
   - Research, exploration, and running tests: do them yourself.
   - A review, a debugging pass, or a reading by fresh eyes: never do it on your own work, and never skip it in silence. Commit what you have and return `HELPER_NEEDED` as the first line, followed by the helper's full prompt. Return several at once when they do not depend on each other. Your caller runs them and calls you again with the results, unchanged.
 
