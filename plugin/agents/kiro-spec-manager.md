@@ -40,6 +40,7 @@ Take the first row that applies. After each step, read the documents again and s
 | design or tasks missing or only drafted (not for a `small` spec) | designer: design and tasks |
 | the final validation returned `NO-GO`, and its findings are not fixed yet | implementer, with the reasons |
 | unfinished tasks | implementer |
+| the implementer's report names a difference between the design and the code that is not settled yet | designer, with the difference; when it answers that the code is wrong, implementer |
 | `phase` is not `implementation-complete` | `READY_FOR_VALIDATION` |
 | `phase` is `implementation-complete` | `DONE` |
 
