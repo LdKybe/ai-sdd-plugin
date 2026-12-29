@@ -740,11 +740,11 @@ Rules:
 
 --- {what} by {by} on {where} ---
 {text}"""
-ANSWERED = """The user answered on the dashboard. The answer, in the user's own words:
+ANSWERED = """The user answered on the dashboard. The answers, one on each line, in the user's own words:
 
-{answer}
+{answers}
 
-Handle it as `rules/dashboard.md` says of `answers`: write it into the repository, commit, push, and report it with `{client} committed`. Then go on with the work that waited for it. When it is in the repository already, only report it."""
+Handle all of them as `rules/dashboard.md` says of `answers`: write them into the repository, commit, push, and report each with `{client} committed`. Then go on with the work that waited for them. One that is in the repository already is only reported."""
 LATER: list[dict[str, Any]] = []
 
 
@@ -763,6 +763,7 @@ def arrived(result: dict[str, Any]) -> list[dict[str, Any]]:
     An answer comes with every beat until it is committed, and to every agent of the repository. The spec
     manager takes it; the orchestrator only when no running spec manager gets it; the other roles never.
     One without a spec is about the project's settings: the dashboard gives it to one agent alone, which takes it.
+    The answers of one spec that arrive together are one piece of work.
     """
     agent = me()
     if not result["answers"] or agent["role"] in ("implementer", "validator", "reflector"):
@@ -779,15 +780,23 @@ def arrived(result: dict[str, Any]) -> list[dict[str, Any]]:
     if new:
         before += [[a["spec"], a["subject"], a["at"]] for a in new]
         given.write_text(json.dumps(before[-200:]), encoding="utf-8")
-    said = [{name: a.get(name) for name in ("spec", "subject", "selected", "text", "by", "at")} for a in new]
+    together: dict[str, list[dict[str, Any]]] = {}
+    for a in new:
+        together.setdefault(a["spec"], []).append(a)
     return result["messages"] + [
         {
             "what": "answer",
-            "ticket": a.get("ticket"),
-            "by": a.get("by"),
-            "text": ANSWERED.format(answer=json.dumps(words, ensure_ascii=False), client=client_of(agent)),
+            "ticket": of[0].get("ticket"),
+            "by": of[0].get("by"),
+            "text": ANSWERED.format(
+                answers="\n".join(
+                    json.dumps({name: a.get(name) for name in ("spec", "subject", "selected", "text", "by", "at")}, ensure_ascii=False)
+                    for a in of
+                ),
+                client=client_of(agent),
+            ),
         }
-        for a, words in zip(new, said)
+        for of in together.values()
     ]
 
 
