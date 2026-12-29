@@ -842,6 +842,20 @@ def codex_said(events: str) -> tuple[str, str]:
     return name, text
 
 
+def codex_folders() -> list[str]:
+    """Where a Codex session may write beside the project's folder: the specs' worktrees (`rules/workspace.md`),
+    and the person's sign-in to the dashboard, which the client renews. In a container there is no such sign-in,
+    and Codex's own settings name the folders."""
+    api = json.loads((me()["folder"] / "agent.json").read_text(encoding="utf-8"))["api"]
+    if not logged_in(api):
+        return []
+    main = main_checkout() or Path.cwd()
+    folders = [login_file(api).parent, main.with_name(f"{main.name}.worktrees")]
+    # In single quotes: codex.cmd, which Windows has, passes double quotes on wrongly.
+    listed = ", ".join(json.dumps(str(folder)) if "'" in str(folder) else f"'{folder}'" for folder in folders)
+    return ["--config", f"sandbox_workspace_write.writable_roots=[{listed}]"]
+
+
 def answer(args: argparse.Namespace, message: dict[str, Any]) -> None:
     """Give one message to this agent's own Claude Code (or Codex) session, and post what it prints where the message came from."""
     import shutil
@@ -892,6 +906,7 @@ def answer(args: argparse.Namespace, message: dict[str, Any]) -> None:
         if args.codex:  # it writes in the project's folder only, and its own reviewer decides on what goes beyond
             command = [found, "exec", *(["resume", "--approvals-reviewer", "auto-review"] if resumed else ["--approve-for-me"]), "--json", "--skip-git-repo-check"]
             command += ["--config", "sandbox_mode=workspace-write", "--config", "sandbox_workspace_write.network_access=true"]  # said again: a resumed session forgets the network
+            command += codex_folders()
             command += (["--model", model] if model else []) + ([session.read_text(encoding="utf-8").strip()] if resumed else []) + ["-"]
         busy = threading.Event()
 
@@ -933,7 +948,10 @@ def answer(args: argparse.Namespace, message: dict[str, Any]) -> None:
 
 
 def listen(args: argparse.Namespace) -> None:
-    """Be the agent without a conversation: each message and each answer goes to the agent's own Claude Code session (`claude -p`)."""
+    """Be the agent without a conversation: each message and each answer goes to the agent's own Claude Code (`claude -p`) or Codex session."""
+    import shutil
+    import subprocess
+
     args.state, args.activity, args.once = "waiting", "", False
     if args.until_done:  # where something else starts the agent when a message has come
         args.interval = args.every
@@ -941,6 +959,12 @@ def listen(args: argparse.Namespace) -> None:
             for message in waiting:
                 answer(args, message)
         return
+    if args.codex:
+        found = shutil.which("codex")
+        if not found:
+            sys.exit("The `codex` command was not found on this machine: install Codex CLI, then run this again.")
+        if subprocess.run([found, "login", "status"], capture_output=True, check=False).returncode:  # noqa: S603
+            sys.exit("Codex is not signed in on this machine: run `codex login`, then this again.")
     print(f"Listening as {me()['name']}. Leave this window open; Ctrl+C stops.", flush=True)
     watch(args, answer)
 

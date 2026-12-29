@@ -1,6 +1,7 @@
 """`sdd_agent.py listen`: what it starts Claude Code with. `python -m unittest discover tests`"""
 
 import http.server
+import hashlib
 import json
 import os
 import stat
@@ -98,6 +99,18 @@ class Models(unittest.TestCase):
         self.assertIn("agents/kiro-validator.md` and follow it", first[-1])
         self.assertNotIn("t-1", first)
         self.assertEqual(second[-3:-1], ["t-1", "-"])
+
+    def test_codex_may_write_the_sign_in_and_the_worktrees(self) -> None:
+        logins = self.top / ".sdd" / "logins"
+        logins.mkdir(parents=True, exist_ok=True)
+        os.environ["SDD_LOGINS"] = str(logins)
+        self.addCleanup(os.environ.pop, "SDD_LOGINS")
+        api = json.loads((self.folder / "agent.json").read_text(encoding="utf-8"))["api"]
+        kept = {"api": api, "access_token": "a", "expires_at": 9e12}
+        (logins / (hashlib.sha256(api.encode()).hexdigest()[:16] + ".json")).write_text(json.dumps(kept), encoding="utf-8")
+        said = " ".join(self.call("", 0, "--codex"))
+        self.assertIn(f"writable_roots=['{logins}', '{self.top}.worktrees']", said)
+        self.assertNotIn("writable_roots", " ".join(self.call("")))
 
     def test_only_a_new_session_of_the_orchestrator_is_told_to_load_its_skill(self) -> None:
         file = self.folder / "agent.json"
