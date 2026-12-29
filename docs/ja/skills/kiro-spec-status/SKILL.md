@@ -27,6 +27,9 @@ argument-hint: <feature-name>
 |---|---|
 | ブリーフだけ | `/sdd:kiro-spec-init` |
 | 初期化済みか下書き | `/sdd:kiro-spec-requirements` |
+| `prototype` が `requested` か `accepted` | `/sdd:kiro-prototype` |
+| `prototype` が `shown` | ユーザーが試す |
+| `prototype` が `recorded` | `/sdd:kiro-spec-requirements` |
 | 要件が書けた | ユーザーの承認 |
 | 要件が承認済み | `/sdd:kiro-spec-design`。`small` のスペックでは `/sdd:kiro-impl` |
 | 設計が書けた | `/sdd:kiro-spec-tasks` |

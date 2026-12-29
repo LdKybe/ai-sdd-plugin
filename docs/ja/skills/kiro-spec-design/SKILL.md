@@ -18,6 +18,7 @@ metadata:
 - **承認された要件が先。** 要件がなければ停止し、`/sdd:kiro-spec-requirements {feature}` を案内する。未承認なら停止してそう伝え、`/sdd:kiro-spec-design {feature} -y` を案内する。`-y` はユーザーの承認である。ユーザーが付けたときか、このスキルを実行するスキルが、ユーザーの同意の後でそう書いているときだけ使う。付いていれば、先に進む前に `spec.json` に `approvals.requirements.approved: true` を入れる。質問への回答にはならない。
 - **変更サイズ**(`${CLAUDE_PLUGIN_ROOT}/rules/change-size.md`): `small` のスペックには設計を作らない。停止し、`/sdd:kiro-impl {feature}` を案内する。`spec.json` に `change_size` がなければ、ここで `standard` か `large` かを決める。`large` の基準に1つでも当たったら、すぐにサイズを上げ、残りを埋める。
 - **設計が削除するのは、`## Behavior Removals` に列挙したものだけである**(`${CLAUDE_PLUGIN_ROOT}/rules/behavior.md`)。`rules/design-synthesis.md` の "Simplify" は、作り方を簡単にすることであり、ユーザーのできることを減らすことではない。
+- **試作**: 要件が試作の画像を参照しているときは、画像を開き、`${CLAUDE_PLUGIN_ROOT}/rules/prototype.md` の「要件からコードへ」のとおりに設計する。
 - **質問**: 要件の抜けと、ユーザーにしか決められないトレードオフは、QA の記録に入れる(`${CLAUDE_PLUGIN_ROOT}/rules/qa-record.md`)。確定していない質問がある間は、`design.md` を書かない。要件の抜けは `requirements.md` で修正し、ここでごまかさない。
 - **設計は、ユーザーの承認を待たない。** 報告して、次のコマンドを示す。`/sdd:kiro-spec-tasks` が、設計を承認済みと記録する。
 - **要件の ID**: `requirements.md` の数字の ID(`1.1`)だけを使う。数字の ID がないか、"Requirement A" のような見出しなら、停止して修正してもらう。

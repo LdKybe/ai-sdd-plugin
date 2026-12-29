@@ -14,7 +14,7 @@ Write `.kiro/specs/{feature}/requirements.md`: what the feature must do, as numb
 
 ## Rules that always hold
 
-- **Every acceptance criterion names its source, and nothing without a source enters `requirements.md`** (`${CLAUDE_PLUGIN_ROOT}/rules/requirement-sources.md`). End each criterion with its mark: `(brief)`, `(request)`, `(Q-03)`, or several. What you find by research, in the code, or by your own judgment is not a source: it is a proposal, and the user is asked about it. This also holds where the review gate says to repair missing coverage: a journey, an error case, or an edge condition that no source covers is a proposal, not a repair.
+- **Every acceptance criterion names its source, and nothing without a source enters `requirements.md`** (`${CLAUDE_PLUGIN_ROOT}/rules/requirement-sources.md`). End each criterion with its mark: `(brief)`, `(request)`, `(Q-03)`, `(prototype)`, or several. What you find by research, in the code, or by your own judgment is not a source: it is a proposal, and the user is asked about it. This also holds where the review gate says to repair missing coverage: a journey, an error case, or an edge condition that no source covers is a proposal, not a repair.
 - **Existing behavior** the user did not ask to remove stays (`${CLAUDE_PLUGIN_ROOT}/rules/behavior.md`). For each criterion you replace, ask what a user can do today that they could not do afterwards.
 - **Questions** go into the QA record (`${CLAUDE_PLUGIN_ROOT}/rules/qa-record.md`). Ask the proposals and the questions of the draft in one round, as many as are needed; do not write your own assumption instead. Where the description can be read in several ways on scope, behavior, or a boundary condition, ask before you write that requirement. While one is not settled, do not carry out Step 5 or ask for the approval.
 - **Language**: headings, labels, and the EARS words stay in English; the content is written in the language of `spec.json` (English when it names none; `${CLAUDE_PLUGIN_ROOT}/rules/spec-language.md`).
@@ -31,6 +31,7 @@ Requirements describe what a user can observe. If a criterion can be written wit
 ### Step 1: Gather context
 
 - `spec.json`, `brief.md`, the QA record, and `requirements.md` for the project description; when that is missing, ask for it
+- when `prototype` in `spec.json` is `recorded`: `${CLAUDE_PLUGIN_ROOT}/rules/prototype.md`, `prototype/index.md`, and its pictures. Revise the draft by them
 - `product.md`, `tech.md`, and `structure.md` in `.kiro/steering/`; when there are none, say that this may lower the quality
 - `${CLAUDE_PLUGIN_ROOT}/rules/baseline.md`, `.kiro/baseline/<feature>/requirements.md` of each feature the spec changes, and the source files that make those features behave as they do now, with their callers
 
@@ -62,7 +63,7 @@ Keep the draft in the conversation until the review gate passes.
 
 ### Step 5: Finish
 
-Write the final `requirements.md`. In `spec.json`, set `phase: "requirements-generated"`, `approvals.requirements` to `generated: true` and `approved: false`, and `updated_at`. Commit `requirements.md`, `spec.json`, and `qa/`, and push.
+Write the final `requirements.md`. In `spec.json`, set `phase: "requirements-generated"`, `approvals.requirements` to `generated: true` and `approved: false`, a `recorded` `prototype` to `in-requirements`, and `updated_at`. Commit `requirements.md`, `spec.json`, and `qa/`, and push.
 
 ## Output
 
@@ -70,7 +71,8 @@ Under 300 words, not counting the removals, with Markdown headings, in the langu
 - the requirement areas in 3-5 bullets, the files written, and that the review gate passed
 - every item of `## Behavior Removals` in full, or that nothing is removed
 - the change size with its reason, when it is known
-- a request to approve, or to say what is missing or has to change. For changes, run this skill again.
+- the link of the prototype's report, if there is one
+- a request to approve, or to say what is missing or has to change. For changes, run this skill again. When the spec changes a screen and has no prototype, add in one line that one can be made first (`/sdd:kiro-prototype {feature}`)
 
 **Approval**: when the user approves in this conversation, set `approvals.requirements.approved: true` and `updated_at` (for a `small` spec also `ready_for_implementation: true`), and commit it as `docs(<feature>): requirements approved`. A `small` spec goes straight on to `/sdd:kiro-impl {feature}` (`${CLAUDE_PLUGIN_ROOT}/rules/change-size.md`).
 

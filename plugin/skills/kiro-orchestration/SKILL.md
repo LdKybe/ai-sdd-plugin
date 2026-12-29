@@ -45,7 +45,8 @@ As an agent of a dashboard, show and ask what this table says on the dashboard, 
 
 | First line | What to do |
 |---|---|
-| `WAITING` for approval | Show the user the summary, everything they will no longer be able to do, and the path of `requirements.md`. Ask them to approve or say what to change. Stop. |
+| `WAITING` for approval | Show the user the summary, everything they will no longer be able to do, the path of `requirements.md`, and what the report says about a prototype. Ask them to approve or say what to change. Stop. |
+| `WAITING` for the user to try a prototype | Show the link, what to try, and what is not real. Ask whether this is it or what to change. Stop. |
 | `WAITING` for answers | Read the open question files. Show each question's number, background, choices, and recommendation, and ask. Stop. |
 | `WAITING` for the approval of a split | Show the user the whole proposal and ask them to approve it or say what to change (`${CLAUDE_PLUGIN_ROOT}/rules/split.md`). On a dashboard, name the issue where it is approved. Stop. |
 | `SPLIT` | The user approved it. Start one spec manager per spec, in dependency order. A spec starts only when the ones it depends on are reflected. While one waits for the user, go on with another that does not depend on it. |
@@ -67,6 +68,6 @@ Start the spec's spec manager again and quote the reply word for word. Do not in
 
 ## End
 
-When every spec is done and reflected, report for each one: its name, branch, range of commits, the features updated, and what is left (also steering updates that were proposed and not answered), or that nothing is. Then delete the files in `.kiro/handoff/`.
+When every spec is done and reflected, report for each one: its name, branch, range of commits, the features updated, and what is left (also steering updates that were proposed and not answered), or that nothing is. Name a prototype that is still published, and have it taken down once the user has looked at the result. Then delete the files in `.kiro/handoff/`.
 
 After a break or a compaction, rebuild your picture from `.kiro/specs/*/spec.json`, the question files, and `.kiro/handoff/`, not from memory.

@@ -50,6 +50,7 @@ Sessions are started with `claude --agent <role> --bg`. See them with `claude ag
 | Interview and split the work | `/sdd:kiro-discovery` (uses `grilling`) |
 | Write a spec | `/sdd:kiro-spec-init`, `/sdd:kiro-spec-requirements`, `/sdd:kiro-spec-design`, `/sdd:kiro-spec-tasks` |
 | Write it in one go, or for a whole roadmap | `/sdd:kiro-spec-quick`, `/sdd:kiro-spec-batch` |
+| Try a prototype before the requirements are approved (optional) | `/sdd:kiro-prototype` |
 | Optional checks | `/sdd:kiro-validate-gap`, `/sdd:kiro-validate-design` |
 | Build | `/sdd:kiro-impl` (uses `/sdd:kiro-review`, `/sdd:kiro-debug`, `/sdd:kiro-verify-completion`) |
 | Final check | `/sdd:kiro-validate-impl` |
@@ -62,7 +63,7 @@ Sessions are started with `claude --agent <role> --bg`. See them with `claude ag
 | Place | Content |
 |---|---|
 | `.kiro/settings/` | how this project is worked on (optional, see below) |
-| `.kiro/specs/<name>/` | one spec: `brief.md`, `requirements.md`, `design.md`, `tasks.md`, `qa/` (one file per question, and `index.md`, the list of decisions made from them) |
+| `.kiro/specs/<name>/` | one spec: `brief.md`, `requirements.md`, `design.md`, `tasks.md`, `qa/` (one file per question, and `index.md`, the list of decisions made from them), `prototype/` (pictures and report of an accepted prototype) |
 | `.kiro/baseline/<feature>/` | what each feature is now |
 | `.kiro/steering/` | project knowledge, the commands the skills run, and the roadmap |
 

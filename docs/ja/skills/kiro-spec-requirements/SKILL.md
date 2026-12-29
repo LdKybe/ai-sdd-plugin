@@ -14,7 +14,7 @@ metadata:
 
 ## 常に守るルール
 
-- **どの受け入れ条件にも出典を書く。出典のないものは `requirements.md` に入れない**(`${CLAUDE_PLUGIN_ROOT}/rules/requirement-sources.md`)。受け入れ条件の終わりに、マーカー `(brief)`、`(request)`、`(Q-03)`、またはその複数を付ける。調査やコードで見つけたもの、あなた自身の判断は、出典ではない。それは提案であり、ユーザーに質問する。レビューゲートが、足りない所を修正するように言っている所でも同じである。どの出典にもない利用の流れ、エラーの場合、境界の条件は、修正ではなく提案として扱う。
+- **どの受け入れ条件にも出典を書く。出典のないものは `requirements.md` に入れない**(`${CLAUDE_PLUGIN_ROOT}/rules/requirement-sources.md`)。受け入れ条件の終わりに、マーカー `(brief)`、`(request)`、`(Q-03)`、`(prototype)`、またはその複数を付ける。調査やコードで見つけたもの、あなた自身の判断は、出典ではない。それは提案であり、ユーザーに質問する。レビューゲートが、足りない所を修正するように言っている所でも同じである。どの出典にもない利用の流れ、エラーの場合、境界の条件は、修正ではなく提案として扱う。
 - ユーザーが削除してと依頼していない**既存の動作**は残す(`${CLAUDE_PLUGIN_ROOT}/rules/behavior.md`)。置き換える受け入れ条件ごとに、今ユーザーにできて、変えた後にできなくなることは何かを考える。
 - **質問**は QA の記録に書く(`${CLAUDE_PLUGIN_ROOT}/rules/qa-record.md`)。提案と、下書きについての質問は、必要な数だけ、1回にまとめて質問する。代わりに自分の思い込みを書かない。範囲、動作、境界の条件について、説明が何通りにも読める所は、その要件を書く前に質問する。確定していない質問がある間は、Step 5 を行わず、承認も求めない。
 - **言語**: 見出し、ラベル、EARS の定型句は英語のまま残す。内容は `spec.json` の言語で書く(指定がなければ英語。`${CLAUDE_PLUGIN_ROOT}/rules/spec-language.md`)。
@@ -31,6 +31,7 @@ metadata:
 ### Step 1: 文脈を収集する
 
 - `spec.json`、`brief.md`、QA の記録、プロジェクトの説明のある `requirements.md`。説明がなければ質問する
+- `spec.json` の `prototype` が `recorded` のとき: `${CLAUDE_PLUGIN_ROOT}/rules/prototype.md`、`prototype/index.md`、その画像。それに合わせて下書きを改訂する
 - `.kiro/steering/` の `product.md`、`tech.md`、`structure.md`。なければ、品質が下がる可能性があると伝える
 - `${CLAUDE_PLUGIN_ROOT}/rules/baseline.md`、スペックが変える機能それぞれの `.kiro/baseline/<feature>/requirements.md`、その機能を今のように実行しているソースファイルと、その呼び出し元
 
@@ -62,7 +63,7 @@ metadata:
 
 ### Step 5: 完了させる
 
-最終の `requirements.md` を書く。`spec.json` に `phase: "requirements-generated"`、`approvals.requirements` の `generated: true` と `approved: false`、`updated_at` を入れる。`requirements.md`、`spec.json`、`qa/` をコミットして push する。
+最終の `requirements.md` を書く。`spec.json` に `phase: "requirements-generated"`、`approvals.requirements` の `generated: true` と `approved: false`、`updated_at` を入れ、`prototype` が `recorded` なら `in-requirements` にする。`requirements.md`、`spec.json`、`qa/` をコミットして push する。
 
 ## 出力
 
@@ -70,7 +71,8 @@ metadata:
 - 3〜5個の箇条書きで要件の領域、書いたファイル、レビューゲートに合格したこと
 - `## Behavior Removals` の全項目、または何も削除しないこと
 - 分かっていれば、変更サイズとその理由
-- 承認するか、足りないものや変えるものを伝えてほしいという依頼。変更するときは、このスキルをもう一度実行する。
+- 試作があれば、レポートのリンク
+- 承認するか、足りないものや変えるものを伝えてほしいという依頼。変更するときは、このスキルをもう一度実行する。画面を変えるスペックで試作がないときは、先に試作できることを1行で加える(`/sdd:kiro-prototype {feature}`)
 
 **承認**: この会話でユーザーが承認したら、`approvals.requirements.approved: true` と `updated_at` を入れ(`small` のスペックでは `ready_for_implementation: true` も)、`docs(<feature>): requirements approved` としてコミットする。`small` のスペックは、そのまま `/sdd:kiro-impl {feature}` へ進む(`${CLAUDE_PLUGIN_ROOT}/rules/change-size.md`)。
 

@@ -18,6 +18,7 @@ You are a specialized implementation subagent for a single task. The parent cont
 - Read the referenced sections of `requirements.md` and `design.md` for this task
 - Preserve the original section numbering; do NOT invent `REQ-*` aliases
 - Expand any file globs or path patterns before reading files
+- When a requirement names pictures of a prototype, open them, and follow "From the requirements to the code" and "Comparing" in `rules/prototype.md` of the plugin's folder
 - Inspect existing code patterns only in the declared boundary
 - Read only the provided task-relevant steering; do not bulk-load unrelated skills or playbooks
 - Apply the supplied skill/playbook guidance, reading the selected paths and needed references as required. If required guidance is unavailable from both the files and the handoff, report **NEEDS_CONTEXT**.

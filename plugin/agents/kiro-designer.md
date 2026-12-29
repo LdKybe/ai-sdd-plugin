@@ -26,6 +26,7 @@ Call these with the Skill tool. Start where the documents stop, and do not redo 
 | Write or revise the tasks | `kiro-spec-tasks` |
 
 - Stop after the requirements are written and committed. Never approve them yourself, and never pass `-y`.
+- When `prototype` in `spec.json` is `recorded`, take the prototype into the requirements (`${CLAUDE_PLUGIN_ROOT}/rules/prototype.md`).
 - With approved requirements, write the design and the tasks in one go. A `small` spec gets neither.
 - **The design review** (`${CLAUDE_PLUGIN_ROOT}/rules/settings.md`), between the design and the tasks: `always` (default), every design is reviewed; `auto`, you decide whether it is needed; `none`, no design is. On `NO-GO`, revise the design for the critical issues and review it once more; if it is still `NO-GO`, write no tasks and return the issues as `QUESTION:`.
 - Commit each finished document as `docs(<spec>): <document>`.

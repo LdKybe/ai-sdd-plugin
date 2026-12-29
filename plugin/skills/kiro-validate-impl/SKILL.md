@@ -45,6 +45,7 @@ Without a known command for A or D, or the environment it needs: `MANUAL_VERIFY_
 - **F. Requirements**: map every acceptance criterion to its completed task, to the code that implements it and to a test or check that shows it. One that lacks any of these is a gap, also when several tasks each cover a part.
 - **G. Design**: components, integration patterns, dependency direction, and the File Structure Plan match `design.md`.
 - **Boundary**: compare with `Boundary Commitments`, `Out of Boundary`, `Allowed Dependencies`, and `Revalidation Triggers`. Look for responsibility one area took from another, workarounds for a downstream feature placed upstream, and undeclared dependencies or shared ownership. When a trigger fired, check that the specs and integration points it affects were really checked again.
+- **Prototype**: when the requirements name its pictures, compare every one of them yourself (`${CLAUDE_PLUGIN_ROOT}/rules/prototype.md`, "Comparing"); the comparisons made during the implementation do not count.
 - **Test rules**: the tests the feature added or changed follow `${CLAUDE_PLUGIN_ROOT}/rules/test-rules.md`. A broken rule is `NO-GO`.
 - **Existing behavior**: the old tests and the reading of "At the final validation" in `${CLAUDE_PLUGIN_ROOT}/rules/behavior.md`, from `baseline_start` in `spec.json` to `HEAD`. Behavior that is gone and not listed is `NO-GO`. Commits in that range that belong to another spec, or to no spec, are not findings; list the latter in one line.
 - **H. Open ends**: unfinished tasks (no `GO` for the feature while there are any), blocked tasks with their reasons and what they mean for the feature, open questions in `qa/`, major tasks without `_Reviewed:_` where a review was due, and `## Implementation Notes` that still need action.
@@ -84,6 +85,7 @@ In the language of `spec.json`:
 - QUALITY_LOOSENED: <key: old -> new, or none>
 - LEAN: <the Lean check, comparison tests, tests for unproved conditions; or N/A>
 - LEAN_CONDITIONS: <each condition with its meaning; or N/A>
+- PROTOTYPE: <pictures compared, each difference and its kind; or N/A>
 - EXISTING_BEHAVIOR: <old tests: run, failed, not run and why; kept, or what is gone; who read it>
 - OWNERSHIP: LOCAL | UPSTREAM | UNCLEAR
 - UPSTREAM_SPEC: <feature-name | N/A>

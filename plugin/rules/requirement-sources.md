@@ -6,12 +6,13 @@ Every acceptance criterion names its source, and nothing without a source enters
 
 - **The request**: `brief.md`, or the Project Description when there is no brief.
 - **An answer**: a `settled` question of the spec's QA record, or of the record the brief points to.
+- **The prototype** the user accepted, as far as `rules/prototype.md` says.
 
 Steering, existing code, other specs, common practice, and your own judgment are not sources. They may show that something is missing; that becomes a proposal. A removal of existing behavior needs the user's own words or an answer (`rules/behavior.md`).
 
 ## Marks
 
-End every criterion with its source: `(brief)`, `(request)` when there is no brief, `(Q-03)`, or several, `(brief, Q-03)`. A criterion that goes further than its source is split: keep the part the source says, and treat the rest as a proposal.
+End every criterion with its source: `(brief)`, `(request)` when there is no brief, `(Q-03)`, `(prototype)`, or several, `(brief, Q-03)`. A criterion that goes further than its source is split: keep the part the source says, and treat the rest as a proposal.
 
 ## Proposals
 
@@ -19,7 +20,7 @@ A proposal is a requirement you would add that no source covers. Keep it out of 
 
 ## Source review
 
-Before `requirements.md` is marked generated, launch one fresh subagent. Give it only the source paths, the draft, and this file. Ask it to return, for each criterion, exactly one of:
+Before `requirements.md` is marked generated, launch one fresh subagent. Give it only the source paths (with a prototype also its `index.md`, its pictures, and `rules/prototype.md`), the draft, and this file. Ask it to return, for each criterion, exactly one of:
 
 - `TRACEABLE`, with the source words quoted
 - `NOT_TRACEABLE`, with the part no source says

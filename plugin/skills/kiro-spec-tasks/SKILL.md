@@ -33,6 +33,7 @@ Write `.kiro/specs/{feature}/tasks.md`: the requirements and the design as tasks
 The documents and the rules can be read in parallel; bring the findings together before you draft. Follow `rules/tasks-generation.md`. Keep the draft in the conversation; do not write `tasks.md` before the independent review returned `PASS`.
 
 - **Phases, the skeleton task, where tests are written, and `_Interfaces:_`** follow "Tasks" in `test-interfaces.md`.
+- **Screens with a prototype**: the skeleton and the first look of the user as `${CLAUDE_PLUGIN_ROOT}/rules/prototype.md` says. A task that builds such a screen lists the requirement that names its pictures.
 - **`_Boundary:_`** is required for a `(P)` task and recommended for all.
 - **Size**: a sub-task is 1-3 hours of work inside one responsibility boundary, with a deliverable that can be verified and at least one detail bullet that says what "done" looks like. Work that crosses boundaries is an explicit integration task.
 - **Nothing is assumed to exist**: scaffolding, manifests, a runtime, an SDK, framework setup, build configuration or another config file, or host integration a task needs is a task before it.
