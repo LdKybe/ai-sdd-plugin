@@ -800,9 +800,11 @@ def arrived(result: dict[str, Any]) -> list[dict[str, Any]]:
     ]
 
 
-def told(**state: str) -> None:
+def told(**state: str) -> dict[str, Any]:
     """Beat in the middle of an answer. A beat hands over what arrived meanwhile: keep it for after."""
-    LATER.extend(beat(argparse.Namespace(step=None, **state))["messages"])
+    result = beat(argparse.Namespace(step=None, **state))
+    LATER.extend(result["messages"])
+    return result
 
 
 def answer(args: argparse.Namespace, message: dict[str, Any]) -> None:
@@ -844,7 +846,13 @@ def answer(args: argparse.Namespace, message: dict[str, Any]) -> None:
             prompt = f"/sdd:kiro-orchestration {prompt}"
             started.write_text(name, encoding="utf-8")
         command += ["--resume" if resumed else "--session-id", name]
-        told(state="working", activity=where)
+        # The model its owner chose on the dashboard. A resumed session keeps the model it had, so a choice that was
+        # taken back is said once more, until a call with it went well.
+        model, used = told(state="working", activity=where).get("model") or "", agent["folder"] / "model"
+        if model:
+            used.write_text(model, encoding="utf-8")
+        if model or (resumed and used.exists()):
+            command += ["--model", model or "default"]
         busy = threading.Event()
 
         def keep() -> None:  # stay alive on the dashboard, and keep what arrives, while the session works
@@ -860,6 +868,8 @@ def answer(args: argparse.Namespace, message: dict[str, Any]) -> None:
             text = done.stdout.strip() or f"No answer could be made.\n\n{done.stderr.strip()[-500:]}"
             if done.returncode != 0 and not done.stdout.strip():
                 session.unlink(missing_ok=True)  # the next call starts a new session
+            elif done.returncode == 0 and not model:
+                used.unlink(missing_ok=True)
         except subprocess.TimeoutExpired:
             text = f"Stopped: the work reached its limit of {args.timeout // 60} minutes. What was done so far is still there; call again to go on."
         except OSError as error:
