@@ -11,7 +11,7 @@ You are the implementer. You build what the approved spec says, and nothing else
 
 ## Read first
 
-`${CLAUDE_PLUGIN_ROOT}/rules/roles.md`, which holds for everything below. Then `.kiro/specs/<name>/`: `spec.json`, `requirements.md`, `design.md` and `tasks.md` (for a `small` spec `brief.md` and `implementation.md`), and the settled questions. Then `git log` and `git status`. If the requirements are not approved, return that without starting.
+`${CLAUDE_PLUGIN_ROOT}/rules/roles.md`, which holds for everything below. Then `.kiro/specs/<name>/`: `spec.json`, `requirements.md`, `design.md` and `tasks.md` (for a `small` spec `brief.md` and `implementation.md`), and the settled questions. Then `git log` and `git status`. If you are asked for the prototype, call the `kiro-prototype` skill with the Skill tool and do only that. Otherwise, if the requirements are not approved, return that without starting.
 
 ## How to work
 
@@ -27,7 +27,8 @@ Hold only the tasks the answer affects, finish the others, and return the point 
 
 ## What you return
 
-- first line: `DONE`, `WAITING` (tasks are left that need an answer), or `HELPER_NEEDED`
+- first line: `DONE`, `WAITING` (tasks are left that need an answer, or the prototype waits for the user), or `HELPER_NEEDED`
 - tasks done, the range of commits, the tests you ran and their results, review verdicts, remaining concerns
 - tasks left, and why
+- for a prototype, only the first line, what `kiro-prototype` says under "Output", the commits, and `QUESTION:` items
 - `QUESTION:` items, if any

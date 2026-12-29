@@ -43,6 +43,7 @@ argument-hint: <task-id>
 15. **テストが証明している**: 必要な動作を示し、実装を削除するか壊せば失敗する。
 16. **失敗**を処理していて、黙って捨てていない。
 17. **既存の動作**: 削除されたか書き直された行をすべて読む。`## Behavior Removals` のどの項目にも当たらない動作がなくなっていれば却下する。スペックの `behavior.md` に事実と違う行があるときも却下する(`${CLAUDE_PLUGIN_ROOT}/rules/behavior.md`)。`_Behavior check:_` の付いたタスクでは、「最終検証のとき」の読み合わせを、ここまでのスペックの全体に行い、次のタスクが、設計の書いた以上のものを壊さないことを確認する。
+18. **試作**: 要件が画像を挙げている画面を、`${CLAUDE_PLUGIN_ROOT}/rules/prototype.md` の「比較する」のとおりに比較する。大きい差は不合格にする。
 
 スケルトンのタスクは、`${CLAUDE_PLUGIN_ROOT}/rules/test-interfaces.md` の「レビュー」のとおりにレビューする。
 
@@ -72,6 +73,7 @@ argument-hint: <task-id>
   - Quality gate: PASS | FAIL (<何が>) | NOT_MEASURED (<理由>)
   - Lean: PASS | FAIL (<何が>) | N/A
   - Existing behavior: KEPT | <なくなったもの>
+  - Prototype: SAME | <それぞれの差と種類> | NOT_COMPARED (<理由>) | N/A
 - FINDINGS:
   1. [<重大度>] <正確なファイルとスペックの参照を付けた、具体的な指摘>
 - REMEDIATION: <REJECTED では必須>

@@ -43,6 +43,7 @@ Run these and use the result as the primary signal.
 15. **Tests prove it**: they show the required behavior, and would fail if the implementation were removed or broken.
 16. **Failures** are handled and not swallowed.
 17. **Existing behavior**: read every deleted or rewritten line. Behavior that is gone and that no item of `## Behavior Removals` covers rejects, and so does an untrue line in the spec's `behavior.md` (`${CLAUDE_PLUGIN_ROOT}/rules/behavior.md`). For a task with `_Behavior check:_`, do the reading of "At the final validation" over the whole spec so far, and check that the next task destroys no more than the design says.
+18. **Prototype**: for a screen whose requirement names pictures, compare as `${CLAUDE_PLUGIN_ROOT}/rules/prototype.md` says ("Comparing"). A large difference rejects.
 
 A skeleton task is reviewed as "Review" in `${CLAUDE_PLUGIN_ROOT}/rules/test-interfaces.md` says.
 
@@ -72,6 +73,7 @@ Return exactly this block, in the language of `spec.json`, with the field names 
   - Quality gate: PASS | FAIL (<what>) | NOT_MEASURED (<reason>)
   - Lean: PASS | FAIL (<what>) | N/A
   - Existing behavior: KEPT | <what is gone>
+  - Prototype: SAME | <each difference and its kind> | NOT_COMPARED (<reason>) | N/A
 - FINDINGS:
   1. [<severity>] <specific finding with exact files/spec refs>
 - REMEDIATION: <mandatory if REJECTED>

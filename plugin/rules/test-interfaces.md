@@ -126,7 +126,7 @@ Every `New` and `Extended` interface is built by a skeleton task that comes befo
   - GREEN: the simplest code that passes and follows the design.
   - REFACTOR: improve the structure. The tests pass unchanged.
 - **Tests only**: write them through the listed interfaces. They may pass at once.
-- **No behavior** (configuration, refactoring, documents): make the change. All tests pass.
+- **No behavior** (configuration, refactoring, documents, the look of a screen that a prototype shows): make the change. All tests pass; the look is shown by the comparison (`rules/prototype.md`).
 
 A `small` spec goes through skeleton and then behavior inside its one item.
 

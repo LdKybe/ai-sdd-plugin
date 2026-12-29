@@ -26,6 +26,7 @@ description: スペックのブリーフ、要件、設計、タスクと、そ�
 | タスクを書く、または修正する | `kiro-spec-tasks` |
 
 - 要件を書いてコミットしたら停止する。要件を自分で承認しない。`-y` を渡さない。
+- `spec.json` の `prototype` が `recorded` のときは、試作を要件に反映する(`${CLAUDE_PLUGIN_ROOT}/rules/prototype.md`)。
 - 要件が承認済みなら、設計とタスクを続けて書く。`small` のスペックには、どちらも作らない。
 - **設計の点検**(`${CLAUDE_PLUGIN_ROOT}/rules/settings.md`)は、設計とタスクの間に行う。`always`(デフォルト)では毎回点検する。`auto` では、必要かどうかをあなたが判断する。`none` では点検しない。`NO-GO` なら、重大な問題について設計を修正し、もう一度だけ点検する。それでも `NO-GO` なら、タスクを書かず、問題を `QUESTION:` として返す。
 - 書き完了した文書は、1つごとに `docs(<spec>): <document>` としてコミットする。

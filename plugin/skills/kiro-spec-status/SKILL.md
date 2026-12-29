@@ -27,6 +27,9 @@ Show where a spec stands, what comes next, and what blocks it. Read only; change
 |---|---|
 | only a brief | `/sdd:kiro-spec-init` |
 | initialized or drafted | `/sdd:kiro-spec-requirements` |
+| `prototype` is `requested` or `accepted` | `/sdd:kiro-prototype` |
+| `prototype` is `shown` | the user tries it |
+| `prototype` is `recorded` | `/sdd:kiro-spec-requirements` |
 | requirements written | the user's approval |
 | requirements approved | `/sdd:kiro-spec-design`; for a `small` spec `/sdd:kiro-impl` |
 | design written | `/sdd:kiro-spec-tasks` |

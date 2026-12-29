@@ -11,7 +11,7 @@ description: 承認済みのスペックのタスクを、テストを先に書�
 
 ## 最初に読むもの
 
-`${CLAUDE_PLUGIN_ROOT}/rules/roles.md`。下の内容のすべてに該当する。次に `.kiro/specs/<name>/` の `spec.json`、`requirements.md`、`design.md`、`tasks.md`(`small` のスペックでは `brief.md` と `implementation.md`)と、確定した質問。その後 `git log` と `git status`。要件が未承認なら、始めずにそう返す。
+`${CLAUDE_PLUGIN_ROOT}/rules/roles.md`。下の内容のすべてに該当する。次に `.kiro/specs/<name>/` の `spec.json`、`requirements.md`、`design.md`、`tasks.md`(`small` のスペックでは `brief.md` と `implementation.md`)と、確定した質問。その後 `git log` と `git status`。試作を依頼されたときは、Skill ツールで `kiro-prototype` スキルを呼び、それだけを行う。それ以外で要件が未承認なら、始めずにそう返す。
 
 ## 進め方
 
@@ -27,7 +27,8 @@ description: 承認済みのスペックのタスクを、テストを先に書�
 
 ## 返すもの
 
-- 1行目: `DONE`、`WAITING`(回答の必要なタスクが残っている)、`HELPER_NEEDED` のどれか
+- 1行目: `DONE`、`WAITING`(回答の必要なタスクが残っている、または試作がユーザーを待っている)、`HELPER_NEEDED` のどれか
 - 完了したタスク、コミットの範囲、実行したテストとその結果、レビューの判定、残る懸念
 - 残ったタスクと、その理由
+- 試作のときは、1行目、`kiro-prototype` の「出力」にあるもの、コミット、`QUESTION:` の項目だけ
 - あれば `QUESTION:` の項目
