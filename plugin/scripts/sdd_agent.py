@@ -27,6 +27,7 @@ one, and can be left out while the folder holds one agent only.
     sdd_agent.py --as <id> listen     # without a conversation: answer each message, and handle each answer, with `claude -p`
     sdd_agent.py --as <id> listen --until-done    # the same for what waits now, then end
     sdd_agent.py --as <id> listen --codex    # the same with Codex (`codex exec`) instead of Claude Code
+    sdd_agent.py --as <id> listen --here     # run in a Codex conversation (ChatGPT desktop app): what arrives starts its next turn
     sdd_agent.py joined               # exit 0 when this folder holds an agent (with --as: that agent)
     sdd_agent.py who                  # the agents this folder holds: id, name, role, project
     sdd_agent.py logout --api <address>   # end the sign-in on this machine and at the sign-in service
@@ -74,6 +75,7 @@ from typing import Any, Iterator
 SCOPE = "sdd/agent"
 LOGIN_PORTS = (53682, 53683, 53684)  # where the browser comes back to; the sign-in service knows these
 STAGES = ("requirements", "design", "tasks", "implementation", "release", "validation", "reflection")
+NO_WINDOW = 0x08000000 if os.name == "nt" else 0  # Windows would open one for each command of a process without a console
 AGENT: dict[str, Any] = {}  # the agent this run is: its folder and what `join` kept there
 
 
@@ -700,6 +702,9 @@ def watch(args: argparse.Namespace, handle: Any = None) -> None:
     told = False
     try:
         while True:
+            if thread := getattr(args, "thread", None):
+                if (me()["folder"] / "conversation").read_text(encoding="utf-8") != thread:
+                    return print("Another conversation is this agent now.", flush=True)
             result = beat(args)
             for item in arrived(result) if handle else []:
                 handle(args, item)
@@ -842,6 +847,79 @@ def codex_said(events: str) -> tuple[str, str]:
     return name, text
 
 
+# What a conversation in the ChatGPT desktop app is given, in a file: such a conversation cannot wait for something itself.
+HANDED = """This is from the SDD dashboard, for you as its agent "{name}".
+
+--- {what} by {by} on {where} ---
+{text}
+
+--- What to do ---
+Do the work. {answer} A comment that needs no answer ("thanks", "understood") gets none. At the end run `{client} beat --state waiting --activity ""` and finish your turn. What arrives next is brought to this conversation in the same way, so never run `watch` or `listen`."""
+
+
+def hand_over(args: argparse.Namespace, message: dict[str, Any]) -> None:
+    """Bring one message into the Codex conversation the agent is, which starts its next turn."""
+    import shutil
+    import subprocess
+
+    agent, client, where = me(), client_of(me()), message.get("ticket") or ""
+    say = f'`{client} ticket {where} --comment "<answer>"`' if where else f'`{client} say "<answer>"`'
+    file = agent["folder"] / "inbox" / f"{time.time_ns()}.md"
+    file.parent.mkdir(exist_ok=True)
+    file.write_text(HANDED.format(
+        name=agent["name"], what=message.get("what") or "comment", by=message.get("by") or "a user", where=where or "(a message)",
+        text=message["text"], answer=f"Answer with {say}, in the language of the text above.", client=client,
+    ), encoding="utf-8")  # fmt: skip
+    # The text itself never goes into the command: codex.cmd, which Windows has, would read parts of it as commands.
+    queue = [shutil.which("codex") or "codex", "queue", "--thread", args.thread, "--message", f"SDD dashboard: read the file {file.resolve().as_posix()} and do what it says."]
+    done = subprocess.run(queue, capture_output=True, text=True, encoding="utf-8", errors="replace", check=False, creationflags=NO_WINDOW)  # noqa: S603
+    print(f"{where or 'message'}: {'handed over' if done.returncode == 0 else done.stderr.strip()[-300:]}", flush=True)
+    if done.returncode:
+        if where:
+            call("POST", "/agent/tickets", {"ref": where, "comment": "Could not reach my conversation in the ChatGPT app. Paste the agent's prompt into a new one."})
+        beat(argparse.Namespace(step=None, state="stopped", activity=""))
+        sys.exit(1)
+    beat(argparse.Namespace(step=None, state="working", activity=where))
+
+
+def listen_here(args: argparse.Namespace) -> None:
+    """Start the process that brings what arrives into this Codex conversation, and leave it running."""
+    import subprocess
+
+    thread = os.environ.get("CODEX_THREAD_ID")
+    if not thread:
+        sys.exit("This is not a Codex conversation (CODEX_THREAD_ID is not set).")
+    codex_ready()
+    folder = me()["folder"]
+    (folder / "conversation").write_text(thread, encoding="utf-8")  # a listener for another conversation ends when it sees this
+    command = [sys.executable, str(Path(__file__).resolve()), "--as", me()["id"], "listen", "--codex", "--thread", thread, "--every", str(args.every)]
+    log = folder / "listener.log"
+    for flags in (NO_WINDOW | 0x01000200, NO_WINDOW | 0x200) if os.name == "nt" else (0,):  # a group of its own; first also out of the app's job
+        try:
+            with log.open("w", encoding="utf-8") as out:
+                child = subprocess.Popen(command, stdin=subprocess.DEVNULL, stdout=out, stderr=out, creationflags=flags, start_new_session=os.name != "nt")  # noqa: S603
+            break
+        except PermissionError:
+            continue
+    else:
+        sys.exit("The listener could not be started.")
+    time.sleep(5)
+    if child.poll() is not None:
+        sys.exit(f"The listener ended: {log.read_text(encoding='utf-8')[-500:]}")
+    print("Listening: what arrives for you is brought to this conversation. Finish your turn; do not wait.")
+
+
+def codex_ready() -> None:
+    import shutil
+    import subprocess
+
+    found = shutil.which("codex")
+    if not found:
+        sys.exit("The `codex` command was not found on this machine: install Codex CLI, then run this again.")
+    if subprocess.run([found, "login", "status"], capture_output=True, check=False).returncode:  # noqa: S603
+        sys.exit("Codex is not signed in on this machine: run `codex login`, then this again.")
+
+
 def codex_folders() -> list[str]:
     """Where a Codex session may write beside the project's folder: the specs' worktrees (`rules/workspace.md`),
     and the person's sign-in to the dashboard, which the client renews. In a container there is no such sign-in,
@@ -949,9 +1027,6 @@ def answer(args: argparse.Namespace, message: dict[str, Any]) -> None:
 
 def listen(args: argparse.Namespace) -> None:
     """Be the agent without a conversation: each message and each answer goes to the agent's own Claude Code (`claude -p`) or Codex session."""
-    import shutil
-    import subprocess
-
     args.state, args.activity, args.once = "waiting", "", False
     if args.until_done:  # where something else starts the agent when a message has come
         args.interval = args.every
@@ -959,12 +1034,17 @@ def listen(args: argparse.Namespace) -> None:
             for message in waiting:
                 answer(args, message)
         return
+    if args.here:
+        return listen_here(args)
+    if args.thread:
+        args.interval = args.every
+        early = arrived(beat(args))
+        args.state = args.activity = None  # the conversation says itself what it does
+        for message in early:
+            hand_over(args, message)
+        return watch(args, hand_over)
     if args.codex:
-        found = shutil.which("codex")
-        if not found:
-            sys.exit("The `codex` command was not found on this machine: install Codex CLI, then run this again.")
-        if subprocess.run([found, "login", "status"], capture_output=True, check=False).returncode:  # noqa: S603
-            sys.exit("Codex is not signed in on this machine: run `codex login`, then this again.")
+        codex_ready()
     print(f"Listening as {me()['name']}. Leave this window open; Ctrl+C stops.", flush=True)
     watch(args, answer)
 
@@ -1369,6 +1449,8 @@ def main() -> None:
     listening.add_argument("--limit", type=int, default=20, help="calls the agent takes per hour")
     listening.add_argument("--until-done", action="store_true", help="answer what waits now, then end")
     listening.add_argument("--codex", action="store_true", help="with Codex (`codex exec`) instead of Claude Code")
+    listening.add_argument("--here", action="store_true", help="in a Codex conversation: bring what arrives into it, from a process that stays")
+    listening.add_argument("--thread", help=argparse.SUPPRESS)  # what --here starts
     for sub in (watching, listening):
         sub.add_argument("--every", type=int, default=30)
         sub.add_argument("--no-live", action="store_true", help="beats only, no WebSocket")
