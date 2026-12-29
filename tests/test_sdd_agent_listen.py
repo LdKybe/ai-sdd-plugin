@@ -17,7 +17,7 @@ CLAUDE = f"""#!{sys.executable}
 import json, os, sys
 with open(os.environ["CALLS"], "a", encoding="utf-8") as file:
     file.write(json.dumps([*sys.argv[1:], sys.stdin.read()]) + "\\n")
-print("-")
+print(os.environ.get("EVENTS") or "-")
 sys.exit(int(os.environ["CODE"]))
 """
 
@@ -59,19 +59,20 @@ class Models(unittest.TestCase):
         claude.parent.mkdir()
         claude.write_text(CLAUDE, encoding="utf-8")
         claude.chmod(claude.stat().st_mode | stat.S_IXUSR)
+        (claude.parent / "codex").symlink_to(claude)
 
     def called(self, model: str | None, code: int = 0) -> str | None:
         """The model one call of the agent passes to Claude Code."""
         argv = self.call(model, code)
         return argv[argv.index("--model") + 1] if "--model" in argv else None
 
-    def call(self, model: str | None, code: int = 0) -> list[str]:
+    def call(self, model: str | None, code: int = 0, *more: str) -> list[str]:
         """What one call of the agent starts Claude Code with; the prompt is the last."""
         Dashboard.model, Dashboard.waiting = model, [{"ticket": "SDD-1", "by": "dana", "text": "@one Go"}]
         calls = self.top / "calls"
         env = {name: value for name, value in os.environ.items() if name != "SDD_HOME"}
         env |= {"HOME": str(self.top), "CALLS": str(calls), "CODE": str(code), "PATH": f"{self.top / 'bin'}{os.pathsep}{os.environ['PATH']}"}
-        listen = [sys.executable, str(CLIENT), "listen", "--until-done"]
+        listen = [sys.executable, str(CLIENT), "listen", "--until-done", *more]
         done = subprocess.run(listen, cwd=self.top, env=env, capture_output=True, text=True, timeout=60)
         self.assertEqual(done.returncode, 0, done.stderr)
         return json.loads(calls.read_text(encoding="utf-8").splitlines()[-1])
@@ -87,6 +88,16 @@ class Models(unittest.TestCase):
         self.assertEqual(self.called("", code=1), "default")
         self.assertEqual(self.called(""), "default")
         self.assertIsNone(self.called(""))
+
+    def test_codex_names_its_session_and_goes_on_in_it(self) -> None:
+        events = [{"type": "thread.started", "thread_id": "t-1"}, {"type": "item.completed", "item": {"type": "agent_message", "text": "-"}}]
+        os.environ["EVENTS"] = "\n".join(json.dumps(event) for event in events)
+        self.addCleanup(os.environ.pop, "EVENTS")
+        first, second = self.call("", 0, "--codex"), self.call("", 0, "--codex")
+        self.assertEqual((first[:2], second[:2]), (["exec", "--approve-for-me"], ["exec", "resume"]))
+        self.assertIn("agents/kiro-validator.md` and follow it", first[-1])
+        self.assertNotIn("t-1", first)
+        self.assertEqual(second[-3:-1], ["t-1", "-"])
 
     def test_only_a_new_session_of_the_orchestrator_is_told_to_load_its_skill(self) -> None:
         file = self.folder / "agent.json"
