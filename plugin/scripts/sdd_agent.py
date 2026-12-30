@@ -328,7 +328,7 @@ def login(args: argparse.Namespace) -> None:
     if had and not args.again:
         try:  # signed in already: once per machine is enough, whichever agent or folder asks
             renew(api, had)
-            return print("Already signed in on this machine. `join --api <address> --agent <agent id>` connects each agent you own.")
+            return None if getattr(args, "quiet", False) else print("Already signed in on this machine. `join --api <address> --agent <agent id>` connects each agent you own.")
         except ConnectionError as error:
             sys.exit(f"The sign-in service could not be reached ({error}). The sign-in on this machine is kept; try again.")
         except ValueError:
@@ -767,7 +767,8 @@ def watch(args: argparse.Namespace, handle: Any = None) -> None:
             try:
                 if line is None and result.get("live") and not args.no_live:
                     line = Line(result["live"])
-                    print(json.dumps({"kind": "live", "listening": True}), file=sys.stderr, flush=True)
+                    if not handle:
+                        print(json.dumps({"kind": "live", "listening": True}), file=sys.stderr, flush=True)
                 if line is not None and line.wait(until):
                     continue
             except (OSError, ValueError, KeyError) as error:
@@ -906,6 +907,68 @@ def codex_said(events: str) -> tuple[str, str]:
     return name, text
 
 
+PRODUCTS = {"claude": "Claude Code", "codex": "Codex"}
+SIGN_IN = {"claude": (("auth", "status"), ("auth", "login")), "codex": (("login", "status"), ("login",))}
+SIGNED_OUT = re.compile(r"/login\b|codex login|(?:sign|log) in again", re.IGNORECASE)  # what the two say when a sign-in has ended
+
+
+def program_signed_in(program: str) -> bool:
+    """Whether Claude Code or Codex says that it is signed in. Only its exit code is looked at."""
+    import shutil
+    import subprocess
+
+    try:
+        return not subprocess.run([shutil.which(program) or program, *SIGN_IN[program][0]], stdin=subprocess.DEVNULL, capture_output=True, timeout=60, check=False).returncode  # noqa: S603
+    except (OSError, subprocess.SubprocessError):
+        return False
+
+
+def program_sign_in(program: str, say: Any, ended: bool = False, wait: float = 600) -> bool:
+    """See that Claude Code or Codex is signed in. When it is not (or its sign-in has `ended`), its own sign-in opens
+    the browser, once for all agents of this machine. The sign-in stays between the person and that program."""
+    import shutil
+    import subprocess
+
+    if not ended and program_signed_in(program):
+        return True
+    until = time.monotonic() + wait
+    file = Path.home() / ".sdd" / f"sign-in-{program}.lock"
+    file.parent.mkdir(exist_ok=True)
+    lock = hold(file)
+    if not lock:  # another agent has the browser open: its sign-in is this one's too
+        while time.monotonic() < until:
+            time.sleep(2)
+            if lock := hold(file):
+                lock.close()
+                return program_signed_in(program)
+        return False
+    command = " ".join((program, *SIGN_IN[program][1]))
+    say(f"{PRODUCTS[program]} is not signed in. Allow it in the browser that opens now. (If none opens, run `{command}` in another terminal.)")
+    child = None
+    try:
+        child = subprocess.Popen([shutil.which(program) or program, *SIGN_IN[program][1]], stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)  # noqa: S603
+        look = time.monotonic() + 5
+        while time.monotonic() < until and child.poll() is None:
+            time.sleep(0.5)
+            if not ended and time.monotonic() > look:  # it may have been done in another terminal
+                look = time.monotonic() + 5
+                if program_signed_in(program):
+                    break
+        done = child.poll() == 0 or program_signed_in(program) and not ended
+    except OSError:
+        done = False
+    finally:
+        if child and child.poll() is None:
+            if os.name == "nt":  # the program is below a .cmd, which would end alone
+                subprocess.run(["taskkill", "/T", "/F", "/PID", str(child.pid)], capture_output=True, check=False)  # noqa: S603, S607
+            else:
+                child.terminate()
+            child.wait()
+        lock.close()
+    say(f"{PRODUCTS[program]} is signed in." if done else f"{PRODUCTS[program]} is still not signed in.")
+    return done
+
+
 def codex_ready() -> None:
     import shutil
     import subprocess
@@ -931,6 +994,12 @@ def codex_folders() -> list[str]:
     return ["--config", f"sandbox_workspace_write.writable_roots=[{listed}]"]
 
 
+def in_short(text: str) -> str:
+    """One line of a comment, for the terminal."""
+    line = " ".join(text.split())
+    return line if len(line) <= 100 else f"{line[:100]}…"
+
+
 def answer(args: argparse.Namespace, message: dict[str, Any]) -> None:
     """Give one message to this agent's own Claude Code (or Codex) session, and post what it prints where the message came from."""
     import shutil
@@ -939,7 +1008,7 @@ def answer(args: argparse.Namespace, message: dict[str, Any]) -> None:
 
     agent = me()
     where = message.get("ticket") or ""
-    print(f"<- {where} ({message.get('by', '')}): {message['text'][:200]}", flush=True)
+    print(f"<- {where} ({message.get('by', '')}): {in_short(message['text'])}", flush=True)
     counted = agent["folder"] / "runs.json"  # on disk: `--until-done` is a new process each time
     try:
         recent = [at for at in json.loads(counted.read_text(encoding="utf-8")) if at > time.time() - 3600]
@@ -995,6 +1064,7 @@ def answer(args: argparse.Namespace, message: dict[str, Any]) -> None:
                     pass
 
         threading.Thread(target=keep, daemon=True).start()
+        signed_out = signed_in = False
         try:
             done = subprocess.run(command, input=prompt, capture_output=True, text=True, encoding="utf-8", timeout=args.timeout, check=False)  # noqa: S603
             said = done.stdout.strip()
@@ -1003,7 +1073,15 @@ def answer(args: argparse.Namespace, message: dict[str, Any]) -> None:
                 if name:
                     session.write_text(name, encoding="utf-8")
             text = said or f"No answer could be made.\n\n{done.stderr.strip()[-500:]}"
-            if done.returncode != 0 and not said:
+            signed_out = done.returncode != 0 and (bool(SIGNED_OUT.search(f"{said}\n{done.stderr}")) or not program_signed_in(program))
+            if signed_out:  # what the program says about it is no answer
+                if not resumed:
+                    session.unlink(missing_ok=True)
+                # Where nobody sits (a container), and after one sign-in for this message, no browser is opened.
+                if not args.until_done and not message.get("again"):
+                    signed_in = program_sign_in(program, lambda line: print(line, flush=True), ended=program_signed_in(program))
+                text = f"Could not answer: {PRODUCTS[program]} is not signed in on {socket.gethostname()}. Sign in there, then call again."
+            elif done.returncode != 0 and not said:
                 session.unlink(missing_ok=True)  # the next call starts a new session
             elif done.returncode == 0 and not model:
                 used.unlink(missing_ok=True)
@@ -1012,6 +1090,8 @@ def answer(args: argparse.Namespace, message: dict[str, Any]) -> None:
         except OSError as error:
             text = f"No answer could be made ({error})."
         busy.set()
+        if signed_in:
+            return answer(args, message | {"again": True})
         told(state="waiting", activity="")
     if text.strip() in ("-", ""):
         print("-> (no answer needed)", flush=True)
@@ -1019,7 +1099,7 @@ def answer(args: argparse.Namespace, message: dict[str, Any]) -> None:
         call("POST", "/agent/tickets", {"ref": where, "comment": send_pictures(text, where)})
     else:
         call("POST", "/agent/messages", {"text": text})
-    print(f"-> {text[:200]}", flush=True)
+    print(f"-> {in_short(text)}", flush=True)
     if LATER:
         answer(args, LATER.pop(0))
 
@@ -1273,8 +1353,10 @@ def ask_claude(*command: str, folder: Path) -> str:
     import subprocess
 
     done = subprocess.run([shutil.which("claude") or "claude", "plugin", *command], cwd=folder, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, encoding="utf-8", errors="replace", check=False)  # noqa: S603
-    if done.returncode or command[0] != "list":
+    if done.returncode:
         print(done.stdout.strip(), flush=True)
+    elif command[0] != "list" and isinstance(sys.stdout, Logged):  # long, and nothing to act on
+        sys.stdout.file.write(done.stdout)
     if done.returncode:
         sys.exit(f"Failed (exit code {done.returncode}): claude plugin {' '.join(command)}")
     return done.stdout
@@ -1321,12 +1403,16 @@ def everywhere() -> None:
 
 def alone(args: argparse.Namespace, agent: dict[str, Any]) -> None:
     """One agent in this terminal."""
+    import shutil
     import signal
     import subprocess
 
     join(argparse.Namespace(api=args.api, agent=agent["id"]))
     base = home()
     assert base is not None  # noqa: S101
+    program = "codex" if agent["engine"] == "codex" else "claude"
+    if shutil.which(program) and not program_sign_in(program, lambda line: print(line, flush=True)):
+        sys.exit(1)
     signal.signal(signal.SIGINT, lambda *_: None)  # Ctrl+C is for `listen`, which ends by it
     listener = [sys.executable, str(base / "sdd_agent.py"), "--as", agent["id"], "listen", *(["--codex"] if agent["engine"] == "codex" else [])]
     child = subprocess.Popen(listener, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, encoding="utf-8", errors="replace")  # noqa: S603
@@ -1367,7 +1453,7 @@ def log(command: str) -> None:
 
 def sign_in(args: argparse.Namespace) -> None:
     if urllib.parse.urlsplit(args.api).hostname not in ("localhost", "127.0.0.1"):  # nothing checks a sign-in there
-        login(argparse.Namespace(api=args.api, site=args.site, usage_key=args.usage_key, again=False, no_browser=False, wait=600, sign_in="", client=""))
+        login(argparse.Namespace(api=args.api, site=args.site, usage_key=args.usage_key, again=False, no_browser=False, wait=600, sign_in="", client="", quiet=True))
 
 
 def installed(folder: str) -> Path:
@@ -1451,6 +1537,7 @@ def up(args: argparse.Namespace) -> None:
     elsewhere: set[str] = set()
     left_out: set[str] = set()  # agents that ran on another machine
     missing: set[str] = set()  # agents whose program is not here
+    signed: dict[str, bool | None] = {}  # whether a program is signed in; None while that is being seen to
     wanted: dict[str, dict[str, Any]] = {}
 
     def say(name: str, text: str) -> None:
@@ -1458,13 +1545,17 @@ def up(args: argparse.Namespace) -> None:
 
     def pass_on(name: str, child: subprocess.Popen[str]) -> None:
         for line in child.stdout or ():
-            say(name, line.rstrip())
+            if line.strip():
+                say(name, "Ready." if line.startswith("Listening as ") else line.rstrip())
 
     def again(agent: str) -> None:
         wait = min(300, 5 * 2 ** failed.get(agent, 0))
         failed[agent] = failed.get(agent, 0) + 1
         due[agent] = time.monotonic() + wait
         say(wanted[agent]["name"], f"Trying again in {wait} seconds.")
+
+    def see_to(program: str) -> None:
+        signed[program] = program_sign_in(program, lambda line: print(line, flush=True))
 
     def start(one: dict[str, Any]) -> None:
         program = "codex" if one["engine"] == "codex" else "claude"
@@ -1477,6 +1568,14 @@ def up(args: argparse.Namespace) -> None:
                 say(one["name"], f"Not started: the `{program}` command was not found on this machine. Install it, and the agent starts here within 30 seconds: {INSTALLERS[program]}")
             return
         missing.discard(one["id"])
+        if not signed.get(program):
+            if program not in signed:  # beside this loop: the agents of the other program need not wait
+                signed[program] = None
+                threading.Thread(target=see_to, args=(program,), daemon=True).start()
+            elif signed[program] is False:  # the browser was opened once; from now on only look
+                signed.pop(program) if program_signed_in(program) else None
+            due[one["id"]] = time.monotonic() + (1 if signed.get(program, None) is None else 30)
+            return
         if one["id"] not in begun:
             try:
                 with contextlib.redirect_stdout(io.StringIO()):
