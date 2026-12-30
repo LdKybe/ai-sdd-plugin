@@ -18,3 +18,8 @@ This covers only the parts listed here. It is not a license for the whole reposi
 - License: MIT, full text in [`plugin/skills/grilling/LICENSE`](plugin/skills/grilling/LICENSE)
 - Applies to: `plugin/skills/grilling/SKILL.md`, copied unchanged
 - Japanese translation: `docs/ja/skills/grilling/SKILL.md`
+
+## The screens of the skill `view`
+
+- `plugin/view/` is built from the dashboard's repository together with the npm packages that [`plugin/view/LICENSES.md`](plugin/view/LICENSES.md) lists, each with its license
+- The fonts Geist and Geist Mono in `plugin/view/assets/` (https://github.com/vercel/geist-font): SIL Open Font License 1.1, full text in [`plugin/licenses/geist.LICENSE`](plugin/licenses/geist.LICENSE)
