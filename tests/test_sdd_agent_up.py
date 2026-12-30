@@ -265,6 +265,16 @@ class Up(unittest.TestCase):
             self.assertEqual("could not be updated" in self.out(), not reachable)
         self.assertEqual((self.top / OWN / "path.json").read_text(encoding="utf-8"), kept_path)
 
+    def test_what_a_stopped_join_left_behind_is_no_agent(self) -> None:
+        Dashboard.agents = [agent("one")]
+        left = self.project / ".sdd" / "agents" / "joining-7"  # as versions before 0.35.1 did
+        left.mkdir(parents=True)
+        (left / "agent.json").write_text(json.dumps({"api": self.api, "id": "one"}), encoding="utf-8")
+        window = self.begin(*self.asked("up"))
+        self.until(lambda: "[one] Ready." in self.out())
+        self.stop(window)
+        self.assertEqual([one.name for one in left.parent.iterdir()], ["one"])
+
     def test_a_window_of_an_older_version_makes_room(self) -> None:
         Dashboard.agents = [agent("one")]
         old = self.begin(self.older(), *self.asked("up")[1:])
