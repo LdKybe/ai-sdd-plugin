@@ -1,7 +1,7 @@
 {
   "name": "sdd",
   "displayName": "AI SDD",
-  "version": "0.33.5",
+  "version": "0.34.0",
   "description": "Spec-driven development for a person and AI: skills and roles from discovery to the final validation, reporting to the SDD dashboard when one is connected.",
   "author": { "name": "LdKybe" },
   "repository": "https://github.com/LdKybe/ai-sdd-plugin",
