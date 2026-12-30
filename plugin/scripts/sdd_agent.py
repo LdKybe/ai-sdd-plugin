@@ -167,114 +167,8 @@ def secret_file(folder: Path, name: str, text: str) -> None:
 
 
 def own_folder() -> Path:
-    """What this machine keeps for all projects. On Windows in the person's local application data, but for a Python
-    from the Microsoft Store, which would write to a private copy there that no other program sees. `start.ps1` of
-    the dashboard follows the same rule."""
-    if os.name == "nt" and "windowsapps" not in sys.base_prefix.lower():
-        return Path(os.environ.get("LOCALAPPDATA") or Path.home() / "AppData" / "Local") / "ai-sdd-dashboard"
-    return Path.home() / ".sdd"
-
-
-def former_folder() -> Path | None:
-    """Where versions before 0.34 kept that on Windows, while something is left of it."""
-    old = Path.home() / ".sdd"
-    return old if old != own_folder() and old.is_dir() else None
-
-
-OWN_FILES = ("projects.json", "path.json", "start.log", "logins/*.json")
-LINK = r"Software\Classes\sdd\shell\open\command"
-
-
-def remove_folder(folder: Path) -> None:
-    import shutil
-    import stat
-
-    def writable(remove: Any, path: str, _: Any) -> None:
-        try:  # git writes its files read-only
-            os.chmod(path, stat.S_IWRITE)
-            remove(path)
-        except OSError:
-            pass
-
-    shutil.rmtree(folder, onerror=writable)
-
-
-def bring_over() -> None:
-    """Copy what an earlier version kept in the home folder, and lead the dashboard's button to the copy. The files
-    stay there until `clear_former`: an agent of that version may still run on them."""
-    import shutil
-
-    old, new = former_folder(), own_folder()
-    if not old:
-        return
-    for file in [file for pattern in OWN_FILES for file in old.glob(pattern)]:
-        to = new / file.relative_to(old)
-        try:
-            if not to.exists():
-                to.parent.mkdir(parents=True, exist_ok=True)
-                part = to.with_name(f"{to.name}.{os.getpid()}")
-                shutil.copy2(file, part)
-                part.replace(to)
-        except OSError:
-            pass  # in use: the next command brings it
-    if (old / "plugin" / ".git").is_dir() and not (new / "plugin").exists():
-        part = new / f"plugin.{os.getpid()}"
-        try:
-            shutil.copytree(old / "plugin", part)
-            part.replace(new / "plugin")
-        except OSError:
-            remove_folder(part)
-    if not (fetched() / "scripts" / "sdd_agent.py").is_file():
-        return
-    try:
-        import winreg
-
-        with winreg.OpenKey(winreg.HKEY_CURRENT_USER, LINK, 0, winreg.KEY_READ | winreg.KEY_WRITE) as key:
-            command = str(winreg.QueryValueEx(key, "")[0])
-            moved = re.sub(re.escape(str(old / "plugin")), lambda _: str(new / "plugin"), command, flags=re.IGNORECASE)
-            if moved != command:
-                winreg.SetValueEx(key, "", 0, winreg.REG_SZ, moved)
-    except (OSError, ImportError):
-        pass  # no button was set up
-
-
-def clear_former() -> None:
-    """Remove from the home folder what this script made there, once nothing runs that may use it."""
-    old = former_folder()
-    if not old or any(re.search(r"sdd_agent\.py\W+(?:up|setup|--as\W+\S+\W+(?:listen|watch))\b", line) for _, line in scripts_running()):
-        return
-    for one in known_places().values():  # a project's copy of the earlier version would look for the sign-in there
-        copy = Path(one.get("folder") or "") / ".sdd" / "sdd_agent.py"
-        try:
-            if one.get("folder") and copy.is_file() and copy.read_bytes() != Path(__file__).read_bytes():
-                copy.write_bytes(Path(__file__).read_bytes())
-        except OSError:
-            return
-    if (old / "plugin" / ".git").is_dir():
-        remove_folder(old / "plugin")
-    # The script itself, which the first versions put there, is a project's when the home folder was joined as one.
-    more = ("sign-in-*.lock", *(() if (old / "agents").exists() else ("sdd_agent.py",)))
-    for file in [file for pattern in (*OWN_FILES, *more) for file in old.glob(pattern)]:
-        try:
-            file.unlink()
-        except OSError:
-            pass
-    for folder in (old / "logins", old):
-        try:
-            folder.rmdir()  # only when it is empty
-        except OSError:
-            pass
-
-
-def go_on_in_own_folder() -> None:
-    """When this is the copy in the home folder, run the one that `bring_over` made of it instead."""
-    import signal
-    import subprocess
-
-    old, script = former_folder(), fetched() / "scripts" / "sdd_agent.py"
-    if old and old.resolve() in Path(__file__).resolve().parents and script.is_file():
-        signal.signal(signal.SIGINT, lambda *_: None)  # Ctrl+C is for the other one
-        sys.exit(subprocess.Popen([sys.executable, str(script), *sys.argv[1:]]).wait())  # noqa: S603
+    """What this machine keeps for all projects. `start.ps1` and `start.sh` of the dashboard name the same one."""
+    return Path(os.environ.get("LOCALAPPDATA") or Path.home() / ".local" / "share") / "ai-sdd-dashboard"
 
 
 def login_file(api: str) -> Path:
@@ -561,8 +455,6 @@ def logout(args: argparse.Namespace) -> None:
     except (ValueError, ConnectionError):
         revoked = False
     login_file(api).unlink(missing_ok=True)
-    if old := former_folder():  # or it would be brought over again
-        (old / "logins" / login_file(api).name).unlink(missing_ok=True)
     print("Signed out." if revoked else "Removed from this machine. The sign-in service could not be reached to revoke it.")
 
 
@@ -1412,6 +1304,8 @@ def setup(args: argparse.Namespace) -> None:
     """What the command from the dashboard runs, in any folder: sign in, find the project's folder, give the project
     the plugin, and start its agents, or the one that is named. It also keeps the folder, for the dashboard's button."""
     args.api, args.site = args.api.strip().rstrip("/"), args.site.strip().rstrip("/")
+    if not fetched().is_dir():
+        sys.exit("The plugin's files are not on this machine. Run the setup command from the dashboard's agents page.")
     sign_in(args)
     page = my_page(args)
     agents = page["agents"]
@@ -1684,24 +1578,20 @@ def fetch(source: str) -> None:
 
 
 def scripts_running() -> list[tuple[int, str]]:
-    """The processes of this script on this machine, but this one and what started it: id and command line."""
+    """The processes of this script on this machine, but this one: id and command line."""
     import subprocess
 
     try:
         if os.name == "nt":
-            asked = "[Console]::OutputEncoding = [Text.Encoding]::UTF8; Get-CimInstance Win32_Process -Filter \"Name LIKE 'py%'\" | ForEach-Object { \"$($_.ProcessId) $($_.ParentProcessId) $($_.CommandLine)\" }"
+            asked = "[Console]::OutputEncoding = [Text.Encoding]::UTF8; Get-CimInstance Win32_Process -Filter \"Name LIKE 'py%'\" | ForEach-Object { \"$($_.ProcessId) $($_.CommandLine)\" }"
             command = ["powershell", "-NoProfile", "-NonInteractive", "-Command", asked]
         else:
-            command = ["ps", "-ww", "-u", str(os.getuid()), "-o", "pid=,ppid=,args="]
+            command = ["ps", "-ww", "-u", str(os.getuid()), "-o", "pid=,args="]
         listed = subprocess.run(command, stdin=subprocess.DEVNULL, capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=60, check=False).stdout  # noqa: S603
     except (OSError, subprocess.SubprocessError):
         return []
-    every = [(int(found.group(1)), int(found.group(2)), found.group(3)) for line in listed.splitlines() if (found := re.match(r"\s*(\d+)\s+(\d+)\s+(.*)", line))]
-    parents, own = {pid: parent for pid, parent, _ in every}, {os.getpid(), os.getppid()}
-    above = os.getppid()
-    while (above := parents.get(above, 0)) and above not in own:
-        own.add(above)
-    return [(pid, line) for pid, _, line in every if pid not in own and re.search(r"\bpy\S*\W.*sdd_agent\.py\b", line, re.IGNORECASE)]
+    found = [line.strip().partition(" ") for line in listed.splitlines() if re.search(r"\bpy\S*\W.*sdd_agent\.py\b", line, re.IGNORECASE)]
+    return [(int(pid), line) for pid, _, line in found if pid.isdigit() and int(pid) != os.getpid()]
 
 
 def stop_process(pid: int) -> None:
@@ -1793,7 +1683,6 @@ def up(args: argparse.Namespace) -> None:
     if not lock:
         sys.exit(f"The agents of {args.project} are started already, in another window on this machine.")
     window.with_suffix(".json").write_text(json.dumps({"pid": os.getpid(), "script": this_script()}), encoding="utf-8")
-    clear_former()
     running: dict[str, subprocess.Popen[str]] = {}
     begun: dict[str, float] = {}  # when an agent was last started
     due: dict[str, float] = {}  # when it may be started (again)
@@ -2347,9 +2236,6 @@ def main() -> None:
     commands.add_parser("agents", help="the running agents of your owner in the project, to hand work to").add_argument("--role")
 
     args = parser.parse_args()
-    bring_over()
-    if args.command in ("setup", "up", "open"):
-        go_on_in_own_folder()
     if args.command == "join":
         return join(args)
     if args.command == "login":
