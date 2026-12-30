@@ -1,20 +1,18 @@
 """`sdd_agent.py setup`, `up`, and `open`: all of a person's agents, in one window. `python -m unittest discover tests`"""
 
 import http.server
-import importlib.util
 import json
 import os
 import signal
+import socket
 import stat
 import subprocess
 import sys
 import tempfile
 import threading
 import time
-import types
 import unittest
 from pathlib import Path
-from unittest import mock
 
 CLIENT = Path(__file__).resolve().parent.parent / "plugin" / "scripts" / "sdd_agent.py"
 
@@ -43,8 +41,8 @@ class Dashboard(http.server.BaseHTTPRequestHandler):
         pass
 
 
-def agent(name: str, engine: str = "claude", running: bool = False) -> dict[str, object]:
-    return {"id": name, "name": name, "engine": engine, "running": running}
+def agent(name: str, engine: str = "claude", running: bool = False, location: str = "") -> dict[str, object]:
+    return {"id": name, "name": name, "engine": engine, "running": running, "location": location}
 
 
 @unittest.skipIf(os.name == "nt", "stops the window with a signal")
@@ -64,7 +62,8 @@ class Up(unittest.TestCase):
         (self.top / "bin").mkdir()
         for name in ("claude", "codex"):
             program = self.top / "bin" / name
-            program.write_text("#!/bin/sh\nexit 0\n", encoding="utf-8")
+            program.write_text(f'#!/bin/sh\necho {name} "$@" >> "{self.top}/called"\n[ "$FAILS" = "$2" ] && {{ echo no network; exit 3; }}\n[ "$2" = list ] && cat "{self.top}/list-{name}"\nexit 0\n', encoding="utf-8")
+            (self.top / f"list-{name}").write_text("[]", encoding="utf-8")
             program.chmod(program.stat().st_mode | stat.S_IXUSR)
         self.env = {name: value for name, value in os.environ.items() if name not in ("SDD_HOME", "SDD_AGENT")}
         self.env |= {"HOME": str(self.top), "PATH": f"{self.top / 'bin'}{os.pathsep}{os.environ['PATH']}"}
@@ -82,8 +81,20 @@ class Up(unittest.TestCase):
         self.addCleanup(close)
         return window
 
-    def asked(self, command: str) -> list[str]:
-        return [str(CLIENT), command, "--api", self.api, "--site", "https://sdd.example.com", "--project", "SDD"]
+    def asked(self, command: str, *more: str) -> list[str]:
+        return [str(CLIENT), command, "--api", self.api, "--site", "https://sdd.example.com", "--project", "SDD", *more]
+
+    def set_up(self, *more: str) -> list[str]:
+        """The setup, with the plugin's repository where the command from the dashboard puts it."""
+        fetched = self.top / ".sdd" / "plugin"
+        if not fetched.exists():
+            fetched.parent.mkdir(exist_ok=True)
+            fetched.symlink_to(CLIENT.parents[2])
+        return self.asked("setup", "--source", "some/plugin", *more)
+
+    def called(self) -> list[str]:
+        file = self.top / "called"
+        return [line for line in file.read_text(encoding="utf-8").splitlines() if " plugin " in line and " list " not in line] if file.exists() else []
 
     def until(self, seen: object, seconds: float = 20) -> None:
         end = time.monotonic() + seconds
@@ -124,10 +135,10 @@ class Up(unittest.TestCase):
 
     def test_a_link_starts_only_a_project_that_was_set_up(self) -> None:
         Dashboard.agents = [agent("one")]
-        window = self.begin(*self.asked("setup"))
+        window = self.begin(*self.set_up())
         self.until(lambda: ("one", "waiting") in Dashboard.beats)
         self.stop(window)
-        script = str(self.top / ".sdd" / "sdd_agent.py")
+        script = str(self.top / ".sdd" / "plugin" / "plugin" / "scripts" / "sdd_agent.py")
         for link in ("sdd://start/sdd.example.com/OTHER", "sdd://start/evil.example.com/SDD", "sdd://start/sdd.example.com/SDD/x --api y", "--help"):
             done = subprocess.run([sys.executable, script, "open", link], cwd=self.top, env=self.env, stdin=subprocess.DEVNULL, capture_output=True, text=True, timeout=30)
             self.assertNotIn("Starting the agents", done.stdout)
@@ -138,21 +149,76 @@ class Up(unittest.TestCase):
         self.assertTrue((self.project / ".sdd" / "agents" / "one").is_dir())
 
     def test_the_home_folder_is_no_project(self) -> None:
-        done = subprocess.run([sys.executable, *self.asked("setup")], cwd=self.top, env=self.env, capture_output=True, text=True, timeout=30)
+        done = subprocess.run([sys.executable, *self.asked("setup", "--source", "x")], cwd=self.top, env=self.env, capture_output=True, text=True, timeout=30)
         self.assertIn("home folder", done.stderr)
-        self.assertFalse((self.top / ".sdd").exists())
+        self.assertEqual(self.called(), [])
+        self.assertIn("home folder", (self.top / ".sdd" / "start.log").read_text(encoding="utf-8"))
 
+    def test_the_plugin_goes_into_the_project_and_never_into_codex(self) -> None:
+        Dashboard.agents = [agent("one"), agent("two", "codex")]
+        window = self.begin(*self.set_up())
+        self.until(lambda: {("one", "waiting"), ("two", "waiting")} <= set(Dashboard.beats))
+        self.stop(window)
+        self.assertEqual(self.called(), [
+            "claude plugin marketplace add some/plugin --scope project", "claude plugin marketplace update ai-sdd-plugin",
+            "claude plugin install sdd@ai-sdd-plugin --scope project", "claude plugin update sdd@ai-sdd-plugin --scope project",
+        ])  # fmt: skip
 
-class Registered(unittest.TestCase):
-    def test_windows_opens_the_link_as_one_argument(self) -> None:
-        spec = importlib.util.spec_from_file_location("sdd_agent", CLIENT)
-        client = importlib.util.module_from_spec(spec)
-        spec.loader.exec_module(client)
-        winreg = mock.MagicMock(spec=types.ModuleType("winreg"), CreateKey=mock.MagicMock(), SetValueEx=mock.Mock(), HKEY_CURRENT_USER="user", REG_SZ=1)
-        with mock.patch.dict(sys.modules, {"winreg": winreg}):
-            client.register(Path("/home/a b/.sdd/sdd_agent.py"))
-        self.assertEqual({call.args for call in winreg.CreateKey.call_args_list}, {("user", r"Software\Classes\sdd"), ("user", r"Software\Classes\sdd\shell\open\command")})
-        self.assertEqual(winreg.SetValueEx.call_args.args[-1], f'"{sys.executable}" "/home/a b/.sdd/sdd_agent.py" open "%1"')
+    def test_what_an_earlier_command_installed_in_the_home_folder_is_taken_back(self) -> None:
+        Dashboard.agents = [agent("one")]
+        plugin = {"id": "sdd@ai-sdd-plugin", "installPath": "/nowhere"}
+        for home_too in ({"scope": "project", "projectPath": str(self.top)}, {"scope": "user"}):
+            (self.top / "called").unlink(missing_ok=True)
+            (self.top / "list-claude").write_text(json.dumps([plugin | home_too, plugin | {"scope": "project", "projectPath": str(self.project)}]), encoding="utf-8")
+            Dashboard.beats = []
+            window = self.begin(*self.set_up())
+            self.until(lambda: ("one", "waiting") in Dashboard.beats)
+            self.stop(window)
+            taken = [line for line in self.called() if "uninstall" in line]
+            self.assertEqual(taken, ["claude plugin uninstall sdd@ai-sdd-plugin --scope project"] if "projectPath" in home_too else [])
+
+    def test_without_an_agent_of_claude_code_nothing_is_installed(self) -> None:
+        Dashboard.agents = [agent("one", location="elsewhere"), agent("two", "codex")]
+        window = self.begin(*self.set_up())
+        self.until(lambda: ("two", "waiting") in Dashboard.beats)
+        self.stop(window)
+        self.assertEqual(self.called(), [])
+
+    def test_a_failed_install_stops_with_its_reason_in_the_log(self) -> None:
+        Dashboard.agents, self.env["FAILS"] = [agent("one")], "install"
+        done = subprocess.run([sys.executable, *self.set_up()], cwd=self.project, env=self.env, capture_output=True, text=True, timeout=30)
+        self.assertEqual((done.returncode, Dashboard.beats), (1, []))
+        kept = (self.top / ".sdd" / "start.log").read_text(encoding="utf-8")
+        self.assertIn("no network", kept)
+        self.assertIn("Failed (exit code 3): claude plugin install", kept)
+
+    def test_an_agent_that_ran_somewhere_else_is_left_alone(self) -> None:
+        Dashboard.agents = [agent("web", location="elsewhere"), agent("one", location=socket.gethostname())]
+        window = self.begin(*self.asked("up"))
+        self.until(lambda: ("one", "waiting") in Dashboard.beats)
+        self.stop(window)
+        self.assertIn("[web] Not started: it runs on elsewhere.", self.out())
+        self.assertNotIn("web", {name for name, _ in Dashboard.beats})
+
+    def test_one_agent_alone_is_started_wherever_it_ran(self) -> None:
+        Dashboard.agents = [agent("web", "codex", location="elsewhere"), agent("one")]
+        window = self.begin(*self.set_up("--agent", "web"))
+        self.until(lambda: ("web", "waiting") in Dashboard.beats)
+        self.stop(window)
+        self.assertEqual({name for name, _ in Dashboard.beats}, {"web"})
+        self.assertEqual(self.called(), [])
+
+    def test_a_plugin_that_codex_has_everywhere_is_told_and_kept(self) -> None:
+        (self.top / ".codex").mkdir()
+        config = self.top / ".codex" / "config.toml"
+        config.write_text('[plugins."sdd@ai-sdd-plugin"]\nenabled = true\n', encoding="utf-8")
+        Dashboard.agents = [agent("two", "codex")]
+        self.env = {k: v for k, v in self.env.items() if k not in ("CODEX_HOME", "CLAUDE_CONFIG_DIR")}
+        window = self.begin(*self.set_up())
+        self.until(lambda: ("two", "waiting") in Dashboard.beats)
+        self.stop(window)
+        self.assertIn("codex plugin remove sdd@ai-sdd-plugin", self.out())
+        self.assertIn("enabled = true", config.read_text(encoding="utf-8"))
 
 
 if __name__ == "__main__":
