@@ -22,7 +22,7 @@ The proposals do not hold up the spec: it is reflected and archived whether or n
 
 ## Asking the user
 
-Whoever talks with the user (the orchestrator, or a spec manager the user opened directly) shows every proposal in full and asks which ones to apply; applying none is a valid answer. When the user answers, start the reflector again for that spec with the proposals, unchanged, and the user's reply, word for word. Without an answer nothing is written.
+Whoever talks with the user (the orchestrator, or a spec manager the user opened directly) shows every proposal in full and asks which ones to apply; applying none is a valid answer. When the user answers, the spec manager starts the reflector again for that spec with the proposals, unchanged, and the user's reply, word for word. Without an answer nothing is written.
 
 A reflector that is an agent of an SDD dashboard asks in a comment on the spec's issue, as `rules/dashboard.md` says, and goes on when the user's comment answers.
 

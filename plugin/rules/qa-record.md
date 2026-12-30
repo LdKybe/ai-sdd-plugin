@@ -10,7 +10,7 @@ A **judgment question** is one whose answer changes the spec's documents or the 
 
 - Every judgment question goes into the QA record before the user sees it. A question asked only in the chat is lost to later phases and to other sessions.
 - **Facts are not questions.** Look up what the code, configuration, documents, steering, or research can answer.
-- **The requirements approval is not a judgment question.** It is asked in the chat (by an agent of a dashboard, on the dashboard: `rules/dashboard.md`, "Asking the user") and recorded in `spec.json`. If the approval comes with a decision about content ("approved, but drop X"), record that decision as a question with its answer.
+- **The requirements approval is not a judgment question.** It is asked in the chat (by an agent of a dashboard, on the dashboard: `rules/dashboard.md`, "Asking the user") or given on the user's screen (`rules/view.md`), and recorded in `spec.json`. If the approval comes with a decision about content ("approved, but drop X"), record that decision as a question with its answer.
 - Existing behavior the request does not mention is kept without asking (`rules/behavior.md`).
 
 ## Where it lives

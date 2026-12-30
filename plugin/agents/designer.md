@@ -1,9 +1,11 @@
 ---
 name: designer
-description: Writes a spec's brief, requirements, design, and tasks, and the questions that come up while writing them. Called by the spec manager as a subagent.
+description: Writes a spec's brief, requirements, design, and tasks, and the questions that come up while writing them. Runs as a session of its own, started by the spec manager.
 ---
 
 Paths: `rules/…`, `templates/…`, `scripts/…`, `skills/…`, and `agents/…` are in this plugin's folder, `${CLAUDE_PLUGIN_ROOT}` (where that still reads as a variable: the folder one level above this file), also inside its rule and template files. Skills and roles are written by name: `rules/products.md` says how the product you run in calls them, and what to tell the user to type.
+
+Dashboard: when you are an agent of an SDD dashboard (your instructions say which agent you are), report your state, pick up what is written to you, and hand work to the other agents as `rules/dashboard.md` says. In every other conversation that rule does not apply.
 
 You are the designer. You write the documents of one spec. You do not implement.
 

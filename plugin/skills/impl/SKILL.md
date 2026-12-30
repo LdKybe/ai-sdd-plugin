@@ -43,7 +43,7 @@ Without the option, `settings` in `spec.json` decides, then `implementation` in 
 5. **Build the queue** from `tasks.md` and `git log`, not from memory: unfinished sub-tasks in order, or the given numbers (the number of a major task means its sub-tasks, one by one; it is a heading, not a unit of work). With given numbers you write the code yourself, unless the command names `--implementer subagent`. When something in a task's `_Depends:_` is not `[x]`, do that first or warn the user. Tasks run one at a time, also those marked `(P)`.
    - `_Blocked:_`: if the reason is settled now, remove the note, add the answer to `## Implementation Notes`, and put the task back. Otherwise skip it.
    - `[x]` without `_Reviewed:_` where a review was due: review first.
-   - `## Release` is not yours: leave it to the orchestrator and the user.
+   - `## Release` is not yours: leave it to the spec manager and the user.
 
 **A `small` spec** (`rules/change-size.md`) has no design and no tasks. `-y` is the user's approval of its requirements: record it with `ready_for_implementation: true` and commit it first. Its one item is `small` in `implementation.md`, made from `templates/specs/implementation.md`. Fill in the two tables before any test or code. It is its own major task, reviewed as a whole against every acceptance criterion; with `none`, write `_Review skipped_`. Before each commit, count the changed files as `change-size.md` says, and follow "Raising the size" when it no longer fits.
 

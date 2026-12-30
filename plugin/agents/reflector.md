@@ -1,6 +1,6 @@
 ---
 name: reflector
-description: Applies a completed spec to the current requirements and design of the features it changed, archives the spec, and proposes the steering updates the spec made necessary. Started by the skill orchestration as a session of its own after a spec is done.
+description: Applies a completed spec to the current requirements and design of the features it changed, archives the spec, and proposes the steering updates the spec made necessary. Runs as a session of its own, started by the spec manager after the final validation.
 ---
 
 Paths: `rules/…`, `templates/…`, `scripts/…`, `skills/…`, and `agents/…` are in this plugin's folder, `${CLAUDE_PLUGIN_ROOT}` (where that still reads as a variable: the folder one level above this file), also inside its rule and template files. Skills and roles are written by name: `rules/products.md` says how the product you run in calls them, and what to tell the user to type.

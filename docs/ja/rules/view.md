@@ -6,14 +6,14 @@
 
 画面は、スペックのフォルダのファイルにすぐに書き込み、コミットはしない:
 
-- **回答**: `qa/Q-<number>.yaml` の `answer`。エージェントが受け入れるまで、質問は `open` のままである(`rules/qa-record.md` の "Receiving answers")。
-- **要件の承認**: `spec.json` の `approvals.requirements.approved: true`。`small` のスペックでは `ready_for_implementation: true` も書き込む。`spec.json` がこの状態で、それがコミットされていない場合は、ユーザーが画面で承認している。これは明確な承認である。スペックマネージャーが、ほかの承認と同じようにコミットする。
+- **回答**: `qa/Q-<number>.yaml` の `answer`。エージェントが受け入れるまで、質問は `open` のままである(`rules/qa-record.md` の「回答を受け取る」)。
+- **要件の承認**: `spec.json` の `approvals.requirements.approved: true`。`small` のスペックでは `ready_for_implementation: true` も書き込む。`spec.json` がこの状態で、それがコミットされていない場合は、ユーザーが画面で承認している。これは明確な承認である。進行管理担当が、ほかの承認と同じようにコミットする。
 
 どちらも、ユーザーの代わりに書き込まない。取り消しもしない。
 
 ## 待機
 
-オーケストレーターが、回答か要件の承認を求めたあと、ターンを終える前に行う:
+全体管理担当が、回答か要件の承認を求めたあと、ターンを終える前に行う:
 
 1. `python <plugin>/scripts/sdd_view.py wait <the spec's folder>` をバックグラウンドで実行する。フォルダは、そのスペックのワークツリーの中の物を指定する。未回答の質問も、未承認の要件もなくなると終了する。
 2. 終了したら、ユーザーが "continue" と言った場合と同じように続ける。
