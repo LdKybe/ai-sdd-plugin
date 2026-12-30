@@ -13,6 +13,7 @@ import sys
 import tempfile
 import threading
 import time
+import types
 import unittest
 from pathlib import Path
 from unittest import mock
@@ -67,7 +68,7 @@ class Up(unittest.TestCase):
         (self.top / "bin").mkdir()
         for name in ("claude", "codex"):
             program = self.top / "bin" / name
-            program.write_text(f'#!/bin/sh\necho {name} "$@" >> "{self.top}/called"\n[ "$FAILS" = "$2" ] && {{ echo no network; exit 3; }}\n[ "$2" = list ] && cat "{self.top}/list-{name}"\nexit 0\n', encoding="utf-8")
+            program.write_text(f'#!/bin/sh\necho {name} "$@" >> "{self.top}/called"\n[ "$FAILS" = "$2" ] && {{ echo no network; exit 3; }}\n[ "$2" = list ] && cat "{self.top}/list-{name}"\n[ "$2" = status ] && [ -e "{self.top}/out-{name}" ] && exit 1\n[ "$2" = login ] && {{ sleep 1; rm "{self.top}/out-{name}"; }}\nexit 0\n', encoding="utf-8")
             (self.top / f"list-{name}").write_text("[]", encoding="utf-8")
             program.chmod(program.stat().st_mode | stat.S_IXUSR)
         self.env = {name: value for name, value in os.environ.items() if name not in ("SDD_HOME", "SDD_AGENT")}
@@ -228,6 +229,16 @@ class Up(unittest.TestCase):
         self.until(lambda: {("one", "waiting"), ("two", "waiting")} <= set(Dashboard.beats))
         self.stop(window)
 
+    def test_a_program_that_is_not_signed_in_is_signed_in_once_and_the_others_do_not_wait(self) -> None:
+        Dashboard.agents = [agent("one"), agent("also"), agent("two", "codex")]
+        (self.top / "out-claude").touch()
+        window = self.begin(*self.asked("up"))
+        self.until(lambda: {("one", "waiting"), ("also", "waiting"), ("two", "waiting")} <= set(Dashboard.beats))
+        self.stop(window)
+        self.assertEqual((self.top / "called").read_text(encoding="utf-8").splitlines().count("claude auth login"), 1)
+        self.assertLess(self.out().index("[two] Ready."), self.out().index("Claude Code is signed in."))
+        self.assertLess(self.out().index("Claude Code is signed in."), self.out().index("[one] Ready."))
+
     def test_a_missing_program_is_told_once_and_the_other_agents_start(self) -> None:
         Dashboard.agents = [agent("one"), agent("two", "codex")]
         (self.top / "bin" / "claude").unlink()
@@ -276,11 +287,49 @@ class Up(unittest.TestCase):
         self.assertIn("enabled = true", config.read_text(encoding="utf-8"))
 
 
+def loaded() -> types.ModuleType:
+    spec = importlib.util.spec_from_file_location("sdd_agent", CLIENT)
+    client = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(client)
+    return client
+
+
+@unittest.skipIf(os.name == "nt", "the stand-in for the program is a shell script")
+class SignedOut(unittest.TestCase):
+    def comment(self, signs_in: bool, **options: object) -> tuple[list[str], int]:
+        """What is posted for a call that finds Claude Code signed out, and how often its sign-in was begun."""
+        client, posted = loaded(), []
+        with tempfile.TemporaryDirectory() as top:
+            folder = Path(top)
+            (folder / "claude").write_text(f'#!/bin/sh\n[ "$1" = auth ] && exec test -e "{top}/in"\ncat >/dev/null\ncase "$*" in *--resume*) echo resumed; exit 1;; esac\n[ -e "{top}/in" ] && echo Hello || {{ echo "Not logged in · Please run /login"; exit 1; }}\n', encoding="utf-8")
+            (folder / "claude").chmod(0o755)
+
+            def sign_in(program: str, say: object, ended: bool = False) -> bool:
+                if signs_in:
+                    (folder / "in").touch()
+                return signs_in
+
+            args = types.SimpleNamespace(**({"codex": False, "limit": 20, "permission_mode": "acceptEdits", "every": 30, "timeout": 30, "until_done": False} | options))
+            begun = mock.Mock(side_effect=sign_in)
+            with mock.patch.dict(os.environ, {"PATH": f"{top}{os.pathsep}{os.environ['PATH']}"}), mock.patch.multiple(
+                client, program_sign_in=begun, me=lambda: {"folder": folder, "id": "one", "name": "one", "role": "validator", "project": "SDD"},
+                told=lambda **state: {}, call=lambda method, path, body: posted.append(body["comment"]), client_of=lambda agent: "sdd"), mock.patch("builtins.print"):  # fmt: skip
+                client.answer(args, {"ticket": "SDD-1", "by": "dana", "text": "Hi"})
+        return posted, begun.call_count
+
+    def test_the_call_is_answered_after_the_sign_in(self) -> None:
+        self.assertEqual(self.comment(True), (["Hello"], 1))
+
+    def test_what_the_program_says_is_not_posted(self) -> None:
+        for options, begun in (({}, 1), ({"until_done": True}, 0)):
+            posted, count = self.comment(False, **options)
+            self.assertEqual((len(posted), count), (1, begun))
+            self.assertIn("Could not answer: Claude Code is not signed in on ", posted[0])
+
+
 class Paths(unittest.TestCase):
     def test_windows_is_asked_where_programs_are_now(self) -> None:
-        spec = importlib.util.spec_from_file_location("sdd_agent", CLIENT)
-        client = importlib.util.module_from_spec(spec)
-        spec.loader.exec_module(client)
+        client = loaded()
         with tempfile.TemporaryDirectory() as top:
             for name in ("machine", "user", "old", "Roaming/npm"):
                 (Path(top) / name).mkdir(parents=True)
