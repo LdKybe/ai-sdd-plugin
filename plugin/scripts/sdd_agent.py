@@ -27,7 +27,8 @@ one, and can be left out while the folder holds one agent only.
     sdd_agent.py --as <id> listen     # without a conversation: answer each message, and handle each answer, with `claude -p`
     sdd_agent.py --as <id> listen --until-done    # the same for what waits now, then end
     sdd_agent.py --as <id> listen --codex    # the same with Codex (`codex exec`) instead of Claude Code
-    sdd_agent.py --as <id> listen --here     # run in a Codex conversation (ChatGPT desktop app): what arrives starts its next turn
+    sdd_agent.py setup --api <address> --site <dashboard address> --project SDD    # in the project's folder, once: sign in, keep the folder for the dashboard's button (Windows), then `up`
+    sdd_agent.py up --api <address> --site <dashboard address> --project SDD    # `listen` for every agent you own there that runs on your own machine
     sdd_agent.py joined               # exit 0 when this folder holds an agent (with --as: that agent)
     sdd_agent.py who                  # the agents this folder holds: id, name, role, project
     sdd_agent.py logout --api <address>   # end the sign-in on this machine and at the sign-in service
@@ -75,7 +76,6 @@ from typing import Any, Iterator
 SCOPE = "sdd/agent"
 LOGIN_PORTS = (53682, 53683, 53684)  # where the browser comes back to; the sign-in service knows these
 STAGES = ("requirements", "design", "tasks", "implementation", "release", "validation", "reflection")
-NO_WINDOW = 0x08000000 if os.name == "nt" else 0  # Windows would open one for each command of a process without a console
 AGENT: dict[str, Any] = {}  # the agent this run is: its folder and what `join` kept there
 
 
@@ -257,7 +257,7 @@ def connect(args: argparse.Namespace) -> None:
         started = ask(api, "/connect", {"machine": platform.node()}, args.usage_key)
     except ValueError as error:
         why = {
-            "HTTP 403": "The dashboard wants the usage key: copy the agent's prompt or command from its card again, and run the `login` it gives.",
+            "HTTP 403": "The dashboard wants the usage key: copy the command from the dashboard again, and run the `login` it gives.",
             "HTTP 429": "Too many connections were asked for; the dashboard's limit for them is reached. Try again later.",
         }.get(str(error), "It may be older than this plugin.")
         sys.exit(f"The dashboard did not start the connection ({error}). {why}")
@@ -453,23 +453,24 @@ def logout(args: argparse.Namespace) -> None:
     print("Signed out." if revoked else "Removed from this machine. The sign-in service could not be reached to revoke it.")
 
 
-def token(fresh: bool = False) -> str:
-    """The access token of the person the agent runs on."""
-    api = json.loads((me()["folder"] / "agent.json").read_text(encoding="utf-8"))["api"]
+def token(fresh: bool = False, api: str = "") -> str:
+    """The access token of the person the agent runs on, or, with `api`, of the person signed in to that dashboard."""
+    api = api or json.loads((me()["folder"] / "agent.json").read_text(encoding="utf-8"))["api"]
     if not logged_in(api) and urllib.parse.urlsplit(api).hostname in ("localhost", "127.0.0.1"):
         return "local"  # a dashboard run on this machine: nothing checks a token there
     return user_token(api, fresh)
 
 
-def call(method: str, path: str, body: dict[str, Any] | None = None) -> Any:
-    agent = json.loads((me()["folder"] / "agent.json").read_text(encoding="utf-8"))
+def call(method: str, path: str, body: dict[str, Any] | None = None, api: str = "") -> Any:
+    """Call the dashboard as this agent, or, with `api`, as the signed-in person alone."""
+    agent = {"api": api, "id": ""} if api else json.loads((me()["folder"] / "agent.json").read_text(encoding="utf-8"))
     for attempt in (1, 2):
         request = urllib.request.Request(  # noqa: S310
             agent["api"].rstrip("/") + path,
             method=method,
             data=json.dumps(body).encode() if body is not None else None,
             headers={
-                "authorization": f"Bearer {token(fresh=attempt == 2)}",
+                "authorization": f"Bearer {token(attempt == 2, api)}",
                 "content-type": "application/json",
                 "x-sdd-agent": agent["id"],  # which of the person's agents this is
             },
@@ -754,9 +755,6 @@ def watch(args: argparse.Namespace, handle: Any = None) -> None:
     told = False
     try:
         while True:
-            if thread := getattr(args, "thread", None):
-                if (me()["folder"] / "conversation").read_text(encoding="utf-8") != thread:
-                    return print("Another conversation is this agent now.", flush=True)
             result = beat(args)
             for item in arrived(result) if handle else []:
                 handle(args, item)
@@ -900,68 +898,6 @@ def codex_said(events: str) -> tuple[str, str]:
     return name, text
 
 
-# What a conversation in the ChatGPT desktop app is given, in a file: such a conversation cannot wait for something itself.
-HANDED = """This is from the SDD dashboard, for you as its agent "{name}".
-
---- {what} by {by} on {where} ---
-{text}
-
---- What to do ---
-Do the work. {answer} A comment that needs no answer ("thanks", "understood") gets none. At the end run `{client} beat --state waiting --activity ""` and finish your turn. What arrives next is brought to this conversation in the same way, so never run `watch` or `listen`."""
-
-
-def hand_over(args: argparse.Namespace, message: dict[str, Any]) -> None:
-    """Bring one message into the Codex conversation the agent is, which starts its next turn."""
-    import shutil
-    import subprocess
-
-    agent, client, where = me(), client_of(me()), message.get("ticket") or ""
-    say = f'`{client} ticket {where} --comment "<answer>"`' if where else f'`{client} say "<answer>"`'
-    file = agent["folder"] / "inbox" / f"{time.time_ns()}.md"
-    file.parent.mkdir(exist_ok=True)
-    file.write_text(HANDED.format(
-        name=agent["name"], what=message.get("what") or "comment", by=message.get("by") or "a user", where=where or "(a message)",
-        text=message["text"], answer=f"Answer with {say}, in the language of the text above." + (f" {TO_SHOW}" if where else ""), client=client,
-    ), encoding="utf-8")  # fmt: skip
-    # The text itself never goes into the command: codex.cmd, which Windows has, would read parts of it as commands.
-    queue = [shutil.which("codex") or "codex", "queue", "--thread", args.thread, "--message", f"SDD dashboard: read the file {file.resolve().as_posix()} and do what it says."]
-    done = subprocess.run(queue, capture_output=True, text=True, encoding="utf-8", errors="replace", check=False, creationflags=NO_WINDOW)  # noqa: S603
-    print(f"{where or 'message'}: {'handed over' if done.returncode == 0 else done.stderr.strip()[-300:]}", flush=True)
-    if done.returncode:
-        if where:
-            call("POST", "/agent/tickets", {"ref": where, "comment": "Could not reach my conversation in the ChatGPT app. Paste the agent's prompt into a new one."})
-        beat(argparse.Namespace(step=None, state="stopped", activity=""))
-        sys.exit(1)
-    beat(argparse.Namespace(step=None, state="working", activity=where))
-
-
-def listen_here(args: argparse.Namespace) -> None:
-    """Start the process that brings what arrives into this Codex conversation, and leave it running."""
-    import subprocess
-
-    thread = os.environ.get("CODEX_THREAD_ID")
-    if not thread:
-        sys.exit("This is not a Codex conversation (CODEX_THREAD_ID is not set).")
-    codex_ready()
-    folder = me()["folder"]
-    (folder / "conversation").write_text(thread, encoding="utf-8")  # a listener for another conversation ends when it sees this
-    command = [sys.executable, str(Path(__file__).resolve()), "--as", me()["id"], "listen", "--codex", "--thread", thread, "--every", str(args.every)]
-    log = folder / "listener.log"
-    for flags in (NO_WINDOW | 0x01000200, NO_WINDOW | 0x200) if os.name == "nt" else (0,):  # a group of its own; first also out of the app's job
-        try:
-            with log.open("w", encoding="utf-8") as out:
-                child = subprocess.Popen(command, stdin=subprocess.DEVNULL, stdout=out, stderr=out, creationflags=flags, start_new_session=os.name != "nt")  # noqa: S603
-            break
-        except PermissionError:
-            continue
-    else:
-        sys.exit("The listener could not be started.")
-    time.sleep(5)
-    if child.poll() is not None:
-        sys.exit(f"The listener ended: {log.read_text(encoding='utf-8')[-500:]}")
-    print("Listening: what arrives for you is brought to this conversation. Finish your turn; do not wait.")
-
-
 def codex_ready() -> None:
     import shutil
     import subprocess
@@ -1089,15 +1025,6 @@ def listen(args: argparse.Namespace) -> None:
             for message in waiting:
                 answer(args, message)
         return
-    if args.here:
-        return listen_here(args)
-    if args.thread:
-        args.interval = args.every
-        early = arrived(beat(args))
-        args.state = args.activity = None  # the conversation says itself what it does
-        for message in early:
-            hand_over(args, message)
-        return watch(args, hand_over)
     if args.codex:
         codex_ready()
     print(f"Listening as {me()['name']}. Leave this window open; Ctrl+C stops.", flush=True)
@@ -1143,6 +1070,232 @@ def join(args: argparse.Namespace) -> None:
         copy.write_bytes(here.read_bytes())
     print(f"Joined as {who['name']} (agent {who['id']}, {who['role']}) of project {who['project']}. Kept in {folder}.")
     print(f"From now on: python {copy.relative_to(base.parent)} --as {who['id']} <command>")
+
+
+def hold(file: Path) -> Any:
+    """The lock on a file while this process lives, or None when another one has it. The system frees it."""
+    handle = file.open("a+", encoding="utf-8")
+    try:
+        if os.name == "nt":
+            import msvcrt
+
+            handle.seek(0)
+            msvcrt.locking(handle.fileno(), msvcrt.LK_NBLCK, 1)
+        else:
+            import fcntl
+
+            fcntl.flock(handle, fcntl.LOCK_EX | fcntl.LOCK_NB)
+    except OSError:
+        handle.close()
+        return None
+    return handle
+
+
+def places() -> Path:
+    """Where this machine keeps which folder a project of a dashboard is in, for the dashboard's button."""
+    return Path.home() / ".sdd" / "projects.json"
+
+
+def place(site: str, project: str) -> str:
+    return f"{urllib.parse.urlsplit(site).netloc.lower()}/{project}"
+
+
+def known_places() -> dict[str, dict[str, str]]:
+    try:
+        return json.loads(places().read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return {}
+
+
+def setup(args: argparse.Namespace) -> None:
+    """Once per project and machine: sign in, keep the project's folder, and let the dashboard's button start it."""
+    if Path.cwd() == Path.home():
+        sys.exit("Run this in the project's folder: this is your home folder.")
+    args.api, args.site = args.api.strip().rstrip("/"), args.site.strip().rstrip("/")
+    sign_in(args)
+    file, script = places(), Path.home() / ".sdd" / "sdd_agent.py"
+    file.parent.mkdir(exist_ok=True)
+    kept_here = {"api": args.api, "site": args.site, "usage_key": args.usage_key, "folder": str(Path.cwd())}
+    file.write_text(json.dumps(known_places() | {place(args.site, args.project): kept_here}, ensure_ascii=False, indent=2), encoding="utf-8")
+    if Path(__file__).resolve() != script.resolve():
+        script.write_bytes(Path(__file__).read_bytes())
+    if os.name == "nt":
+        register(script)
+    up(args)
+
+
+def register(script: Path) -> None:
+    """Have Windows open `sdd://…` links with this script. For this Windows user only; no administrator is asked."""
+    import winreg
+
+    for key, name, value in (
+        (r"Software\Classes\sdd", "", "URL:SDD dashboard"),
+        (r"Software\Classes\sdd", "URL Protocol", ""),
+        (r"Software\Classes\sdd\shell\open\command", "", f'"{sys.executable}" "{script}" open "%1"'),
+    ):
+        with winreg.CreateKey(winreg.HKEY_CURRENT_USER, key) as made:
+            winreg.SetValueEx(made, name, 0, winreg.REG_SZ, value)
+
+
+def sign_in(args: argparse.Namespace) -> None:
+    if urllib.parse.urlsplit(args.api).hostname not in ("localhost", "127.0.0.1"):  # nothing checks a sign-in there
+        login(argparse.Namespace(api=args.api, site=args.site, usage_key=args.usage_key, again=False, no_browser=False, wait=600, sign_in="", client=""))
+
+
+def installed(folder: str) -> Path:
+    """This script in the newest plugin that Claude Code or Codex has for the folder: updates of the plugin arrive there."""
+    import shutil
+    import subprocess
+
+    found = [((0,), Path(__file__).resolve())]
+    for program in ("claude", "codex"):
+        if not (command := shutil.which(program)):
+            continue
+        try:
+            listed = json.loads(subprocess.run([command, "plugin", "list", "--json"], cwd=folder, capture_output=True, text=True, encoding="utf-8", timeout=60, check=False).stdout)  # noqa: S603
+            if program == "codex":
+                roots = [one["source"]["path"] for one in listed["installed"] if one["name"] == "sdd"]
+            else:
+                same = lambda path: os.path.normcase(os.path.realpath(path or "")) == os.path.normcase(os.path.realpath(folder))  # noqa: E731
+                roots = [one["installPath"] for one in listed if one["id"].startswith("sdd@") and (one.get("scope") == "user" or same(one.get("projectPath")))]
+            for root in map(Path, roots):
+                version = json.loads((root / ".claude-plugin" / "plugin.json").read_text(encoding="utf-8"))["version"]
+                script = root / "scripts" / "sdd_agent.py"
+                if script.is_file():
+                    found.append((tuple(int(part) for part in version.split(".")), script))
+        except (OSError, ValueError, KeyError, TypeError, subprocess.SubprocessError):
+            continue
+    return max(found)[1]
+
+
+def open_link(args: argparse.Namespace) -> None:
+    """What a `sdd://start/<dashboard>/<project>` link runs, in a window of its own. Any page can hold such a link, so
+    it only names a project that `setup` kept on this machine; everything else comes from there."""
+    import signal
+    import subprocess
+
+    asked = re.fullmatch(r"sdd://start/([^/?#]+)/([^/?#]+)/?", args.url)
+    known = known_places().get(f"{asked.group(1).lower()}/{asked.group(2)}") if asked else None
+    code = 1
+    if not known:
+        print("This project is not set up on this machine. Run the setup command from the dashboard's agents page in the project's folder.")
+    elif not Path(known["folder"]).is_dir():
+        print(f"The project's folder is gone: {known['folder']}. Run the setup command from the dashboard's agents page in its new place.")
+    else:
+        print(f"Starting the agents of {asked.group(2)} in {known['folder']}", flush=True)
+        signal.signal(signal.SIGINT, lambda *_: None)  # Ctrl+C is for `up`, which ends by it
+        command = [sys.executable, str(installed(known["folder"])), "up", "--api", known["api"], "--site", known["site"], "--usage-key", known["usage_key"], "--project", asked.group(2)]
+        code = subprocess.Popen(command, cwd=known["folder"]).wait()  # noqa: S603
+    if code:  # the window closes with this process: leave the reason to read
+        try:
+            input("Press Enter to close this window.")
+        except (EOFError, KeyboardInterrupt):
+            pass
+    sys.exit(code)
+
+
+def up(args: argparse.Namespace) -> None:
+    """Run `listen` for every agent the person owns in the project, but those in the cloud, and keep them running."""
+    import contextlib
+    import io
+    import shutil
+    import subprocess
+
+    args.api = args.api.strip().rstrip("/")
+    sign_in(args)
+    base = home(make=True)
+    assert base is not None  # noqa: S101
+    base.mkdir(exist_ok=True)
+    lock = hold(base / f"up-{re.sub('[^A-Za-z0-9-]', '_', args.project)}.lock")
+    if not lock:
+        sys.exit(f"The agents of {args.project} are started already, in another window on this machine.")
+    running: dict[str, subprocess.Popen[str]] = {}
+    begun: dict[str, float] = {}  # when an agent was last started
+    due: dict[str, float] = {}  # when it may be started (again)
+    failed: dict[str, int] = {}
+    elsewhere: set[str] = set()
+    wanted: dict[str, dict[str, Any]] = {}
+
+    def say(name: str, text: str) -> None:
+        print(f"[{name}] {text}", flush=True)
+
+    def pass_on(name: str, child: subprocess.Popen[str]) -> None:
+        for line in child.stdout or ():
+            say(name, line.rstrip())
+
+    def again(agent: str) -> None:
+        wait = min(300, 5 * 2 ** failed.get(agent, 0))
+        failed[agent] = failed.get(agent, 0) + 1
+        due[agent] = time.monotonic() + wait
+        say(wanted[agent]["name"], f"Trying again in {wait} seconds.")
+
+    def start(one: dict[str, Any]) -> None:
+        program = "codex" if one["engine"] == "codex" else "claude"
+        if not shutil.which(program):
+            say(one["name"], f"The `{program}` command was not found on this machine.")
+            return again(one["id"])
+        if one["id"] not in begun:
+            try:
+                with contextlib.redirect_stdout(io.StringIO()):
+                    join(argparse.Namespace(api=args.api, agent=one["id"]))
+            except SystemExit as error:
+                say(one["name"], str(error))
+                return again(one["id"])
+            finally:
+                AGENT.clear()
+        listener = [sys.executable, str(base / "sdd_agent.py"), "--as", one["id"], "listen", *(["--codex"] if program == "codex" else [])]
+        child = subprocess.Popen(listener, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, encoding="utf-8", errors="replace")  # noqa: S603
+        threading.Thread(target=pass_on, args=(one["name"], child), daemon=True).start()
+        running[one["id"]], begun[one["id"]] = child, time.monotonic()
+
+    print(f"The agents of {args.project} run in this window. Leave it open; Ctrl+C stops them all.", flush=True)
+    try:
+        look, first, told = 0.0, True, ""
+        while True:
+            if time.monotonic() >= look:  # an agent may have been added or deleted, or have stopped elsewhere
+                look = time.monotonic() + 30
+                try:
+                    wanted = {one["id"]: one for one in call("GET", f"/agent/mine?project={urllib.parse.quote(args.project)}", api=args.api)["agents"]}
+                    told = ""
+                except SystemExit as error:
+                    if first:
+                        raise
+                    if str(error) != told:
+                        told = str(error)
+                        print(told, flush=True)
+                if first and not wanted:
+                    sys.exit(f"You have no agent in {args.project} that runs on your own machine. Add one on the dashboard.")
+                first = False
+                for agent in [agent for agent in running if agent not in wanted]:
+                    running.pop(agent).terminate()
+                for agent, one in wanted.items():
+                    if agent in begun or not one["running"]:
+                        elsewhere.discard(agent)
+                    elif agent not in elsewhere:
+                        elsewhere.add(agent)
+                        say(one["name"], "Runs already. It is started here once it has stopped.")
+            for agent, one in wanted.items():
+                if agent in running and running[agent].poll() is not None:
+                    say(one["name"], f"Ended (exit code {running.pop(agent).returncode}).")
+                    if time.monotonic() - begun[agent] > 600:
+                        failed.pop(agent, None)
+                    again(agent)
+                elif agent not in running and agent not in elsewhere and time.monotonic() >= due.get(agent, 0):
+                    start(one)
+            time.sleep(1)
+    except KeyboardInterrupt:
+        print("Stopping.", flush=True)
+        until = time.monotonic() + 15  # the listeners got the Ctrl+C too, and tell the dashboard
+        try:
+            for child in running.values():
+                child.wait(max(0.1, until - time.monotonic()))
+        except (KeyboardInterrupt, subprocess.TimeoutExpired):
+            pass
+    finally:
+        for child in running.values():
+            if child.poll() is None:
+                child.terminate()
+        lock.close()
 
 
 def print_tree(page: dict[str, Any]) -> None:
@@ -1504,11 +1657,16 @@ def main() -> None:
     listening.add_argument("--limit", type=int, default=20, help="calls the agent takes per hour")
     listening.add_argument("--until-done", action="store_true", help="answer what waits now, then end")
     listening.add_argument("--codex", action="store_true", help="with Codex (`codex exec`) instead of Claude Code")
-    listening.add_argument("--here", action="store_true", help="in a Codex conversation: bring what arrives into it, from a process that stays")
-    listening.add_argument("--thread", help=argparse.SUPPRESS)  # what --here starts
     for sub in (watching, listening):
         sub.add_argument("--every", type=int, default=30)
         sub.add_argument("--no-live", action="store_true", help="beats only, no WebSocket")
+    for name, said in (("setup", "once per project and machine: sign in, let the dashboard's button start the agents, and start them"), ("up", "run every agent you own in the project that is not in the cloud")):
+        starting = commands.add_parser(name, help=said)
+        starting.add_argument("--api", required=True, help="the dashboard's address for agents")
+        starting.add_argument("--site", required=True, help="the dashboard's address")
+        starting.add_argument("--project", required=True, help="the project's key")
+        starting.add_argument("--usage-key", default="", help="as in `login`")
+    commands.add_parser("open", help="what a link of the dashboard's button runs").add_argument("url")
     joining = commands.add_parser("join", help="connect an agent you made on the dashboard, on your sign-in")
     joining.add_argument("--api", required=True, help="the dashboard's address for agents")
     joining.add_argument("--agent", required=True, help="the agent's id")
@@ -1562,6 +1720,8 @@ def main() -> None:
         return join(args)
     if args.command == "login":
         return login(args)
+    if args.command in ("setup", "up", "open"):
+        return {"setup": setup, "up": up, "open": open_link}[args.command](args)
     if args.command == "logout":
         return logout(args)
     if args.command == "signed-in":
