@@ -16,6 +16,8 @@ CLIENT = Path(__file__).resolve().parent.parent / "plugin" / "scripts" / "sdd_ag
 # Stands in for `claude`: keeps its arguments, and answers, or fails as asked.
 CLAUDE = f"""#!{sys.executable}
 import json, os, sys
+if "status" in sys.argv[1:3]:
+    sys.exit(0)  # signed in
 with open(os.environ["CALLS"], "a", encoding="utf-8") as file:
     file.write(json.dumps([*sys.argv[1:], sys.stdin.read()]) + "\\n")
 print(os.environ.get("EVENTS") or "-")
