@@ -466,9 +466,9 @@ def token(fresh: bool = False, api: str = "") -> str:
     return user_token(api, fresh)
 
 
-def call(method: str, path: str, body: dict[str, Any] | None = None, api: str = "") -> Any:
-    """Call the dashboard as this agent, or, with `api`, as the signed-in person alone."""
-    agent = {"api": api, "id": ""} if api else json.loads((me()["folder"] / "agent.json").read_text(encoding="utf-8"))
+def call(method: str, path: str, body: dict[str, Any] | None = None, api: str = "", named: str = "") -> Any:
+    """Call the dashboard as this agent, or, with `api`, as the signed-in person (for the agent `named`, if one)."""
+    agent = {"api": api, "id": named} if api else json.loads((me()["folder"] / "agent.json").read_text(encoding="utf-8"))
     for attempt in (1, 2):
         request = urllib.request.Request(  # noqa: S310
             agent["api"].rstrip("/") + path,
@@ -1177,36 +1177,25 @@ def listen(args: argparse.Namespace) -> None:
 def join(args: argparse.Namespace) -> None:
     """Connect one agent made on the dashboard, on its owner's sign-in (`login`, once per machine), and
     keep it in this project."""
+    import shutil
+
     api = args.api.strip().rstrip("/")
     local = urllib.parse.urlsplit(api).hostname in ("localhost", "127.0.0.1")
     if not logged_in(api) and not local:
         sys.exit("Nobody is signed in to this dashboard on this machine. Run `sdd_agent.py login` first, with the values the agent's card gives.")
-    access = {"api": api, "id": args.agent}
     base = home(make=True)
     assert base is not None  # noqa: S101
-    waiting = base / "agents" / f"joining-{os.getpid()}"
-    waiting.mkdir(parents=True, exist_ok=True)
-    (base / ".gitignore").write_text("*\n", encoding="utf-8")  # nothing in here goes into the repository
-    (waiting / "agent.json").write_text(json.dumps(access), encoding="utf-8")
-    AGENT.update({"folder": waiting})
-    try:
-        out = beat(argparse.Namespace(state="stopped", activity="", step=None))  # known, but nobody listens yet
-    except SystemExit:
-        for file in waiting.iterdir():
-            file.unlink()
-        waiting.rmdir()
-        raise
-    if out["messages"]:  # nobody listens yet: the first beat of the joined agent hands them over
-        (waiting / "early.json").write_text(json.dumps(out["messages"], ensure_ascii=False), encoding="utf-8")
+    for left in base.glob("agents/joining-*"):  # a `join` of an earlier version that was stopped halfway
+        shutil.rmtree(left, ignore_errors=True)
+    first = {"state": "stopped", "activity": "", "location": socket.gethostname()}  # known, but nobody listens yet
+    out = call("POST", "/agent/heartbeat", first | ({"repo": repo} if (repo := origin()) else {}), api, args.agent)
     who = {name: out.get(name) for name in ("id", "name", "role", "project")}
-    folder = base / "agents" / out["id"]
-    if folder.exists():  # joined before: what the agent knew stays
-        for file in waiting.iterdir():
-            file.replace(folder / file.name)
-        waiting.rmdir()
-    else:
-        waiting.rename(folder)
-    (folder / "agent.json").write_text(json.dumps(access | who), encoding="utf-8")
+    folder = base / "agents" / out["id"]  # joined before: what the agent knew stays
+    folder.mkdir(parents=True, exist_ok=True)
+    (base / ".gitignore").write_text("*\n", encoding="utf-8")  # nothing in here goes into the repository
+    if out["messages"]:  # nobody listens yet: the first beat of the joined agent hands them over
+        (folder / "early.json").write_text(json.dumps(out["messages"], ensure_ascii=False), encoding="utf-8")
+    (folder / "agent.json").write_text(json.dumps({"api": api} | who), encoding="utf-8")
     here = Path(__file__).resolve()
     copy = base / "sdd_agent.py"  # so that every later command is the same line on every machine
     text = here.read_bytes()
@@ -1753,8 +1742,6 @@ def up(args: argparse.Namespace) -> None:
             except SystemExit as error:
                 say(one["name"], str(error))
                 return again(one["id"])
-            finally:
-                AGENT.clear()
         listener = [sys.executable, str(base / "sdd_agent.py"), "--as", one["id"], "listen", *(["--codex"] if program == "codex" else [])]
         child = subprocess.Popen(listener, env=os.environ | {"SDD_WINDOW": "1"}, stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, encoding="utf-8", errors="replace")  # noqa: S603
         threading.Thread(target=pass_on, args=(one["name"], child), daemon=True).start()
