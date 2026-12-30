@@ -1,6 +1,7 @@
 """`sdd_agent.py setup`, `up`, and `open`: all of a person's agents, in one window. `python -m unittest discover tests`"""
 
 import http.server
+import importlib.util
 import json
 import os
 import shutil
@@ -14,6 +15,7 @@ import threading
 import time
 import unittest
 from pathlib import Path
+from unittest import mock
 
 CLIENT = Path(__file__).resolve().parent.parent / "plugin" / "scripts" / "sdd_agent.py"
 
@@ -211,6 +213,32 @@ class Up(unittest.TestCase):
         self.stop(window)
         self.assertEqual(self.called(), [])
 
+    def test_the_button_finds_what_the_terminal_of_the_setup_found(self) -> None:
+        Dashboard.agents = [agent("one"), agent("two", "codex")]
+        (self.top / "session").symlink_to(self.top / "bin")  # what fnm makes for one terminal
+        bare = os.pathsep.join(folder for folder in os.environ["PATH"].split(os.pathsep) if not (Path(folder) / "claude").exists() and not (Path(folder) / "codex").exists())
+        self.env["PATH"] = f"{self.top / 'session'}{os.pathsep}{bare}"
+        window = self.begin(*self.set_up())
+        self.until(lambda: {("one", "waiting"), ("two", "waiting")} <= set(Dashboard.beats))
+        self.stop(window)
+        (self.top / "session").unlink()
+        self.env["PATH"], Dashboard.beats = bare, []
+        script = str(self.top / ".sdd" / "plugin" / "plugin" / "scripts" / "sdd_agent.py")
+        window = self.begin(script, "open", "sdd://start/sdd.example.com/SDD", cwd=self.top)
+        self.until(lambda: {("one", "waiting"), ("two", "waiting")} <= set(Dashboard.beats))
+        self.stop(window)
+
+    def test_a_missing_program_is_told_once_and_the_other_agents_start(self) -> None:
+        Dashboard.agents = [agent("one"), agent("two", "codex")]
+        (self.top / "bin" / "claude").unlink()
+        self.env["PATH"] = os.pathsep.join([str(self.top / "bin"), *(folder for folder in os.environ["PATH"].split(os.pathsep) if not (Path(folder) / "claude").exists())])
+        window = self.begin(*self.asked("up"))
+        self.until(lambda: ("two", "waiting") in Dashboard.beats)
+        time.sleep(7)
+        self.stop(window)
+        self.assertEqual(self.out().count("`claude` command was not found"), 1)
+        self.assertNotIn("Trying again", self.out())
+
     def test_a_failed_install_stops_with_its_reason_in_the_log(self) -> None:
         Dashboard.agents, self.env["FAILS"] = [agent("one")], "install"
         done = subprocess.run([sys.executable, *self.set_up()], cwd=self.project, env=self.env, capture_output=True, text=True, timeout=30)
@@ -246,6 +274,25 @@ class Up(unittest.TestCase):
         self.stop(window)
         self.assertIn("codex plugin remove sdd@ai-sdd-plugin", self.out())
         self.assertIn("enabled = true", config.read_text(encoding="utf-8"))
+
+
+class Paths(unittest.TestCase):
+    def test_windows_is_asked_where_programs_are_now(self) -> None:
+        spec = importlib.util.spec_from_file_location("sdd_agent", CLIENT)
+        client = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(client)
+        with tempfile.TemporaryDirectory() as top:
+            for name in ("machine", "user", "old", "Roaming/npm"):
+                (Path(top) / name).mkdir(parents=True)
+            asked = {"machine": f"{top}/machine{os.pathsep}{top}/old", "user": f"$TOP/user{os.pathsep}{top}/gone"}
+            opened = lambda root, key: mock.MagicMock(__enter__=lambda _: root)  # noqa: E731
+            winreg = mock.MagicMock(HKEY_LOCAL_MACHINE="machine", HKEY_CURRENT_USER="user", OpenKey=opened, QueryValueEx=lambda root, name: (asked[root], 2))
+            settings = {"PATH": f"{top}/old", "TOP": top, "HOME": top, "APPDATA": f"{top}/Roaming"}
+            with mock.patch.dict(sys.modules, {"winreg": winreg}), mock.patch.dict(os.environ, settings, clear=True):
+                with mock.patch.object(client.os, "name", "nt"), mock.patch.object(client.Path, "home", return_value=Path(top)):
+                    client.widen_path()
+                found = os.environ["PATH"].split(os.pathsep)
+        self.assertEqual(found, [f"{top}/{name}" for name in ("old", "machine", "user", "Roaming/npm")])
 
 
 if __name__ == "__main__":
