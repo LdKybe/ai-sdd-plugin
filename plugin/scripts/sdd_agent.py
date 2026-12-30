@@ -909,6 +909,7 @@ def codex_said(events: str) -> tuple[str, str]:
 
 PRODUCTS = {"claude": "Claude Code", "codex": "Codex"}
 SIGN_IN = {"claude": (("auth", "status"), ("auth", "login")), "codex": (("login", "status"), ("login",))}
+SAID_SIGNED_OUT = re.compile(r"\s*(?:Not logged in|Login expired|OAuth token|Invalid API key|Please run /login|API Error: 401)[^\n]{0,300}\s*")  # as all of an answer
 SIGNED_OUT = re.compile(r"/login\b|codex login|(?:sign|log) in again", re.IGNORECASE)  # what the two say when a sign-in has ended
 
 
@@ -1073,7 +1074,7 @@ def answer(args: argparse.Namespace, message: dict[str, Any]) -> None:
                 if name:
                     session.write_text(name, encoding="utf-8")
             text = said or f"No answer could be made.\n\n{done.stderr.strip()[-500:]}"
-            signed_out = done.returncode != 0 and (bool(SIGNED_OUT.search(f"{said}\n{done.stderr}")) or not program_signed_in(program))
+            signed_out = bool(SAID_SIGNED_OUT.fullmatch(said)) or done.returncode != 0 and (bool(SIGNED_OUT.search(f"{said}\n{done.stderr}")) or not program_signed_in(program))
             if signed_out:  # what the program says about it is no answer
                 if not resumed:
                     session.unlink(missing_ok=True)
@@ -1104,6 +1105,24 @@ def answer(args: argparse.Namespace, message: dict[str, Any]) -> None:
         answer(args, LATER.pop(0))
 
 
+def this_script() -> str:
+    """Which version of this script runs, to tell an older one by."""
+    return hashlib.sha256(Path(__file__).read_bytes()).hexdigest()
+
+
+def end_with_window() -> None:
+    """End this listener when the `up` that started it is gone, however it ended: it holds the other end of stdin."""
+    try:
+        while os.read(0, 1024):
+            pass
+    except OSError:
+        pass
+    try:
+        beat(argparse.Namespace(state="stopped", activity="", step=None))
+    finally:
+        os._exit(1)  # the main thread may be waiting for a session, which nothing would interrupt
+
+
 def listen(args: argparse.Namespace) -> None:
     """Be the agent without a conversation: each message and each answer goes to the agent's own Claude Code (`claude -p`) or Codex session."""
     args.state, args.activity, args.once = "waiting", "", False
@@ -1115,6 +1134,9 @@ def listen(args: argparse.Namespace) -> None:
         return
     if args.codex:
         codex_ready()
+    (me()["folder"] / "listening.json").write_text(json.dumps({"pid": os.getpid(), "script": this_script()}), encoding="utf-8")
+    if os.environ.pop("SDD_WINDOW", ""):
+        threading.Thread(target=end_with_window, daemon=True).start()
     print(f"Listening as {me()['name']}. Leave this window open; Ctrl+C stops.", flush=True)
     watch(args, answer)
 
@@ -1259,13 +1281,18 @@ def setup(args: argparse.Namespace) -> None:
         if not agents:
             sys.exit(f"The agent {args.agent} is not an agent of yours in {args.project} that runs on your own machine.")
     if any(one["engine"] != "codex" and here(one) for one in agents) or args.agent and agents[0]["engine"] != "codex":
-        install(args.source)
+        try:
+            install(args.source)
+        except SystemExit as error:
+            if not args.from_link:
+                raise
+            print(f"{error}\nThe plugin of Claude Code could not be updated; going on with the one that is there.", flush=True)
     everywhere()
     if args.agent:
         return alone(args, agents[0])
     file = places()
     file.parent.mkdir(exist_ok=True)
-    kept_here = {"api": args.api, "site": args.site, "usage_key": args.usage_key, "folder": str(Path.cwd())}
+    kept_here = {"api": args.api, "site": args.site, "usage_key": args.usage_key, "folder": str(Path.cwd()), "source": args.source}
     file.write_text(json.dumps(known_places() | {place(args.site, args.project): kept_here}, ensure_ascii=False, indent=2), encoding="utf-8")
     up(args)
 
@@ -1486,6 +1513,67 @@ def installed(folder: str) -> Path:
     return max(found)[1]
 
 
+def fetch(source: str) -> None:
+    """The newest version of the plugin's repository, in the place the command from the dashboard put it. Without a
+    connection to it, the version that is there stays."""
+    import subprocess
+
+    address = f"https://github.com/{source}.git" if re.fullmatch(r"[\w.-]+/[\w.-]+", source) else source
+    for step in (["fetch", "-q", "--depth", "1", address, "HEAD"], ["reset", "-q", "--hard", "FETCH_HEAD"]):
+        try:
+            done = subprocess.run(["git", "-C", str(fetched().parent), *step], env=os.environ | {"GIT_TERMINAL_PROMPT": "0"}, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, encoding="utf-8", errors="replace", timeout=120, check=False)  # noqa: S603, S607
+            why = done.stdout.strip() if done.returncode else ""
+        except (OSError, subprocess.SubprocessError) as error:
+            why = str(error)
+        if why:
+            return print(f"The plugin could not be updated; going on with the one that is there. {why}", flush=True)
+
+
+def scripts_running() -> list[tuple[int, str]]:
+    """The processes of this script on this machine, but this one: id and command line."""
+    import subprocess
+
+    try:
+        if os.name == "nt":
+            asked = "[Console]::OutputEncoding = [Text.Encoding]::UTF8; Get-CimInstance Win32_Process -Filter \"Name LIKE 'py%'\" | ForEach-Object { \"$($_.ProcessId) $($_.CommandLine)\" }"
+            command = ["powershell", "-NoProfile", "-NonInteractive", "-Command", asked]
+        else:
+            command = ["ps", "-ww", "-u", str(os.getuid()), "-o", "pid=,args="]
+        listed = subprocess.run(command, stdin=subprocess.DEVNULL, capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=60, check=False).stdout  # noqa: S603
+    except (OSError, subprocess.SubprocessError):
+        return []
+    found = [line.strip().partition(" ") for line in listed.splitlines() if re.search(r"\bpy\S*\W.*sdd_agent\.py\b", line, re.IGNORECASE)]
+    return [(int(pid), line) for pid, _, line in found if pid.isdigit() and int(pid) != os.getpid()]
+
+
+def stop_process(pid: int) -> None:
+    """End a process of this script with what it started."""
+    import signal
+    import subprocess
+
+    try:
+        if os.name == "nt":
+            subprocess.run(["taskkill", "/T", "/F", "/PID", str(pid)], capture_output=True, timeout=30, check=False)  # noqa: S603, S607
+            return
+        os.kill(pid, signal.SIGINT)
+        until = time.monotonic() + 20
+        while time.monotonic() < until:
+            os.kill(pid, 0)
+            time.sleep(0.2)
+        os.kill(pid, signal.SIGKILL)
+    except (OSError, subprocess.SubprocessError):
+        pass  # gone
+
+
+def is_newest(file: Path, pid: int) -> bool:
+    """Whether the process that wrote `file` runs the version of this one."""
+    try:
+        kept_there = json.loads(file.read_text(encoding="utf-8"))
+        return kept_there["pid"] == pid and kept_there["script"] == this_script()
+    except (OSError, ValueError, KeyError):
+        return False
+
+
 def open_link(args: argparse.Namespace) -> None:
     """What a `sdd://start/<dashboard>/<project>` link runs, in a window of its own. Any page can hold such a link, so
     it only names a project that `setup` kept on this machine; everything else comes from there."""
@@ -1502,7 +1590,12 @@ def open_link(args: argparse.Namespace) -> None:
     else:
         print(f"Starting the agents of {asked.group(2)} in {known['folder']}", flush=True)
         signal.signal(signal.SIGINT, lambda *_: None)  # Ctrl+C is for `up`, which ends by it
-        command = [sys.executable, str(installed(known["folder"])), "up", "--api", known["api"], "--site", known["site"], "--usage-key", known["usage_key"], "--project", asked.group(2)]
+        door = ["--api", known["api"], "--site", known["site"], "--usage-key", known["usage_key"], "--project", asked.group(2)]
+        if source := known.get("source"):  # the same as the command does, so that the button starts the newest version too
+            fetch(source)
+            command = [sys.executable, str(fetched() / "scripts" / "sdd_agent.py"), "setup", *door, "--source", source, "--from-link"]
+        else:
+            command = [sys.executable, str(installed(known["folder"])), "up", *door]
         code = subprocess.Popen(command, cwd=known["folder"]).wait()  # noqa: S603
     if code:  # the window closes with this process: leave the reason to read
         try:
@@ -1527,9 +1620,21 @@ def up(args: argparse.Namespace) -> None:
     base = home(make=True)
     assert base is not None  # noqa: S101
     base.mkdir(exist_ok=True)
-    lock = hold(base / f"up-{re.sub('[^A-Za-z0-9-]', '_', args.project)}.lock")
+    window = base / f"up-{re.sub('[^A-Za-z0-9-]', '_', args.project)}.lock"
+    lock = hold(window)
+    if not lock:  # another window has them: one of an older version makes room
+        project = re.compile(rf"sdd_agent\.py\W+(?:up|setup)\b.*--project\W+{re.escape(args.project)}(?![\w-])")
+        for pid, line in scripts_running():
+            if project.search(line) and f"--api {args.api}" in line.replace('"', "") and "--agent" not in line and not is_newest(window.with_suffix(".json"), pid):
+                print("Another window runs these agents with an older version. It is stopped, and they start here.", flush=True)
+                stop_process(pid)
+        for _ in range(20):
+            if lock := hold(window):
+                break
+            time.sleep(0.5)
     if not lock:
         sys.exit(f"The agents of {args.project} are started already, in another window on this machine.")
+    window.with_suffix(".json").write_text(json.dumps({"pid": os.getpid(), "script": this_script()}), encoding="utf-8")
     running: dict[str, subprocess.Popen[str]] = {}
     begun: dict[str, float] = {}  # when an agent was last started
     due: dict[str, float] = {}  # when it may be started (again)
@@ -1553,6 +1658,23 @@ def up(args: argparse.Namespace) -> None:
         failed[agent] = failed.get(agent, 0) + 1
         due[agent] = time.monotonic() + wait
         say(wanted[agent]["name"], f"Trying again in {wait} seconds.")
+
+    def runs_elsewhere(one: dict[str, Any]) -> bool:
+        """Whether an agent that the dashboard saw a moment ago runs in another place or window. A listener of an
+        older version on this machine, which a closed window can leave behind, is stopped."""
+        if one.get("location") != socket.gethostname():
+            return True
+        mine = re.compile(rf"sdd_agent\.py\W+--as\W+{re.escape(one['id'])}\W+(\w+)")
+        busy = False
+        for pid, line in scripts_running():
+            if not (found := mine.search(line)) or found.group(1) not in ("listen", "watch"):
+                continue
+            if found.group(1) == "watch" or is_newest(base / "agents" / one["id"] / "listening.json", pid):
+                busy = True
+            else:
+                say(one["name"], "An older listener is stopped.")
+                stop_process(pid)
+        return busy
 
     def see_to(program: str) -> None:
         signed[program] = program_sign_in(program, lambda line: print(line, flush=True))
@@ -1586,7 +1708,7 @@ def up(args: argparse.Namespace) -> None:
             finally:
                 AGENT.clear()
         listener = [sys.executable, str(base / "sdd_agent.py"), "--as", one["id"], "listen", *(["--codex"] if program == "codex" else [])]
-        child = subprocess.Popen(listener, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, encoding="utf-8", errors="replace")  # noqa: S603
+        child = subprocess.Popen(listener, env=os.environ | {"SDD_WINDOW": "1"}, stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, encoding="utf-8", errors="replace")  # noqa: S603
         threading.Thread(target=pass_on, args=(one["name"], child), daemon=True).start()
         running[one["id"]], begun[one["id"]] = child, time.monotonic()
 
@@ -1615,7 +1737,7 @@ def up(args: argparse.Namespace) -> None:
                 for agent in [agent for agent in running if agent not in wanted]:
                     running.pop(agent).terminate()
                 for agent, one in wanted.items():
-                    if agent in begun or not one["running"]:
+                    if agent in begun or not one["running"] or agent not in elsewhere and not runs_elsewhere(one):
                         elsewhere.discard(agent)
                     elif agent not in elsewhere:
                         elsewhere.add(agent)
@@ -2015,6 +2137,7 @@ def main() -> None:
         if name == "setup":
             starting.add_argument("--source", required=True, help="where Claude Code gets the plugin from: a GitHub repository or a git URL")
             starting.add_argument("--agent", default="", help="only the agent with this id")
+            starting.add_argument("--from-link", action="store_true", help="set by `open`: this window is not the person's own terminal")
     commands.add_parser("open", help="what a link of the dashboard's button runs").add_argument("url")
     joining = commands.add_parser("join", help="connect an agent you made on the dashboard, on your sign-in")
     joining.add_argument("--api", required=True, help="the dashboard's address for agents")
@@ -2071,7 +2194,7 @@ def main() -> None:
         return login(args)
     if args.command in ("setup", "up", "open"):
         log(args.command)
-        if args.command == "setup":
+        if args.command == "setup" and not args.from_link:
             keep_path()
         widen_path()
         return {"setup": setup, "up": up, "open": open_link}[args.command](args)
