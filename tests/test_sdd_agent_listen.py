@@ -8,7 +8,6 @@ import stat
 import subprocess
 import sys
 import tempfile
-import time
 import threading
 import unittest
 from pathlib import Path
@@ -127,28 +126,6 @@ class Models(unittest.TestCase):
         said = " ".join(self.call("", 0, "--codex"))
         self.assertIn(f"writable_roots=['{logins}', '{self.top}.worktrees']", said)
         self.assertNotIn("writable_roots", " ".join(self.call("")))
-
-    def test_a_codex_conversation_is_handed_what_arrives_without_its_text_in_a_command(self) -> None:
-        (self.folder / "conversation").write_text("t-9", encoding="utf-8")
-        Dashboard.model, Dashboard.waiting = "", [{"ticket": "SDD-1", "by": "dana", "text": "@one & del *"}]
-        calls = self.top / "calls"
-        env = {name: value for name, value in os.environ.items() if name != "SDD_HOME"}
-        env |= {"HOME": str(self.top), "CALLS": str(calls), "CODE": "0", "PATH": f"{self.top / 'bin'}{os.pathsep}{os.environ['PATH']}"}
-        listen = [sys.executable, str(CLIENT), "listen", "--codex", "--thread", "t-9", "--every", "1", "--no-live"]
-        running = subprocess.Popen(listen, cwd=self.top, env=env, stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL)
-        self.addCleanup(running.kill)
-        for _ in range(100):
-            if calls.exists() and calls.read_text(encoding="utf-8"):
-                break
-            time.sleep(0.1)
-        queued = json.loads(calls.read_text(encoding="utf-8").splitlines()[0])
-        self.assertEqual(queued[:4], ["queue", "--thread", "t-9", "--message"])
-        self.assertNotIn("del", queued[4])
-        [file] = (self.folder / "inbox").iterdir()
-        self.assertIn(file.resolve().as_posix(), queued[4])
-        self.assertIn("@one & del *", file.read_text(encoding="utf-8"))
-        (self.folder / "conversation").write_text("t-10", encoding="utf-8")  # pasted into another conversation
-        self.assertEqual(running.wait(10), 0)
 
     def test_only_a_new_session_of_the_orchestrator_is_told_to_load_its_skill(self) -> None:
         file = self.folder / "agent.json"

@@ -32,10 +32,12 @@ In the project, add `"worktree": { "bgIsolation": "none" }` to `.claude/settings
 
 ### Connect the agents to the dashboard
 
-On the dashboard, open a project's agents page, add an agent for each role that should run as a session (orchestrator, spec manager, implementer, validator, reflector), Each agent belongs to who added it.
+On the dashboard, open a project's agents page, add an agent for each role that should run as a session (orchestrator, spec manager, implementer, validator, reflector). Each agent belongs to who added it.
 
-- **In a conversation** (the Claude desktop app, or `claude` in a terminal): copy the card's prompt and paste it into a new session opened in the project's folder. The session installs the plugin if it is missing, shows you an address and a code the first time on a machine, where you press a button on the dashboard (no password is typed, and the browser may be on another machine), and then stays that agent: it answers the comments that name it.
-- **Without a conversation**: copy the card's command and run it in a terminal in the project's folder. It installs the plugin, signs you in the same way, and then answers each comment that names the agent with the agent's own `claude -p` session.
+- **All of yours at once**: copy the setup command from the agents page and run it once in a terminal in the project's folder. It installs the plugin, shows an address and a code the first time on a machine, where you press a button on the dashboard (no password is typed), and starts every agent you own in the project that is not in the cloud, in that one terminal. An agent that ends is started again, and one you add later is started too; Ctrl+C stops them all. On Windows it also registers `sdd://` links for your user, so that from then on the button of the agents page does the same.
+- **One alone**: copy the command from its card and run it in the same way.
+
+Each comment that names an agent is answered by the agent's own `claude -p` (or `codex exec`) session.
 
 The agents talk with you and with each other only in the comments of issues: name one with `@<name>`. How an agent signs in: you connect each machine once, by pressing a button on the dashboard while the machine shows the same code (the dashboard's Cognito user pool issues the tokens; kept in `~/.sdd/logins/`, 30 days, ended with `sdd_agent.py logout --api <address>`), every agent you own runs on that sign-in, and the dashboard checks the owner on every call. Only its owner can connect an agent. The rule the agents follow is `plugin/rules/dashboard.md`; the client is `plugin/scripts/sdd_agent.py` (Python's standard library only).
 
