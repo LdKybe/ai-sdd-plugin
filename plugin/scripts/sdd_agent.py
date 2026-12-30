@@ -1150,37 +1150,30 @@ def here(agent: dict[str, Any]) -> bool:
     return agent.get("location") in (None, "", socket.gethostname()) or agent["id"] in {one["id"] for one in kept()}
 
 
-def install(source: str) -> None:
-    """The plugin for Claude Code, in this project only, or its newest version when it is there."""
+def ask_claude(*command: str, folder: Path) -> str:
+    """What `claude plugin <command>` prints, shown here too unless it is a list. Ends this program when it fails."""
     import shutil
     import subprocess
 
-    claude = shutil.which("claude")
-    if not claude:
+    done = subprocess.run([shutil.which("claude") or "claude", "plugin", *command], cwd=folder, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, encoding="utf-8", errors="replace", check=False)  # noqa: S603
+    if done.returncode or command[0] != "list":
+        print(done.stdout.strip(), flush=True)
+    if done.returncode:
+        sys.exit(f"Failed (exit code {done.returncode}): claude plugin {' '.join(command)}")
+    return done.stdout
+
+
+def install(source: str) -> None:
+    """The plugin for Claude Code, in this project only, or its newest version when it is there."""
+    import shutil
+
+    if not shutil.which("claude"):
         return print("The `claude` command was not found on this machine: agents that run with Claude Code cannot start.", flush=True)
     market = json.loads((fetched().parent / ".claude-plugin" / "marketplace.json").read_text(encoding="utf-8"))["name"]
-
-    def ask_claude(*command: str, folder: Path) -> str:
-        done = subprocess.run([claude, "plugin", *command], cwd=folder, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, encoding="utf-8", errors="replace", check=False)  # noqa: S603
-        if command[0] != "list":
-            print(done.stdout.strip(), flush=True)
-        if done.returncode:
-            sys.exit(f"Failed (exit code {done.returncode}): claude plugin {' '.join(command)}\n{done.stdout.strip() if command[0] == 'list' else ''}".strip())
-        return done.stdout
-
-    project = Path.cwd()
-    ask_claude("marketplace", "add", source, "--scope", "project", folder=project)
-    ask_claude("marketplace", "update", market, folder=project)
-    ask_claude("install", f"sdd@{market}", "--scope", "project", folder=project)
-    ask_claude("update", f"sdd@{market}", "--scope", "project", folder=project)
-    # An earlier command installed it "for the project" in the home folder too, whose settings are those of every project.
-    try:
-        listed = json.loads(ask_claude("list", "--json", folder=project))
-    except ValueError:
-        return
-    for one in listed:
-        if one.get("id") == f"sdd@{market}" and one.get("scope") == "project" and same_folder(one.get("projectPath"), Path.home()):
-            ask_claude("uninstall", one["id"], "--scope", "project", folder=Path.home())
+    ask_claude("marketplace", "add", source, "--scope", "project", folder=Path.cwd())
+    ask_claude("marketplace", "update", market, folder=Path.cwd())
+    ask_claude("install", f"sdd@{market}", "--scope", "project", folder=Path.cwd())
+    ask_claude("update", f"sdd@{market}", "--scope", "project", folder=Path.cwd())
 
 
 def same_folder(one: Any, other: Any) -> bool:
@@ -1188,8 +1181,18 @@ def same_folder(one: Any, other: Any) -> bool:
 
 
 def everywhere() -> None:
-    """Say so when Codex has the plugin on in every project of this person, as an earlier command left it. It stays
-    as it is, because the person may want it."""
+    """Take back what an earlier command did when it ran in the home folder: it installed the plugin "for the project"
+    there, and the settings of that folder are those of every project. What Codex has stays as it is, and is told:
+    the person may want it."""
+    import shutil
+
+    try:
+        listed = json.loads(ask_claude("list", "--json", folder=Path.home())) if shutil.which("claude") else []
+    except ValueError:
+        listed = []
+    for one in listed:
+        if str(one.get("id")).startswith("sdd@") and one.get("scope") == "project" and same_folder(one.get("projectPath"), Path.home()):
+            ask_claude("uninstall", one["id"], "--scope", "project", folder=Path.home())
     file = Path(os.environ.get("CODEX_HOME") or Path.home() / ".codex") / "config.toml"
     try:
         found = re.search(r'\[plugins\."(sdd@[^"]+)"\]\s*enabled\s*=\s*true', file.read_text(encoding="utf-8"))

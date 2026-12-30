@@ -26,6 +26,8 @@ codex plugin marketplace add LdKybe/ai-sdd-plugin
 codex plugin add sdd@ai-sdd-plugin
 ```
 
+Codex installs a plugin for all your projects. To have it in one project only, set `enabled = false` under `[plugins."sdd@ai-sdd-plugin"]` in `~/.codex/config.toml`, and put the same table with `enabled = true` into `.codex/config.toml` of the project, which Codex reads once you trust the project.
+
 A skill is then called as `$sdd:kiro-orchestration <what you want done>`. Codex starts no sessions for the roles: the conversation does the spec manager's part itself, with the other roles as subagents. The rest of this page is written for Claude Code.
 
 In the project, add `"worktree": { "bgIsolation": "none" }` to `.claude/settings.json` (all roles work in the same folder) and `.kiro/handoff/` to `.gitignore`.
@@ -34,8 +36,10 @@ In the project, add `"worktree": { "bgIsolation": "none" }` to `.claude/settings
 
 On the dashboard, open a project's agents page, add an agent for each role that should run as a session (orchestrator, spec manager, implementer, validator, reflector). Each agent belongs to who added it.
 
-- **All of yours at once**: copy the setup command from the agents page and run it once in a terminal in the project's folder. It installs the plugin, shows an address and a code the first time on a machine, where you press a button on the dashboard (no password is typed), and starts every agent you own in the project that is not in the cloud, in that one terminal. An agent that ends is started again, and one you add later is started too; Ctrl+C stops them all. On Windows it also registers `sdd://` links for your user, so that from then on the button of the agents page does the same.
-- **One alone**: copy the command from its card and run it in the same way.
+- **All of yours at once**: copy the setup command from the agents page and run it once in a terminal (PowerShell on Windows). It fetches a script of the dashboard and runs it. The script asks for the project's folder when the terminal is not in one, shows an address and a code the first time on a machine, where you press a button on the dashboard (no password is typed), and starts every agent you own in the project that never ran or ran on this machine last, in that one terminal. An agent that ends is started again, and one you add later is started too; Ctrl+C stops them all. On Windows it also registers `sdd://` links for your user, so that from then on the button of the agents page does the same.
+- **One alone**: copy the command from its card and run it in the same way. This also moves an agent here that ran on another machine.
+
+The command keeps the plugin's files in `~/.sdd/plugin`. Claude Code gets the plugin in that project only (`--scope project`). In Codex nothing is installed or changed: its agents read the files. What was shown is kept in `~/.sdd/start.log`.
 
 Each comment that names an agent is answered by the agent's own `claude -p` (or `codex exec`) session.
 

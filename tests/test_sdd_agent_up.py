@@ -165,7 +165,7 @@ class Up(unittest.TestCase):
         ])  # fmt: skip
 
     def test_what_an_earlier_command_installed_in_the_home_folder_is_taken_back(self) -> None:
-        Dashboard.agents = [agent("one")]
+        Dashboard.agents = [agent("one", "codex")]
         plugin = {"id": "sdd@ai-sdd-plugin", "installPath": "/nowhere"}
         for home_too in ({"scope": "project", "projectPath": str(self.top)}, {"scope": "user"}):
             (self.top / "called").unlink(missing_ok=True)
