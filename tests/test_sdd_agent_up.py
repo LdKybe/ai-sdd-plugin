@@ -3,6 +3,7 @@
 import http.server
 import json
 import os
+import shutil
 import signal
 import socket
 import stat
@@ -20,6 +21,7 @@ CLIENT = Path(__file__).resolve().parent.parent / "plugin" / "scripts" / "sdd_ag
 class Dashboard(http.server.BaseHTTPRequestHandler):
     agents: list[dict[str, object]] = []
     beats: list[tuple[str, str]] = []
+    repos: list[str] = []
 
     def reply(self, result: object) -> None:
         data = json.dumps(result).encode()
@@ -29,7 +31,7 @@ class Dashboard(http.server.BaseHTTPRequestHandler):
         self.wfile.write(data)
 
     def do_GET(self) -> None:  # noqa: N802
-        self.reply({"agents": type(self).agents if self.path == "/agent/mine?project=SDD" else []})
+        self.reply({"agents": type(self).agents if self.path == "/agent/mine?project=SDD" else [], "repos": type(self).repos})
 
     def do_POST(self) -> None:  # noqa: N802
         sent = json.loads(self.rfile.read(int(self.headers["content-length"])))
@@ -48,7 +50,7 @@ def agent(name: str, engine: str = "claude", running: bool = False, location: st
 @unittest.skipIf(os.name == "nt", "stops the window with a signal")
 class Up(unittest.TestCase):
     def setUp(self) -> None:
-        Dashboard.agents, Dashboard.beats = [], []
+        Dashboard.agents, Dashboard.beats, Dashboard.repos = [], [], []
         server = http.server.ThreadingHTTPServer(("localhost", 0), Dashboard)
         threading.Thread(target=server.serve_forever, daemon=True).start()
         self.addCleanup(server.server_close)
@@ -59,6 +61,7 @@ class Up(unittest.TestCase):
         self.top = Path(folder.name).resolve()
         self.project = self.top / "project"
         self.project.mkdir()
+        subprocess.run(["git", "init", "-q", str(self.project)], check=True)
         (self.top / "bin").mkdir()
         for name in ("claude", "codex"):
             program = self.top / "bin" / name
@@ -148,11 +151,35 @@ class Up(unittest.TestCase):
         self.stop(window)
         self.assertTrue((self.project / ".sdd" / "agents" / "one").is_dir())
 
-    def test_the_home_folder_is_no_project(self) -> None:
-        done = subprocess.run([sys.executable, *self.asked("setup", "--source", "x")], cwd=self.top, env=self.env, capture_output=True, text=True, timeout=30)
-        self.assertIn("home folder", done.stderr)
-        self.assertEqual(self.called(), [])
-        self.assertIn("home folder", (self.top / ".sdd" / "start.log").read_text(encoding="utf-8"))
+    def started_from_home(self) -> str:
+        """The folder the setup chooses when it is run in the home folder."""
+        Dashboard.agents, Dashboard.beats = [agent("one")], []
+        window = self.begin(*self.set_up(), cwd=self.top)
+        self.until(lambda: ("one", "waiting") in Dashboard.beats)
+        self.stop(window)
+        self.assertFalse((self.top / ".sdd" / "agents").exists())
+        return next(line for line in self.out().splitlines() if line.startswith("Folder: ")).removeprefix("Folder: ")
+
+    def test_the_folder_is_found_from_the_home_folder(self) -> None:
+        Dashboard.repos = ["Some/App"]
+        clone = self.top / "work" / "app copy"
+        subprocess.run(["git", "init", "-q", str(clone)], check=True)
+        subprocess.run(["git", "-C", str(clone), "remote", "add", "origin", "git@github.com:some/app.git"], check=True)
+        self.assertEqual(self.started_from_home(), str(clone))
+        joined = self.top / "prog" / "test"
+        shutil.move(clone / ".sdd", self.top / "kept")
+        joined.mkdir(parents=True)
+        shutil.move(self.top / "kept", joined / ".sdd")
+        (self.top / ".sdd" / "projects.json").unlink()
+        self.assertEqual(self.started_from_home(), str(joined))  # where the agent was, before any clone
+        joined.rename(self.top / "moved")
+        shutil.move(self.top / "moved" / ".sdd", self.top / "gone")
+        self.assertEqual(self.started_from_home(), str(clone))  # the folder of the last start is gone
+
+    def test_a_machine_with_nothing_of_the_project_gets_a_folder(self) -> None:
+        self.assertEqual(self.started_from_home(), str(self.top / "sdd" / "SDD"))
+        self.assertTrue(all("--scope project" in line or "marketplace update" in line for line in self.called()))
+        self.assertEqual(self.started_from_home(), str(self.top / "sdd" / "SDD"))
 
     def test_the_plugin_goes_into_the_project_and_never_into_codex(self) -> None:
         Dashboard.agents = [agent("one"), agent("two", "codex")]
