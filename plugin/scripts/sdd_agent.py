@@ -576,12 +576,18 @@ def send_pictures(text: str, ref: str) -> str:
     return SHOWN.sub(shown, text)
 
 
-def may_see(folder: Path) -> str:
-    """The permission rule for the pictures of an agent: its folder can be outside the one the session works in."""
-    where = (folder.resolve() / "images").as_posix()
+def may_read(folder: Path) -> str:
+    """The permission rule for reading in one folder, which can be outside the one the session works in."""
+    where = folder.resolve().as_posix()
     if where[1:2] == ":":  # C:/… is /c/… in a rule
         where = f"/{where[0].lower()}{where[2:]}"
     return f"Read(/{where}/**)"
+
+
+def may_call(client: str, *commands: str) -> list[str]:
+    """The permission rules for commands of this script. A rule for Bash does not count for the PowerShell tool,
+    which is the first choice of Claude Code on Windows."""
+    return [f"{tool}({client} {command} *)" for tool in ("Bash", "PowerShell") for command in commands]
 
 
 def beat(args: argparse.Namespace) -> dict[str, Any]:
@@ -793,6 +799,7 @@ Rules:
 - When you need a person's answer or approval, or another agent's result, say what you wait for and end. You are called again, in this same session, when the comment arrives. So never run `watch` or `listen`: what called you is listening.
 - This session goes on from call to call, so what was said before is with you. {fresh}Read older comments only when you need them (`{client} ticket {where} --last <n>`, `--range <i>-<j>`, `--all`).
 - At a point where the work could be picked up by another session, keep a short note on the issue: `{client} ticket {where} --note "<where it stands, what was decided, what comes next>"`. It replaces the note before; keep it under 20 lines.
+- Run each of these commands on its own and begin it exactly as written here (no `&`, `cd`, or variable in front, the path quoted as here), with texts in single quotes: in another form it needs a permission that nobody can give here.
 - A comment that needs no answer ("thanks", "understood") gets none: print only `-` and nothing is posted.
 - Where to work is in `rules/workspace.md`.
 
@@ -867,6 +874,8 @@ def told(**state: str) -> dict[str, Any]:
 
 # What a Codex session is told once, beside the rules above: Codex does not load the plugin's roles.
 IN_CODEX = """Before anything else, read `{root}/{work}` and follow it: it is your role. The plugin's folder is `{root}`; `rules/products.md` in it says how skills and roles are called in Codex, which you run in. """
+
+UPDATED = """The plugin was updated to {version} since this session began. Its folder is now `{root}`; do not read files of the version before. Before anything else, read `{root}/{work}` and follow it in place of the text of your role that you have. """
 
 
 def fetched() -> Path:
@@ -1029,16 +1038,32 @@ def answer(args: argparse.Namespace, message: dict[str, Any]) -> None:
         resumed = session.exists()
         # The orchestrator's role is a skill; the other roles are what `--agent` starts below.
         skill = "Before anything else, load the skill of the plugin `sdd` that makes a session the orchestrator, and follow it. " if role == "orchestrator" and not resumed else ""
+        work = "skills/kiro-orchestration/SKILL.md" if role == "orchestrator" else f"agents/kiro-{role}.md"
+        # A resumed session keeps the text of its role from when it began, also after an update of the plugin.
+        root, version, began = None, "", agent["folder"] / "plugin"
+        try:
+            root = Path(plugin_root(found)) if args.codex else next(iter(claude_roots(found, Path.cwd())), None)
+            version = version_of(root) if root else ""
+        except (OSError, ValueError, KeyError, TypeError, subprocess.SubprocessError):
+            pass  # it works with what it has
+        except SystemExit:  # Codex, and no plugin on this machine
+            if not resumed:
+                raise
+        newer = bool(resumed and role and version and not (began.exists() and began.read_text(encoding="utf-8") == version))
         if args.codex:
-            work = "skills/kiro-orchestration/SKILL.md" if role == "orchestrator" else f"agents/kiro-{role}.md"
-            skill = "" if resumed else IN_CODEX.format(root=plugin_root(found), work=work)
+            skill = "" if resumed else IN_CODEX.format(root=root.as_posix() if root else "", work=work)
+        if newer:
+            skill = UPDATED.format(root=root.as_posix(), work=work, version=version)
         fresh = "" if resumed or not where else f"This session is new: first run `{client} ticket {where}`, which prints the notes kept on the issue and the comments you have not read. "
         prompt = CALLED.format(name=agent["name"], role=role, project=agent["project"], fresh=skill + fresh, client=client,
                                where=where or "(a message)", pictures=TO_SHOW, by=message.get("by") or "a user", text=message["text"], what=message.get("what") or "comment")  # fmt: skip
         if not resumed and not args.codex:  # Codex names its session itself
             session.write_text(str(uuid.uuid4()), encoding="utf-8")
         command = [found, "-p", "--permission-mode", args.permission_mode]
-        command += ["--allowedTools", f"Bash({client} ticket *)", f"Bash({client} agents *)", f"Bash({client} committed *)", may_see(agent["folder"])]  # what the prompt tells it to run, and the pictures of comments
+        # What the prompt tells it to run, the pictures of comments, and the plugin's own files (of all its versions:
+        # Claude Code keeps each in a folder named after it, and a resumed session may still name the one before).
+        command += ["--allowedTools", *may_call(client, "ticket", "agents", "committed"), may_read(agent["folder"] / "images")]
+        command += [may_read(root.parent if root.name == version else root)] if root else []
         command += ["--agent", f"sdd:kiro-{role}"] if role in ("spec-manager", "implementer", "validator", "reflector") else []
         command += [] if args.codex else ["--resume" if resumed else "--session-id", session.read_text(encoding="utf-8").strip()]
         # The model its owner chose on the dashboard. A resumed session keeps the model it had, so a choice that was
@@ -1084,8 +1109,11 @@ def answer(args: argparse.Namespace, message: dict[str, Any]) -> None:
                 text = f"Could not answer: {PRODUCTS[program]} is not signed in on {socket.gethostname()}. Sign in there, then call again."
             elif done.returncode != 0 and not said:
                 session.unlink(missing_ok=True)  # the next call starts a new session
-            elif done.returncode == 0 and not model:
-                used.unlink(missing_ok=True)
+            elif done.returncode == 0:
+                if version:
+                    began.write_text(version, encoding="utf-8")
+                if not model:
+                    used.unlink(missing_ok=True)
         except subprocess.TimeoutExpired:
             text = f"Stopped: the work reached its limit of {args.timeout // 60} minutes. What was done so far is still there; call again to go on."
         except OSError as error:
@@ -1483,6 +1511,19 @@ def sign_in(args: argparse.Namespace) -> None:
         login(argparse.Namespace(api=args.api, site=args.site, usage_key=args.usage_key, again=False, no_browser=False, wait=600, sign_in="", client="", quiet=True))
 
 
+def claude_roots(command: str, folder: Any) -> list[Path]:
+    """The folders of the plugin that Claude Code has for a project, the project's own first."""
+    import subprocess
+
+    listed = json.loads(subprocess.run([command, "plugin", "list", "--json"], cwd=folder, capture_output=True, text=True, encoding="utf-8", timeout=60, check=False).stdout)  # noqa: S603
+    mine = [one for one in listed if one["id"].startswith("sdd@") and (one.get("scope") == "user" or same_folder(one.get("projectPath"), folder))]
+    return [Path(one["installPath"]) for one in sorted(mine, key=lambda one: one.get("scope") == "user")]
+
+
+def version_of(root: Path) -> str:
+    return str(json.loads((root / ".claude-plugin" / "plugin.json").read_text(encoding="utf-8"))["version"])
+
+
 def installed(folder: str) -> Path:
     """This script in the newest plugin that Claude Code or Codex has for the folder: updates of the plugin arrive there."""
     import shutil
@@ -1498,11 +1539,11 @@ def installed(folder: str) -> Path:
         if not (command := shutil.which(program)):
             continue
         try:
-            listed = json.loads(subprocess.run([command, "plugin", "list", "--json"], cwd=folder, capture_output=True, text=True, encoding="utf-8", timeout=60, check=False).stdout)  # noqa: S603
             if program == "codex":
+                listed = json.loads(subprocess.run([command, "plugin", "list", "--json"], cwd=folder, capture_output=True, text=True, encoding="utf-8", timeout=60, check=False).stdout)  # noqa: S603
                 roots = [one["source"]["path"] for one in listed["installed"] if one["name"] == "sdd"]
             else:
-                roots = [one["installPath"] for one in listed if one["id"].startswith("sdd@") and (one.get("scope") == "user" or same_folder(one.get("projectPath"), folder))]
+                roots = claude_roots(command, folder)
             for root in map(Path, roots):
                 version = json.loads((root / ".claude-plugin" / "plugin.json").read_text(encoding="utf-8"))["version"]
                 script = root / "scripts" / "sdd_agent.py"
