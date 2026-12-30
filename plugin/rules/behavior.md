@@ -1,6 +1,6 @@
 # Existing Behavior: Keep What the User Did Not Ask to Remove
 
-A spec is a request to change what exists. Behavior the spec does not mention stays. **Existing behavior** is what a user can see the project do before the spec starts, and every criterion of the current requirements in `.kiro/baseline/`.
+A spec is a request to change what exists. Behavior the spec does not mention stays. **Existing behavior** is what a user can see the project do before the spec starts, and every criterion of the current requirements in `.sdd/baseline/`.
 
 ## What may remove existing behavior
 

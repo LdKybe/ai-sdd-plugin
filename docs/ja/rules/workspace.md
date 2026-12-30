@@ -6,7 +6,7 @@
 
 ## 用意する
 
-スペックの最初のファイルを書く者が用意する。進行管理担当か、ユーザーが実行したスキル(`kiro-discovery`、`kiro-spec-init`、`kiro-spec-quick`)である。スペックの名前が決まったら行う。
+スペックの最初のファイルを書く者が用意する。進行管理担当か、ユーザーが実行したスキル(`discovery`、`spec-init`、`spec-quick`)である。スペックの名前が決まったら行う。
 
 1. `MAIN` は、`git rev-parse --path-format=absolute --git-common-dir` の親(メインのチェックアウト。すでにワークツリーにいるときも同じ)。`DEFAULT` は、`git symbolic-ref --short refs/remotes/origin/HEAD` から `origin/` を除いたもの。リモートがなければ、`MAIN` が今いるブランチ。
 2. `git fetch origin`(リモートがなければ省略する)。
@@ -22,7 +22,7 @@ git が追跡していないもの(入れた依存、`.env` ファイル、ビ�
 
 ダッシュボードと他の人に見えるのは、push したものだけである。
 
-- `.kiro/specs/<name>/` を変えたコミットの後と、タスクが完了するたびに push する: `git push -u origin spec/<name>`。
+- `.sdd/specs/<name>/` を変えたコミットの後と、タスクが完了するたびに push する: `git push -u origin spec/<name>`。
 - 質問も、承認待ちの要件も、push するまで見えない。待っているとユーザーに伝える前に push する。
 - 認証情報のために push が断られたら、修正できるのはユーザーである。git のメッセージを1回報告し、手元で作業を続ける。git の設定と認証情報は変えない。
 - push 済みのブランチを、rebase したり force push したりしない。

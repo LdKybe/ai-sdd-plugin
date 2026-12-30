@@ -14,7 +14,7 @@ The agents run wherever Claude Code or Codex runs. What differs between the two 
 Then, in your project:
 
 ```
-/sdd:kiro-orchestration <what you want done>
+/sdd:orchestration <what you want done>
 ```
 
 The conversation becomes the orchestrator. It stops only to ask you questions and to have you approve the requirements. Answer in the same conversation, or on the dashboard.
@@ -28,9 +28,9 @@ codex plugin add sdd@ai-sdd-plugin
 
 Codex installs a plugin for all your projects. To have it in one project only, set `enabled = false` under `[plugins."sdd@ai-sdd-plugin"]` in `~/.codex/config.toml`, and put the same table with `enabled = true` into `.codex/config.toml` of the project, which Codex reads once you trust the project.
 
-A skill is then called as `$sdd:kiro-orchestration <what you want done>`. Codex starts no sessions for the roles: the conversation does the spec manager's part itself, with the other roles as subagents. The rest of this page is written for Claude Code.
+A skill is then called as `$sdd:orchestration <what you want done>`. Codex starts no sessions for the roles: the conversation does the spec manager's part itself, with the other roles as subagents. The rest of this page is written for Claude Code.
 
-In the project, add `"worktree": { "bgIsolation": "none" }` to `.claude/settings.json` (all roles work in the same folder) and `.kiro/handoff/` to `.gitignore`.
+In the project, add `"worktree": { "bgIsolation": "none" }` to `.claude/settings.json` (all roles work in the same folder) and `.sdd/handoff/` to `.gitignore`.
 
 ### Connect the agents to the dashboard
 
@@ -45,7 +45,7 @@ Each comment that names an agent is answered by the agent's own `claude -p` (or 
 
 The agents talk with you and with each other only in the comments of issues: name one with `@<name>`. How an agent signs in: you connect each machine once, by pressing a button on the dashboard while the machine shows the same code (the dashboard's Cognito user pool issues the tokens; kept in `logins` there, 30 days, ended with `sdd_agent.py logout --api <address>`), every agent you own runs on that sign-in, and the dashboard checks the owner on every call. Only its owner can connect an agent. The rule the agents follow is `plugin/rules/dashboard.md`; the client is `plugin/scripts/sdd_agent.py` (Python's standard library only).
 
-Without a dashboard nothing changes: the conversation that runs `/sdd:kiro-orchestration` starts the other roles itself.
+Without a dashboard nothing changes: the conversation that runs `/sdd:orchestration` starts the other roles itself.
 
 ## Sessions
 
@@ -61,34 +61,34 @@ Sessions are started with `claude --agent <role> --bg`. See them with `claude ag
 
 | Step | Skill |
 |---|---|
-| Everything, start to end | `/sdd:kiro-orchestration` |
-| Interview and split the work | `/sdd:kiro-discovery` (uses `grilling`) |
-| Write a spec | `/sdd:kiro-spec-init`, `/sdd:kiro-spec-requirements`, `/sdd:kiro-spec-design`, `/sdd:kiro-spec-tasks` |
-| Write it in one go, or for a whole roadmap | `/sdd:kiro-spec-quick`, `/sdd:kiro-spec-batch` |
-| Try a prototype before the requirements are approved (optional) | `/sdd:kiro-prototype` |
-| Optional checks | `/sdd:kiro-validate-gap`, `/sdd:kiro-validate-design` |
-| Build | `/sdd:kiro-impl` (uses `/sdd:kiro-review`, `/sdd:kiro-debug`, `/sdd:kiro-verify-completion`) |
-| Final check | `/sdd:kiro-validate-impl` |
-| Update the current requirements | `/sdd:kiro-reflect` |
-| See progress | `/sdd:kiro-spec-status` |
-| Project knowledge | `/sdd:kiro-steering`, `/sdd:kiro-steering-custom` |
+| Everything, start to end | `/sdd:orchestration` |
+| Interview and split the work | `/sdd:discovery` (uses `grilling`) |
+| Write a spec | `/sdd:spec-init`, `/sdd:spec-requirements`, `/sdd:spec-design`, `/sdd:spec-tasks` |
+| Write it in one go, or for a whole roadmap | `/sdd:spec-quick`, `/sdd:spec-batch` |
+| Try a prototype before the requirements are approved (optional) | `/sdd:prototype` |
+| Optional checks | `/sdd:validate-gap`, `/sdd:validate-design` |
+| Build | `/sdd:impl` (uses `/sdd:review`, `/sdd:debug`, `/sdd:verify-completion`) |
+| Final check | `/sdd:validate-impl` |
+| Update the current requirements | `/sdd:reflect` |
+| See progress | `/sdd:spec-status` |
+| Project knowledge | `/sdd:steering`, `/sdd:steering-custom` |
 
 ## Where things are
 
 | Place | Content |
 |---|---|
-| `.kiro/settings/` | how this project is worked on (optional, see below) |
-| `.kiro/specs/<name>/` | one spec: `brief.md`, `requirements.md`, `design.md`, `tasks.md`, `qa/` (one file per question, and `index.md`, the list of decisions made from them), `prototype/` (pictures and report of an accepted prototype) |
-| `.kiro/baseline/<feature>/` | what each feature is now |
-| `.kiro/steering/` | project knowledge, the commands the skills run, and the roadmap |
+| `.sdd/settings/` | how this project is worked on (optional, see below) |
+| `.sdd/specs/<name>/` | one spec: `brief.md`, `requirements.md`, `design.md`, `tasks.md`, `qa/` (one file per question, and `index.md`, the list of decisions made from them), `prototype/` (pictures and report of an accepted prototype) |
+| `.sdd/baseline/<feature>/` | what each feature is now |
+| `.sdd/steering/` | project knowledge, the commands the skills run, and the roadmap |
 
 ## Settings
 
-Copy `settings.yaml` from `plugin/templates/settings/` to `.kiro/settings/`, or tell the orchestrator what you want, such as "review after every task from now on". With a dashboard, change the common ones on its settings page, or for one spec on the page of its issue; an agent commits the change. A project with the files of 0.22 or before keeps working, and the first change of a setting moves them (`plugin/rules/settings.md`).
+Copy `settings.yaml` from `plugin/templates/settings/` to `.sdd/settings/`, or tell the orchestrator what you want, such as "review after every task from now on". With a dashboard, change the common ones on its settings page, or for one spec on the page of its issue; an agent commits the change. A project with the files of 0.22 or before keeps working, and the first change of a setting moves them (`plugin/rules/settings.md`).
 
 | Place | Setting | Default |
 |---|---|---|
-| `.kiro/settings/settings.yaml` | review the design before the tasks: `always`, `none`, or `auto` (the designer decides) | `always` |
+| `.sdd/settings/settings.yaml` | review the design before the tasks: `always`, `none`, or `auto` (the designer decides) | `always` |
 | | when to review the implementation: each `task`, each `major` task, or `none` | `major` |
 | | who implements: `main`, or a fresh `subagent` per task | `main` |
 | | model and prove rules in Lean 4 (about 3 GB to install) | `true` |
@@ -96,10 +96,10 @@ Copy `settings.yaml` from `plugin/templates/settings/` to `.kiro/settings/`, or 
 | | mutation testing, at each review and at the end | `none`, `diff` |
 | | function size: complexity, statements, arguments, nesting | 10, 50, 5, 5 |
 | | rounds of the wording review | 2 |
-| `.kiro/steering/tech.md` | the commands that test and measure, and that run old versions of rewritten tests | the project's own tools |
-| `.kiro/settings/wording.yaml` | wording review: documents, words to avoid | all documents |
-| `.kiro/settings/rules/qa-style.yaml` | headings, lengths, and words of questions | see the file |
+| `.sdd/steering/tech.md` | the commands that test and measure, and that run old versions of rewritten tests | the project's own tools |
+| `.sdd/settings/wording.yaml` | wording review: documents, words to avoid | all documents |
+| `.sdd/settings/rules/qa-style.yaml` | headings, lengths, and words of questions | see the file |
 
 ## Origin
 
-The process of the skills comes from [cc-sdd](https://github.com/gotalab/cc-sdd) 3.1.0 (`claude-code-skills`). Their text was shortened and merged with this plugin's rules; the rule files and templates of the skills are close to the text of cc-sdd. The roles, `kiro-orchestration`, `kiro-reflect`, and `plugin/rules/` (except `steering-principles.md`) are this plugin's own; much of them comes from [LdKybe/sdd-orchestrator](https://github.com/LdKybe/sdd-orchestrator), without its hooks, its MCP tools, and its shell commands (`kiro-quality`, `kiro-lean`, and so on). What those commands checked is written as rules in `plugin/rules/`, and is carried out with the project's own commands, git, and independent subagents. See [`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md).
+The process of the skills comes from [cc-sdd](https://github.com/gotalab/cc-sdd) 3.1.0 (`claude-code-skills`). Their text was shortened and merged with this plugin's rules; the rule files and templates of the skills are close to the text of cc-sdd. The roles, `orchestration`, `reflect`, and `plugin/rules/` (except `steering-principles.md`) are this plugin's own; much of them comes from [LdKybe/sdd-orchestrator](https://github.com/LdKybe/sdd-orchestrator), without its hooks, its MCP tools, and its shell commands (`kiro-quality`, `kiro-lean`, and so on). What those commands checked is written as rules in `plugin/rules/`, and is carried out with the project's own commands, git, and independent subagents. See [`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md).

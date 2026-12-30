@@ -95,10 +95,10 @@ class Run(unittest.TestCase):
         (self.top / "app").mkdir(parents=True)
         subprocess.run(["git", "init", "-q", str(self.top)], check=True)
         (self.top / "app" / "checks.py").write_text(CHECKS)
-        (self.top / ".kiro" / "settings").mkdir(parents=True)
-        (self.top / ".kiro" / "steering").mkdir()
-        (self.top / ".kiro" / "settings" / "settings.yaml").write_text(SETTINGS)
-        (self.top / ".kiro" / "steering" / "tech.md").write_text(TECH)
+        (self.top / ".sdd" / "settings").mkdir(parents=True)
+        (self.top / ".sdd" / "steering").mkdir()
+        (self.top / ".sdd" / "settings" / "settings.yaml").write_text(SETTINGS)
+        (self.top / ".sdd" / "steering" / "tech.md").write_text(TECH)
 
     def connect(self) -> None:
         folder = self.top / ".sdd" / "agents" / "team-one"
@@ -138,23 +138,23 @@ class Run(unittest.TestCase):
 
     def test_the_files_of_before_still_count(self) -> None:
         self.connect()
-        (self.top / ".kiro" / "steering" / "tech.md").unlink()
-        (self.top / ".kiro" / "settings" / "settings.yaml").unlink()
-        (self.top / ".kiro" / "settings" / "quality.yaml").write_text(SETTINGS + TARGETS)
+        (self.top / ".sdd" / "steering" / "tech.md").unlink()
+        (self.top / ".sdd" / "settings" / "settings.yaml").unlink()
+        (self.top / ".sdd" / "settings" / "quality.yaml").write_text(SETTINGS + TARGETS)
         self.client("run", "--kind", "coverage", "--", "python3", "checks.py", "--cov")
         self.assertEqual((self.sent[0][1]["percent"], self.sent[0][1]["threshold"]), (75.0, 80.0))
 
     def test_what_settings_yaml_does_not_say_comes_from_the_file_of_before(self) -> None:
         self.connect()
-        (self.top / ".kiro" / "settings" / "settings.yaml").write_text("version: 1\nlean:\n  enabled: false\n")
-        (self.top / ".kiro" / "settings" / "quality.yaml").write_text("coverage:\n  threshold: 70\n")
+        (self.top / ".sdd" / "settings" / "settings.yaml").write_text("version: 1\nlean:\n  enabled: false\n")
+        (self.top / ".sdd" / "settings" / "quality.yaml").write_text("coverage:\n  threshold: 70\n")
         self.client("run", "--kind", "coverage", "--", "python3", "checks.py", "--cov")
         self.assertEqual(self.sent[0][1]["threshold"], 70.0)
 
     def test_the_template_is_read(self) -> None:
         template = (SCRIPTS.parent / "templates" / "steering" / "tech.md").read_text()
         filled = template.replace("targets: []\n# - name: backend", "targets:\n- name: backend").replace("#   test: [uv, run, pytest, --junitxml=junit.xml]", "  test: [python3, checks.py]")
-        (self.top / ".kiro" / "steering" / "tech.md").write_text(filled)
+        (self.top / ".sdd" / "steering" / "tech.md").write_text(filled)
         self.assertEqual(self.client("run", "--kind", "test", "--", "python3", "checks.py").returncode, 0)
 
     def test_a_change_of_the_project_settings_is_handed_over_once_and_reported_without_a_spec(self) -> None:

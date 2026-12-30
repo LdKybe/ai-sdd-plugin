@@ -126,7 +126,7 @@ class Models(unittest.TestCase):
         self.assertNotIn(said, self.call("")[-1])
         root = self.with_plugin("1.1")
         self.assertIn(said, self.call("", code=1)[-1])  # it failed: said again
-        self.assertIn(f"read `{root}/agents/kiro-validator.md`", self.call("")[-1])
+        self.assertIn(f"read `{root}/agents/validator.md`", self.call("")[-1])
         self.assertNotIn(said, self.call("")[-1])
 
     def test_a_choice_taken_back_does_not_stay_with_the_session(self) -> None:
@@ -141,7 +141,7 @@ class Models(unittest.TestCase):
         self.addCleanup(os.environ.pop, "EVENTS")
         first, second = self.call("", 0, "--codex"), self.call("", 0, "--codex")
         self.assertEqual((first[:2], second[:2]), (["exec", "--approve-for-me"], ["exec", "resume"]))
-        self.assertIn("agents/kiro-validator.md` and follow it", first[-1])
+        self.assertIn("agents/validator.md` and follow it", first[-1])
         self.assertNotIn("t-1", first)
         self.assertEqual(second[-3:-1], ["t-1", "-"])
 

@@ -6,7 +6,7 @@ This holds for every role and for a skill the user runs directly. A project that
 
 ## Setting it up
 
-Whoever is about to write the spec's first file sets it up: the spec manager, or the skill the user ran (`kiro-discovery`, `kiro-spec-init`, `kiro-spec-quick`). Do it once the spec's name is known.
+Whoever is about to write the spec's first file sets it up: the spec manager, or the skill the user ran (`discovery`, `spec-init`, `spec-quick`). Do it once the spec's name is known.
 
 1. `MAIN` = the parent of `git rev-parse --path-format=absolute --git-common-dir` (the main checkout, also when you already are in a worktree). `DEFAULT` = `git symbolic-ref --short refs/remotes/origin/HEAD` without its `origin/`; with no remote, the branch `MAIN` is on.
 2. `git fetch origin` (skip without a remote).
@@ -22,7 +22,7 @@ What git does not track is not in a new worktree: installed dependencies, `.env`
 
 The dashboard and other people see only what is pushed.
 
-- Push after every commit that changes `.kiro/specs/<name>/` and at the end of every task: `git push -u origin spec/<name>`.
+- Push after every commit that changes `.sdd/specs/<name>/` and at the end of every task: `git push -u origin spec/<name>`.
 - A question, or requirements that wait for approval, are not visible until they are pushed. Push before you tell the user that you wait.
 - A push that is refused for the credentials is the user's to fix: report git's message once and go on working locally. Do not change git's configuration or credentials.
 - Never rebase or force-push a branch that was pushed.

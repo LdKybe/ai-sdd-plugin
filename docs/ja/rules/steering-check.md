@@ -1,17 +1,17 @@
 # スペックの後のステアリングの確認
 
-どの役割も `.kiro/steering/` を読むが、スペックのどの手順もステアリングを書かない(`tech.md` のコマンドを除く。`rules/settings.md`)。そのため、仕様更新担当(reflector)が、スペックごとに1回、反映の後にステアリングを確認し、ユーザーの承認があるときだけ変更する。ステアリングとコードベース全体の比較は、これまでどおりスキル `kiro-steering` が行う。
+どの役割も `.sdd/steering/` を読むが、スペックのどの手順もステアリングを書かない(`tech.md` のコマンドを除く。`rules/settings.md`)。そのため、仕様更新担当(reflector)が、スペックごとに1回、反映の後にステアリングを確認し、ユーザーの承認があるときだけ変更する。ステアリングとコードベース全体の比較は、これまでどおりスキル `steering` が行う。
 
 ## 確認
 
-1. `.kiro/steering/` に `product.md`、`tech.md`、`structure.md` のどれかがなければ、確認しない。返すものに、このプロジェクトには基本のステアリングがないことと、スキル `kiro-steering` で作成できることを書く。
-2. `.kiro/steering/*.md` のすべてと `rules/steering-principles.md` を読む。
-3. スペックのフォルダで、スペックが `.kiro/` の外で変更したものを読む: `git diff --stat origin/<DEFAULT>...HEAD -- . ':!.kiro'`(`<DEFAULT>` は `rules/workspace.md` のとおり。リモートがなければ `<DEFAULT>...HEAD`)。その後、変更されたファイルのうち、ステアリングの記述に関係しうるものを読む。git のリポジトリではないプロジェクトでは、`tasks.md` か `implementation.md` に名前があるファイルを読む。
+1. `.sdd/steering/` に `product.md`、`tech.md`、`structure.md` のどれかがなければ、確認しない。返すものに、このプロジェクトには基本のステアリングがないことと、スキル `steering` で作成できることを書く。
+2. `.sdd/steering/*.md` のすべてと `rules/steering-principles.md` を読む。
+3. スペックのフォルダで、スペックが `.sdd/` の外で変更したものを読む: `git diff --stat origin/<DEFAULT>...HEAD -- . ':!.sdd'`(`<DEFAULT>` は `rules/workspace.md` のとおり。リモートがなければ `<DEFAULT>...HEAD`)。その後、変更されたファイルのうち、ステアリングの記述に関係しうるものを読む。git のリポジトリではないプロジェクトでは、`tasks.md` か `implementation.md` に名前があるファイルを読む。
 4. このスペックによって古くなったものだけを探す:
    - スペックの変更が削除したか置き換えたものを、ステアリングが記述している
    - スペックが、`rules/steering-principles.md` がステアリングに書くとしているパターン、技術、規約を導入し、どのファイルにも記述がない
 5. すでに書かれているパターンに従うコードには、更新は不要である。スペックが関係しなかったステアリングは評価しない。
-6. 確認の間は、`.kiro/steering/` に何も書かない。
+6. 確認の間は、`.sdd/steering/` に何も書かない。
 
 ## 仕様更新担当が返すもの
 
@@ -30,5 +30,5 @@ SDD ダッシュボードのエージェントである仕様更新担当は、`
 
 - ユーザー自身の言葉が承認した更新案だけを、ユーザーが求めた変更を加えて書く。どれを承認したかが返事から明確に分からなければ、何も書かずに `QUESTION:` を返す。
 - `rules/steering-principles.md` の「Preservation」に従う: 追加し、ユーザーのセクションを残し、理由を記録する。
-- `.kiro/steering/` のほかの箇所も、ほかのファイルも変更しない。
+- `.sdd/steering/` のほかの箇所も、ほかのファイルも変更しない。
 - パスを指定して `docs(steering): update after <spec>` としてコミットし、プッシュする。

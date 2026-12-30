@@ -1,5 +1,5 @@
 # How questions to the user are written (rules/qa-record.md, qa-review.md).
-# Copy to .kiro/settings/rules/qa-style.yaml and adjust it to what the user points out.
+# Copy to .sdd/settings/rules/qa-style.yaml and adjust it to what the user points out.
 # The Japanese values are data: headings and words that appear in Japanese questions.
 version: 1
 

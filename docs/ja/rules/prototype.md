@@ -33,7 +33,7 @@
 
 ## 記録
 
-`.kiro/specs/<name>/prototype/`:
+`.sdd/specs/<name>/prototype/`:
 
 - `index.md`: `templates/specs/prototype.md` から作る。エージェントが読む
 - 画面、状態、幅ごとに1枚の画像: `<screen>-<state>-<width>.png`

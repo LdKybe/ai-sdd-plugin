@@ -4,24 +4,24 @@
 
 ## 点検するもの
 
-- `.kiro/settings/wording.yaml` の `review.documents` にある文書(デフォルトは `brief.md`、`requirements.md`、`design.md`、`tasks.md`、`research.md`)。書いたか変えたときは、常に点検する
+- `.sdd/settings/wording.yaml` の `review.documents` にある文書(デフォルトは `brief.md`、`requirements.md`、`design.md`、`tasks.md`、`research.md`)。書いたか変えたときは、常に点検する
 - 確定していない質問の文章。`qa-review.md` の点検と一緒に行う
 
 点検しないもの: `implementation.md`、実装の間に追加したメモ、チャットの返事、エージェント同士の報告。
 
 ## 手順
 
-1. **書き手**は、`.kiro/settings/wording.yaml` の `words`(質問では `qa-style.yaml` の言葉、見出し、長さも)を文章から検索する。目で探さず、必ずスクリプトを使う:
+1. **書き手**は、`.sdd/settings/wording.yaml` の `words`(質問では `qa-style.yaml` の言葉、見出し、長さも)を文章から検索する。目で探さず、必ずスクリプトを使う:
 
    ```
-   python <plugin>/scripts/sdd_wording.py .kiro/specs/<name>
+   python <plugin>/scripts/sdd_wording.py .sdd/specs/<name>
    ```
 
    フォルダの代わりに、ファイルも指定できる。スクリプトが表示するのは候補で、誤りとは限らない。引用符、コード、`allow` にある言い回しの中の言葉は表示しない。候補を1件ずつ文の中で読んで判断する。`why` が問題にしている意味で使っていれば置き換え、正しい意味で使っていれば残す。全部を一括で置き換えない。候補を減らすために、正しい文を書き換えない。終了コード 2 は、検索できなかったことを示す。表示された原因を修正し、再度実行する。
 2. **新しいサブエージェント**が読む。渡すのは、文書のパスとこのファイルだけにする。いきさつ、理由、ユーザーの望みの要約は渡さない。知っている読み手は、ユーザーがつまずく所を読み過ごす。複数の文書を1人の読み手に渡してよい。
 3. **書き手**は、意味を変えずに、指摘をすべて修正する。その部分を削除する、ぼかす、引用符で囲む、で済ませない。最後の修正の後に、手順1のスクリプトを再度実行する。まだ表示される候補は、残すと判断したものだけのはずである。
-4. 指摘があったら、2人目の新しい読み手が再度読む。`wording.max_reviews` 回(`.kiro/settings/settings.yaml`、`settings.md`。デフォルトは2回)の後は、最後の指摘を修正し、点検せずに進む。
-5. `.kiro/specs/<name>/wording-review.yaml` に**記録**し、文書と一緒にコミットする:
+4. 指摘があったら、2人目の新しい読み手が再度読む。`wording.max_reviews` 回(`.sdd/settings/settings.yaml`、`settings.md`。デフォルトは2回)の後は、最後の指摘を修正し、点検せずに進む。
+5. `.sdd/specs/<name>/wording-review.yaml` に**記録**し、文書と一緒にコミットする:
 
    ```yaml
    requirements.md: { hash: <そのファイルの git hash-object の値>, reviews: 2, by: reader }
@@ -54,4 +54,4 @@
 
 ## 言葉の一覧
 
-種類が `word` の指摘と、ユーザーが不自然だと言った言葉を、`.kiro/settings/wording.yaml` の `words` に追加する(なければテンプレートから作る)。`word`、`instead`、`why`、`allow` を書く。次の文章は、この一覧でも検索する。スクリプトは `word` を文字のとおりに探すので、説明ではなく、活用しても変わらない部分を書く。正しい意味でも使う言葉は、どの意味が問題かを `why` に書く。いつも正しい言い回しは `allow` に書く。
+種類が `word` の指摘と、ユーザーが不自然だと言った言葉を、`.sdd/settings/wording.yaml` の `words` に追加する(なければテンプレートから作る)。`word`、`instead`、`why`、`allow` を書く。次の文章は、この一覧でも検索する。スクリプトは `word` を文字のとおりに探すので、説明ではなく、活用しても変わらない部分を書く。正しい意味でも使う言葉は、どの意味が問題かを `why` に書く。いつも正しい言い回しは `allow` に書く。

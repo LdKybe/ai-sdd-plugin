@@ -1,6 +1,6 @@
 # Test Rules: Time, Entry Points, Boundaries, and Marks
 
-These are the rules every test written under a spec follows, in every project and every language. The design skill writes the tables they refer to (`### Test Interfaces` and `### Test Boundaries` in `design.md`; `## Test Interfaces` and `## Test Boundaries` in the `implementation.md` of a `small` spec), `kiro-impl` writes tests that follow them, and `kiro-review` and `kiro-validate-impl` read the tests against them. This file is the reference those skills point to; they do not restate the rules.
+These are the rules every test written under a spec follows, in every project and every language. The design skill writes the tables they refer to (`### Test Interfaces` and `### Test Boundaries` in `design.md`; `## Test Interfaces` and `## Test Boundaries` in the `implementation.md` of a `small` spec), `impl` writes tests that follow them, and `review` and `validate-impl` read the tests against them. This file is the reference those skills point to; they do not restate the rules.
 
 The rules apply to the tests a spec adds or changes. Tests that existed before the spec and that it leaves as they are are not checked against them.
 
@@ -66,7 +66,7 @@ A test of code that reads documents is not of the last kind: when the behavior u
 
 ## How review and validation check
 
-- **What is read.** `kiro-review` reads the tests the review range adds or changes, and `kiro-validate-impl` reads the tests the feature's commits add or change. Tests outside that range are not checked.
+- **What is read.** `review` reads the tests the review range adds or changes, and `validate-impl` reads the tests the feature's commits add or change. Tests outside that range are not checked.
 - **Against what.** Each test is read against every section of this file, with the boundaries of the design's `### Test Boundaries` (for a `small` spec, `## Test Boundaries` of `implementation.md`; without the section, the four kinds of boundary).
 - **The verdict.** A test that breaks a rule makes the review `REJECTED` and the validation `NO-GO`. The finding names the test and the rule it breaks.
 - **The line.** The review's verdict block has `Test rules: FOLLOWED | <test and rule broken, ...> | N/A`. `N/A` is used only when the range adds and changes no test.

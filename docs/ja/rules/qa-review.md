@@ -4,7 +4,7 @@
 
 ## 読み手に渡すもの
 
-次のファイルのパスだけを渡す: この回の質問ファイル、同じフォルダの `interview.yaml`、`qa-record.md`、`wording-review.md`、このファイル、`qa-style.yaml`(`.kiro/settings/rules/`、なければテンプレート)。会話、調査し、理由は渡さない。
+次のファイルのパスだけを渡す: この回の質問ファイル、同じフォルダの `interview.yaml`、`qa-record.md`、`wording-review.md`、このファイル、`qa-style.yaml`(`.sdd/settings/rules/`、なければテンプレート)。会話、調査し、理由は渡さない。
 
 ## 読み手が見るもの
 

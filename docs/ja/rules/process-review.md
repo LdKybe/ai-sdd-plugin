@@ -4,7 +4,7 @@
 
 ## 読むもの
 
-1. `.kiro/specs/<name>/process-log.md`(`rules/process-log.md`)。ファイルがないか、行が1つもなければ、何もせず、このルールについては何も返さない。
+1. `.sdd/specs/<name>/process-log.md`(`rules/process-log.md`)。ファイルがないか、行が1つもなければ、何もせず、このルールについては何も返さない。
 2. 行ごとに、その行が参照しているものだけを読む: `tasks.md` か `implementation.md` のタスクの `_Blocked:_` と `## Implementation Notes`、コミットのメッセージ、`qa/` の質問。
 
 ## 分類
