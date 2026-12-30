@@ -18,6 +18,7 @@ import unittest
 from pathlib import Path
 from unittest import mock
 
+OWN = Path(".local", "share", "ai-sdd-dashboard")
 CLIENT = Path(__file__).resolve().parent.parent / "plugin" / "scripts" / "sdd_agent.py"
 
 
@@ -92,7 +93,7 @@ class Up(unittest.TestCase):
 
     def set_up(self, *more: str) -> list[str]:
         """The setup, from a clone of the plugin's repository where the command from the dashboard puts it."""
-        self.source, fetched = self.top / "some" / "plugin", self.top / ".sdd" / "plugin"
+        self.source, fetched = self.top / "some" / "plugin", self.top / OWN / "plugin"
         if not fetched.exists():
             for folder in (".claude-plugin", "plugin/.claude-plugin", "plugin/agents", "plugin/scripts"):
                 shutil.copytree(CLIENT.parents[2] / folder, self.source / folder)
@@ -151,7 +152,7 @@ class Up(unittest.TestCase):
         window = self.begin(*self.set_up())
         self.until(lambda: ("one", "waiting") in Dashboard.beats)
         self.stop(window)
-        script = str(self.top / ".sdd" / "plugin" / "plugin" / "scripts" / "sdd_agent.py")
+        script = str(self.top / OWN / "plugin" / "plugin" / "scripts" / "sdd_agent.py")
         for link in ("sdd://start/sdd.example.com/OTHER", "sdd://start/evil.example.com/SDD", "sdd://start/sdd.example.com/SDD/x --api y", "--help"):
             done = subprocess.run([sys.executable, script, "open", link], cwd=self.top, env=self.env, stdin=subprocess.DEVNULL, capture_output=True, text=True, timeout=30)
             self.assertNotIn("Starting the agents", done.stdout)
@@ -180,7 +181,7 @@ class Up(unittest.TestCase):
         shutil.move(clone / ".sdd", self.top / "kept")
         joined.mkdir(parents=True)
         shutil.move(self.top / "kept", joined / ".sdd")
-        (self.top / ".sdd" / "projects.json").unlink()
+        (self.top / OWN / "projects.json").unlink()
         self.assertEqual(self.started_from_home(), str(joined))  # where the agent was, before any clone
         joined.rename(self.top / "moved")
         shutil.move(self.top / "moved" / ".sdd", self.top / "gone")
@@ -231,7 +232,7 @@ class Up(unittest.TestCase):
         self.stop(window)
         (self.top / "session").unlink()
         self.env["PATH"], Dashboard.beats = bare, []
-        script = str(self.top / ".sdd" / "plugin" / "plugin" / "scripts" / "sdd_agent.py")
+        script = str(self.top / OWN / "plugin" / "plugin" / "scripts" / "sdd_agent.py")
         window = self.begin(script, "open", "sdd://start/sdd.example.com/SDD", cwd=self.top)
         self.until(lambda: {("one", "waiting"), ("two", "waiting")} <= set(Dashboard.beats))
         self.stop(window)
@@ -248,7 +249,7 @@ class Up(unittest.TestCase):
         window = self.begin(*self.set_up())
         self.until(lambda: ("one", "waiting") in Dashboard.beats)
         self.stop(window)
-        kept_path = (self.top / ".sdd" / "path.json").read_text(encoding="utf-8")
+        kept_path = (self.top / OWN / "path.json").read_text(encoding="utf-8")
         script = self.source / "plugin" / "scripts" / "sdd_agent.py"
         script.write_text(script.read_text(encoding="utf-8").replace("Leave it open; Ctrl+C stops them all.", "This is the newest."), encoding="utf-8")
         self.publish()
@@ -257,12 +258,12 @@ class Up(unittest.TestCase):
                 self.source.rename(self.top / "moved")
             Dashboard.beats = []
             self.env["PATH"] += os.pathsep + str(self.top)
-            window = self.begin(str(self.top / ".sdd" / "plugin" / "plugin" / "scripts" / "sdd_agent.py"), "open", "sdd://start/sdd.example.com/SDD", cwd=self.top)
+            window = self.begin(str(self.top / OWN / "plugin" / "plugin" / "scripts" / "sdd_agent.py"), "open", "sdd://start/sdd.example.com/SDD", cwd=self.top)
             self.until(lambda: ("one", "waiting") in Dashboard.beats)
             self.stop(window)
             self.assertIn("This is the newest.", self.out())
             self.assertEqual("could not be updated" in self.out(), not reachable)
-        self.assertEqual((self.top / ".sdd" / "path.json").read_text(encoding="utf-8"), kept_path)
+        self.assertEqual((self.top / OWN / "path.json").read_text(encoding="utf-8"), kept_path)
 
     def test_a_window_of_an_older_version_makes_room(self) -> None:
         Dashboard.agents = [agent("one")]
@@ -327,7 +328,7 @@ class Up(unittest.TestCase):
         Dashboard.agents, self.env["FAILS"] = [agent("one")], "install"
         done = subprocess.run([sys.executable, *self.set_up()], cwd=self.project, env=self.env, capture_output=True, text=True, timeout=30)
         self.assertEqual((done.returncode, Dashboard.beats), (1, []))
-        kept = (self.top / ".sdd" / "start.log").read_text(encoding="utf-8")
+        kept = (self.top / OWN / "start.log").read_text(encoding="utf-8")
         self.assertIn("no network", kept)
         self.assertIn("Failed (exit code 3): claude plugin install", kept)
 
@@ -408,72 +409,10 @@ class SignedOut(unittest.TestCase):
 
 
 class OwnFolder(unittest.TestCase):
-    """On Windows what was in the home folder moves to the application data. Windows itself is stood in for."""
-
-    def setUp(self) -> None:
-        folder = tempfile.TemporaryDirectory()
-        self.addCleanup(folder.cleanup)
-        self.top = Path(folder.name).resolve()
-        self.old, self.new = self.top / ".sdd", self.top / "Local" / "ai-sdd-dashboard"
-        self.client = loaded()
-        self.link = f'"C:\\Py\\python.exe" "{self.old}/plugin/plugin/scripts/sdd_agent.py" open "%1"'
-        winreg = mock.MagicMock(QueryValueEx=lambda key, name: (self.link, 1), SetValueEx=lambda key, name, _, kind, value: setattr(self, "link", value))
-        windows = mock.MagicMock(wraps=os, environ={"LOCALAPPDATA": str(self.top / "Local")}, path=os.path)
-        windows.name = "nt"
-        for patch in (mock.patch.dict(sys.modules, {"winreg": winreg}), mock.patch.object(self.client, "os", windows), mock.patch.object(self.client.Path, "home", return_value=self.top)):
-            patch.start()
-            self.addCleanup(patch.stop)
-        (self.old / "logins").mkdir(parents=True)
-        (self.old / "plugin" / "plugin" / "scripts").mkdir(parents=True)
-        (self.old / "plugin" / ".git").mkdir()
-        self.kept = {"projects.json": json.dumps({"one": {"folder": str(self.top / "project")}}), "path.json": "[]", "start.log": "l", "logins/a.json": "secret", "plugin/plugin/scripts/sdd_agent.py": "x", "plugin/.git/object": "o"}
-        for name, text in self.kept.items():
-            (self.old / name).write_text(text, encoding="utf-8")
-        (self.old / "plugin" / ".git" / "object").chmod(0o444)
-        self.copy = self.top / "project" / ".sdd" / "sdd_agent.py"
-        self.copy.parent.mkdir(parents=True)
-        self.copy.write_text("an earlier version", encoding="utf-8")
-
-    def test_everything_comes_along_and_the_home_folder_is_clean(self) -> None:
-        with mock.patch.object(self.client, "scripts_running", return_value=[]):
-            self.client.bring_over()
-            self.assertTrue((self.old / "logins" / "a.json").exists())  # an agent may still run on it
-            self.client.clear_former()
-        self.assertEqual({name: (self.new / name).read_text(encoding="utf-8") for name in self.kept}, self.kept)
-        self.assertFalse(self.old.exists())
-        self.assertEqual(self.copy.read_bytes(), CLIENT.read_bytes())  # it looks for the sign-in in the new place
-        self.assertIn(f'"{self.new}/plugin/plugin/scripts/sdd_agent.py" open "%1"', self.link)
-
-    def test_it_stays_while_an_agent_runs_on_it_and_what_is_newer_is_kept(self) -> None:
-        (self.new / "logins").mkdir(parents=True)
-        (self.new / "logins" / "a.json").write_text("newer", encoding="utf-8")
-        with mock.patch.object(self.client, "scripts_running", return_value=[(1, '"C:\\python.exe" "C:\\p\\.sdd\\sdd_agent.py" --as one listen')]):
-            self.client.bring_over()
-            self.client.clear_former()
-        self.assertTrue((self.old / "logins" / "a.json").exists())
-        self.assertEqual((self.new / "logins" / "a.json").read_text(encoding="utf-8"), "newer")
-
-    def test_the_copy_in_the_home_folder_hands_over_to_the_new_one(self) -> None:
-        self.client.bring_over()
-        scripts = Path("plugin", "plugin", "scripts", "sdd_agent.py")
-        with (mock.patch.object(self.client, "__file__", str(self.old / scripts)), mock.patch.object(sys, "argv", ["x", "setup", "--from-link"]),
-              mock.patch.object(subprocess, "Popen") as started, mock.patch.object(signal, "signal"), self.assertRaises(SystemExit) as ended):  # fmt: skip
-            started.return_value.wait.return_value = 3
-            self.client.go_on_in_own_folder()
-        self.assertEqual((started.call_args.args[0], ended.exception.code), ([sys.executable, str(self.new / scripts), "setup", "--from-link"], 3))
-        self.client.go_on_in_own_folder()  # any other copy goes on by itself
-
-    def test_files_of_somebody_else_stay(self) -> None:
-        (self.old / "mine.txt").touch()
-        with mock.patch.object(self.client, "scripts_running", return_value=[]):
-            self.client.bring_over()
-            self.client.clear_former()
-        self.assertEqual([file.name for file in self.old.iterdir()], ["mine.txt"])
-
-    def test_a_python_from_the_store_keeps_the_home_folder(self) -> None:
-        with mock.patch.object(self.client.sys, "base_prefix", "C:\\Program Files\\WindowsApps\\PythonSoftwareFoundation.Python.3.13"):
-            self.assertEqual(self.client.own_folder(), self.old)
-            self.assertIsNone(self.client.former_folder())
+    def test_it_is_where_the_system_keeps_the_data_of_programs(self) -> None:
+        for data, folder in ({}, Path.home() / ".local" / "share"), ({"LOCALAPPDATA": "/local"}, Path("/local")):
+            with mock.patch.dict(os.environ, data):
+                self.assertEqual(loaded().own_folder(), folder / "ai-sdd-dashboard")
 
 
 class Paths(unittest.TestCase):
