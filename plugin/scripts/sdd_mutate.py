@@ -27,12 +27,17 @@ import tempfile
 from pathlib import Path
 from typing import Any, Callable, Iterator
 
-SKIP = shutil.ignore_patterns(".git", "__pycache__", "node_modules", ".venv", "venv", ".lake", ".sdd", "*.pyc")
+SKIP = shutil.ignore_patterns(".git", "__pycache__", "node_modules", ".venv", "venv", ".lake", "*.pyc")
 COMPARE = {ast.Lt: ast.LtE, ast.LtE: ast.Lt, ast.Gt: ast.GtE, ast.GtE: ast.Gt, ast.Eq: ast.NotEq, ast.NotEq: ast.Eq,
            ast.Is: ast.IsNot, ast.IsNot: ast.Is, ast.In: ast.NotIn, ast.NotIn: ast.In}  # fmt: skip
 ARITHMETIC = {ast.Add: ast.Sub, ast.Sub: ast.Add, ast.Mult: ast.FloorDiv, ast.Div: ast.Mult, ast.FloorDiv: ast.Mult,
               ast.Mod: ast.Mult, ast.Pow: ast.Mult}  # fmt: skip
 Break = tuple[int, str, Callable[[], None]]  # the line, what it does, and the change itself
+
+
+def skip(folder: str, names: list[str]) -> set[str]:
+    """What the copy leaves out: also the sign-ins and records of the agents, which are kept beside the specs."""
+    return SKIP(folder, names) | ({"agents", "logins"} & set(names) if Path(folder).name == ".sdd" else set())
 
 
 def is_docstring(parent: ast.AST, node: ast.AST) -> bool:
@@ -194,7 +199,7 @@ def main() -> int:
 
     with tempfile.TemporaryDirectory(prefix="sdd-mutate-") as scratch:
         work = Path(scratch) / "copy"
-        shutil.copytree(".", work, ignore=SKIP, symlinks=True)
+        shutil.copytree(".", work, ignore=skip, symlinks=True)
         if passes(args.tests, work, args.timeout) is not True:
             print(json.dumps({"error": "the tests do not pass on the unbroken code, or do not end in time"}))
             return 2

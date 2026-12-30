@@ -45,7 +45,7 @@ python .sdd/sdd_agent.py --as <id> run --kind <lean|test|coverage|mutation|other
 
 - 現在のフォルダでコマンドを実行し、コマンドの出力をそのまま表示し、コマンドの終了コードで完了する。送るのは、種類、時間、合否、数値(テストの数、時間の長いテストの名前、カバレッジ、書き換えた箇所の数)で、出力は送らない。送信の成否は、結果に影響しない。
 - `--` の後ろは1つのコマンドだけで、パイプ、`&&`、`cd` は書けない。`cd <folder> &&` は行全体の前に、パイプは行全体の後ろに書く。`python` とパスは、プロンプトにあるとおりに書く。
-- 実行できるのは、Lean(`lake build`、`lake test`、`lake exe`、`lake env lean`)、プラグインの `sdd_lean.py` と `sdd_mutate.py`、`.kiro/steering/tech.md` のコマンドの `targets`(`rules/settings.md`)にあるコマンドだけである。後ろに引数(テストのファイル、`-k`)を追加してもよい。それ以外は、終了コード 125 で完了する。
+- 実行できるのは、Lean(`lake build`、`lake test`、`lake exe`、`lake env lean`)、プラグインの `sdd_lean.py` と `sdd_mutate.py`、`.sdd/steering/tech.md` のコマンドの `targets`(`rules/settings.md`)にあるコマンドだけである。後ろに引数(テストのファイル、`-k`)を追加してもよい。それ以外は、終了コード 125 で完了する。
 - プロジェクトのテストのコマンドがどの対象にもないときは、`name`、`root`、`test` を持つ対象を追加し(テストのツールが JUnit 形式の報告を出力でき、コマンドがそれを出力するなら `junit` も)、作業と一緒にコミットして、そう伝える。基準値と、品質ゲートの測り方を変えるものは追加しない。
 - このようなコマンドを実行するサブエージェントには、上の行に自分の ID とフォルダを入れて、プロンプトで渡す。
 - LCOV でも Cobertura でもない報告から計算したカバレッジは、`sdd_agent.py --as <id> coverage --target <name> --percent <number>` で送る。
@@ -55,10 +55,10 @@ python .sdd/sdd_agent.py --as <id> run --kind <lean|test|coverage|mutation|other
 
 - `messages`: 人と他のエージェントが、あなたに書いた言葉。それぞれ1回だけ届く。`ticket`(`SDD-4` など)の付いたものは、その課題のコメントのうち、あなた宛てのものである。`@<あなたの名前>` で呼ばれたか、その課題で最後に発言したエージェントがあなたのときに、人が誰の名前も書かずにコメントした場合に届く。`by` は、書いた人である。返事の不要なコメント(お礼、了解)には、返事をしない。人のコメントは、ユーザー本人の言葉である。チャットの言葉と同じに扱う。質問された場所で回答する: `sdd_agent.py --as <id> ticket <ticket> --comment "<answer>"`。回答が複数行のときや引用符を含むときは、シェルを使わずにリポジトリの外のファイルに書き、代わりに `--comment-file <file>` を渡す。`ticket` のない言葉には、`sdd_agent.py --as <id> say "<answer>"` で回答する。
 - `answers`: ユーザーがダッシュボードで回答、まだリポジトリに入っていないもの。それぞれに `spec`、`subject`、`selected`、`text`、`by`、`at` と、スペックの課題を示す `ticket` がある。`revises` があるときは、リポジトリに同じ質問への別の回答が既にあり、この回答で変更する。回答は、ユーザー本人の言葉である(`rules/qa-record.md` の「回答を受け取る」):
-  - `subject` が質問の番号(`Q-03`)のとき: `selected` と `text` を、変更せずに `.kiro/specs/<spec>/qa/<subject>.yaml` の `answer` に書く。その後は、そのルールのとおりに扱う(索引を作り直し、一緒にコミットする)。
+  - `subject` が質問の番号(`Q-03`)のとき: `selected` と `text` を、変更せずに `.sdd/specs/<spec>/qa/<subject>.yaml` の `answer` に書く。その後は、そのルールのとおりに扱う(索引を作り直し、一緒にコミットする)。
   - `subject` が `approval:requirements` のとき: `selected` は `["approve"]`(承認)、`["revise"]`(修正してほしい)、`["prototype"]`(試作してほしい)のどれかで、`text` はユーザーのコメントである。チャットで承認されたか、修正を依頼されたか、試作を希望された(`rules/prototype.md`)のと同じに扱う。
   - `subject` が `settings` のとき: ユーザーが、そのスペックだけの設定を変更した(`rules/settings.md`)。`selected` には `["review=task", "implementer=project", "lean=off"]` のように3つ全部がある。値が `project` のキーを除いて、`spec.json` の `settings` に書く。`lean` は `rules/lean.md` の「決める者」に従う。コミットは、実装担当の作業中でも、進行管理担当がする。`git commit` には `spec.json` のパスだけを渡し、push する。実装担当は、コミットを進行管理担当に任せ、次のメジャータスクの前に読む。
-  - `spec` が空で `subject` が `settings` のとき: ユーザーが、プロジェクト全体の設定を変更した。`selected` には、変更が `["settings.yaml:coverage.threshold=85"]` のように `<ファイル>:<キー>=<値>` の形で入っている。ファイルは `.kiro/settings/` にある。`rules/settings.md` の「設定を変える」のとおりに書き、`--spec` なしで `--subject settings` を付けて通知する。受け取るのは1つのエージェントだけで、動作中の全体管理担当、いなければ進行管理担当である。スペックの作業の完了を待たず、次に進む前に行う。
+  - `spec` が空で `subject` が `settings` のとき: ユーザーが、プロジェクト全体の設定を変更した。`selected` には、変更が `["settings.yaml:coverage.threshold=85"]` のように `<ファイル>:<キー>=<値>` の形で入っている。ファイルは `.sdd/settings/` にある。`rules/settings.md` の「設定を変える」のとおりに書き、`--spec` なしで `--subject settings` を付けて通知する。受け取るのは1つのエージェントだけで、動作中の全体管理担当、いなければ進行管理担当である。スペックの作業の完了を待たず、次に進む前に行う。
   - コミットし、push し、通知する: `sdd_agent.py --as <id> committed --spec <spec> --subject <subject> --at <at> --commit <sha>`。それまで、ダッシュボードではその回答が反映待ちと表示される。push したファイルをダッシュボードが取り込むと、質問が確定と表示される。反映済みになるのは、ファイルにある回答だけである。コマンドが `"status": "replaced"` を出力したときは、ユーザーがその後に別の回答を送信している。次の通知で届くので、変更された回答として扱う。
   - 別のエージェントが担当するスペックへの回答は、そのエージェントを名前で呼ぶコメントに、一字一句そのまま書いて渡す。コミットは、渡されたエージェントがする。
 

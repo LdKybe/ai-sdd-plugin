@@ -4,7 +4,7 @@ After a spec is reflected, the reflector reads what did not go straight during i
 
 ## What to read
 
-1. `.kiro/specs/<name>/process-log.md` (`rules/process-log.md`). Without the file, or without a line in it, do nothing and return nothing for this rule.
+1. `.sdd/specs/<name>/process-log.md` (`rules/process-log.md`). Without the file, or without a line in it, do nothing and return nothing for this rule.
 2. For each line, what it points to, and only that: the task's `_Blocked:_` and the `## Implementation Notes` in `tasks.md` or `implementation.md`, the message of the commit, the question in `qa/`.
 
 ## Sorting

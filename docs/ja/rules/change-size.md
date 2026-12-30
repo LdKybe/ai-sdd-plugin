@@ -20,12 +20,12 @@
 
 ## 決めることと記録
 
-- discovery が、ブリーフを書くときにサイズを決める(`## Change Size`)。スキル `kiro-spec-init` が、それを `spec.json` の `change_size` と `change_size_reason` に写す。記録がなければ、スキル `kiro-spec-design` が `standard` か `large` かを決める。
+- discovery が、ブリーフを書くときにサイズを決める(`## Change Size`)。スキル `spec-init` が、それを `spec.json` の `change_size` と `change_size_reason` に写す。記録がなければ、スキル `spec-design` が `standard` か `large` かを決める。
 - これはルールによる分類である。サイズと理由を報告し、ユーザーに選ばせない。
 - ユーザーは、別のサイズを指定できる。`small` は要件が承認されるまで、`standard` と `large` はタスクが書かれるまで(`small` のスペックでは、実装が完了するまで)。ユーザーの指示を理由として記録し、そのまま守る。基準と一致しないときは、報告にそう書く。
 
 ## サイズを上げる
 
-- スキル `kiro-spec-design` は、`large` の基準が1つでも該当したら、直ちに `standard` を `large` に上げる。
-- スキル `kiro-impl` は、変更が5ファイルを超えるか、`large` の基準が現れたら、`small` のスペックの実装を停止する。確認した分をコミットし、新しい `change_size` と理由を入れ、`ready_for_implementation` を `false` にし、分かったことと、すでに作ったものを `implementation.md` に書き、スキル `kiro-spec-design` を案内する。承認済みの要件はそのまま残す。設計とタスクは、すでにあるコミットの上に作る。最初のレビューと最終検証には、そのコミットも含める。
+- スキル `spec-design` は、`large` の基準が1つでも該当したら、直ちに `standard` を `large` に上げる。
+- スキル `impl` は、変更が5ファイルを超えるか、`large` の基準が現れたら、`small` のスペックの実装を停止する。確認した分をコミットし、新しい `change_size` と理由を入れ、`ready_for_implementation` を `false` にし、分かったことと、すでに作ったものを `implementation.md` に書き、スキル `spec-design` を案内する。承認済みの要件はそのまま残す。設計とタスクは、すでにあるコミットの上に作る。最初のレビューと最終検証には、そのコミットも含める。
 - ユーザーが `small` を指定していたなら、変える前に質問する。

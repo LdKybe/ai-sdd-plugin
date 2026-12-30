@@ -162,6 +162,20 @@ class Up(unittest.TestCase):
         self.stop(window)
         self.assertTrue((self.project / ".sdd" / "agents" / "one").is_dir())
 
+    def test_the_specs_go_into_the_repository_and_what_the_machine_keeps_does_not(self) -> None:
+        subprocess.run(["git", "init", "-q", str(self.project)], check=True)
+        (self.project / ".sdd").mkdir()
+        (self.project / ".sdd" / ".gitignore").write_text("*\n")  # as versions before 0.36 did
+        Dashboard.agents = [agent("one")]
+        window = self.begin(*self.set_up())
+        self.until(lambda: ("one", "waiting") in Dashboard.beats)
+        self.stop(window)
+        spec = self.project / ".sdd" / "specs" / "demo" / "spec.json"
+        spec.parent.mkdir(parents=True)
+        spec.write_text("{}")
+        shown = subprocess.run(["git", "status", "--porcelain", "-uall", ".sdd"], cwd=self.project, check=True, capture_output=True, text=True).stdout
+        self.assertEqual(shown, "?? .sdd/specs/demo/spec.json\n")
+
     def started_from_home(self) -> str:
         """The folder the setup chooses when it is run in the home folder."""
         Dashboard.agents, Dashboard.beats = [agent("one")], []

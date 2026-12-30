@@ -1,5 +1,5 @@
 # ユーザーへの質問の書き方(rules/qa-record.md、qa-review.md)。
-# .kiro/settings/rules/qa-style.yaml に写し、ユーザーに指摘されたことに合わせて修正する。
+# .sdd/settings/rules/qa-style.yaml に写し、ユーザーに指摘されたことに合わせて修正する。
 # 日本語の値はデータである。日本語の質問に出てくる見出しと言葉を書いてある。
 version: 1
 

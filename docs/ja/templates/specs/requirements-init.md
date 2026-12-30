@@ -4,4 +4,4 @@
 {{PROJECT_DESCRIPTION}}
 
 ## Requirements(要件)
-<!-- kiro-spec-requirements のフェーズで作る -->
+<!-- spec-requirements のフェーズで作る -->

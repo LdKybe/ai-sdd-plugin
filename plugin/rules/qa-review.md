@@ -4,7 +4,7 @@ Before the user is told about a round of questions, a fresh subagent reads them 
 
 ## What to give the reader
 
-Only the paths of this round's question files, of `interview.yaml` in the same folder, of `qa-record.md`, `wording-review.md`, and this file, and of `qa-style.yaml` (`.kiro/settings/rules/`, or the template). No conversation, no research, no reasons.
+Only the paths of this round's question files, of `interview.yaml` in the same folder, of `qa-record.md`, `wording-review.md`, and this file, and of `qa-style.yaml` (`.sdd/settings/rules/`, or the template). No conversation, no research, no reasons.
 
 ## What the reader checks
 

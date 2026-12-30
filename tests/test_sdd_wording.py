@@ -63,10 +63,10 @@ class Wording(unittest.TestCase):
         folder = tempfile.TemporaryDirectory()
         self.addCleanup(folder.cleanup)
         self.root = Path(folder.name)
-        self.spec = self.root / ".kiro" / "specs" / "demo"
-        self.write(".kiro/settings/wording.yaml", WORDING)
-        self.write(".kiro/settings/rules/qa-style.yaml", STYLE)
-        self.write(".kiro/specs/demo/spec.json", '{"language": "ja"}')
+        self.spec = self.root / ".sdd" / "specs" / "demo"
+        self.write(".sdd/settings/wording.yaml", WORDING)
+        self.write(".sdd/settings/rules/qa-style.yaml", STYLE)
+        self.write(".sdd/specs/demo/spec.json", '{"language": "ja"}')
 
     def write(self, name, text):
         path = self.root / name
@@ -80,11 +80,11 @@ class Wording(unittest.TestCase):
         return done.stdout if code == 0 else done.stderr
 
     def document(self, text):
-        return self.run_on(self.write(".kiro/specs/demo/design.md", text)).splitlines()
+        return self.run_on(self.write(".sdd/specs/demo/design.md", text)).splitlines()
 
     def question(self, old="", new=""):
         self.assertIn(old, QUESTION)
-        return self.run_on(self.write(".kiro/specs/demo/qa/Q-01.yaml", QUESTION.replace(old, new, 1))).splitlines()
+        return self.run_on(self.write(".sdd/specs/demo/qa/Q-01.yaml", QUESTION.replace(old, new, 1))).splitlines()
 
     def test_lists_every_place_with_line_text_and_replacement(self):
         out = self.document("# 設計\n\n青箱を置き、青箱を開く。\nA blue box is here.\n")
@@ -119,7 +119,7 @@ class Wording(unittest.TestCase):
         self.assertEqual(self.document("赤箱\n"), ["0 candidates in 1 file."])
 
     def test_allow_in_the_word_list_holds_for_the_words_of_questions(self):
-        self.write(".kiro/settings/wording.yaml", WORDING + "- word: 赤箱\n  instead: 部品B\n  allow: [赤箱根]\n")
+        self.write(".sdd/settings/wording.yaml", WORDING + "- word: 赤箱\n  instead: 部品B\n  allow: [赤箱根]\n")
         self.assertEqual(self.question("白にします", "赤箱根です"), ["0 candidates in 1 file."])
 
     def test_question_lengths(self):
@@ -128,7 +128,7 @@ class Wording(unittest.TestCase):
         self.assertRegex(out[0], r":8: background: length: a sentence of \d+ characters, at most 20")
 
     def test_english_may_be_twice_as_long(self):
-        self.write(".kiro/specs/demo/spec.json", '{"language": "en"}')
+        self.write(".sdd/specs/demo/spec.json", '{"language": "en"}')
         self.assertFalse([line for line in self.question("どの色にしますか。", "この部品の色は、どの色にしますか。") if ":10:" in line])
 
     def test_question_headings(self):
@@ -138,17 +138,17 @@ class Wording(unittest.TestCase):
 
     def test_a_spec_folder_means_its_documents_and_unsettled_questions(self):
         for name in ("brief.md", "tasks.md", "implementation.md"):
-            self.write(f".kiro/specs/demo/{name}", "青箱\n")
-        self.write(".kiro/specs/demo/qa/Q-01.yaml", QUESTION.replace("白に", "青箱に"))
-        self.write(".kiro/specs/demo/qa/Q-02.yaml", QUESTION.replace("白に", "青箱に").replace("status: open", "status: settled"))
+            self.write(f".sdd/specs/demo/{name}", "青箱\n")
+        self.write(".sdd/specs/demo/qa/Q-01.yaml", QUESTION.replace("白に", "青箱に"))
+        self.write(".sdd/specs/demo/qa/Q-02.yaml", QUESTION.replace("白に", "青箱に").replace("status: open", "status: settled"))
         out = self.run_on(self.spec)
         self.assertEqual(out.splitlines()[-1], "3 candidates in 3 files.")
         self.assertNotIn("implementation.md", out)
         self.assertNotIn("Q-02", out)
 
     def test_without_settings_the_templates_count(self):
-        (self.root / ".kiro/settings/wording.yaml").unlink()
-        (self.root / ".kiro/settings/rules/qa-style.yaml").unlink()
+        (self.root / ".sdd/settings/wording.yaml").unlink()
+        (self.root / ".sdd/settings/rules/qa-style.yaml").unlink()
         self.assertEqual(self.document("青箱\n"), ["0 candidates in 1 file."])
         self.assertIn("word: 入り切り -> 有効・無効", self.question("白にします", "入り切りします")[0])
 
@@ -160,16 +160,16 @@ class Wording(unittest.TestCase):
         git("add", ".")
         git("commit", "-m", "x")
         git("update-ref", "refs/remotes/origin/main", "HEAD")
-        self.write(".kiro/settings/wording.yaml", "words:\n- word: 緑箱\n  instead: 部品C\n")
+        self.write(".sdd/settings/wording.yaml", "words:\n- word: 緑箱\n  instead: 部品C\n")
         out = self.document("緑箱と青箱\n")
         self.assertEqual(out[-1], "2 candidates in 1 file.")
 
     def test_what_cannot_be_read_is_said_and_not_passed_over(self):
         self.assertIn("no such file", self.run_on(self.spec / "none.md", code=2))
         self.assertIn("no document and no unsettled question", self.run_on(self.spec, code=2))
-        broken = self.write(".kiro/specs/demo/qa/Q-01.yaml", "question: |\n  a\n b: [\n")
+        broken = self.write(".sdd/specs/demo/qa/Q-01.yaml", "question: |\n  a\n b: [\n")
         self.assertIn("Q-01.yaml, line 3", self.run_on(broken, code=2))
-        self.write(".kiro/settings/wording.yaml", "words:\n- instead: x\n")
+        self.write(".sdd/settings/wording.yaml", "words:\n- instead: x\n")
         self.assertIn("entry 1 of `words` has no `word`", self.run_on(broken, code=2))
 
 
