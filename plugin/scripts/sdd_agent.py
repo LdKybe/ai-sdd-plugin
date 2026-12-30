@@ -868,18 +868,26 @@ def told(**state: str) -> dict[str, Any]:
 IN_CODEX = """Before anything else, read `{root}/{work}` and follow it: it is your role. The plugin's folder is `{root}`; `rules/products.md` in it says how skills and roles are called in Codex, which you run in. """
 
 
+def fetched() -> Path:
+    """Where the command from the dashboard puts the plugin's repository, for this script and for Codex to read."""
+    return Path.home() / ".sdd" / "plugin" / "plugin"
+
+
 def plugin_root(codex: str) -> str:
-    """The folder of the plugin: around this script, or, for the copy in `.sdd`, where Codex has it from."""
+    """The folder of the plugin: around this script, or, for the copy in `.sdd`, what the setup command fetched, or
+    where Codex has it from. Nothing has to be installed in Codex, which knows no plugin of one project only."""
     import subprocess
 
     root = Path(__file__).resolve().parent.parent
     if (root / "agents").is_dir():
         return root.as_posix()
+    if (fetched() / "agents").is_dir():
+        return fetched().as_posix()
     listed = subprocess.run([codex, "plugin", "list", "--json"], capture_output=True, text=True, encoding="utf-8", timeout=60, check=False)  # noqa: S603
     try:
         return next(Path(one["source"]["path"]).as_posix() for one in json.loads(listed.stdout)["installed"] if one["name"] == "sdd")
     except (ValueError, KeyError, StopIteration):
-        sys.exit("The plugin `sdd` is not installed in Codex: run `codex plugin marketplace add` and `codex plugin add` first.")
+        sys.exit("The plugin's files are not on this machine. Run the command from the dashboard's agents page.")
 
 
 def codex_said(events: str) -> tuple[str, str]:
@@ -1108,33 +1116,136 @@ def known_places() -> dict[str, dict[str, str]]:
 
 
 def setup(args: argparse.Namespace) -> None:
-    """Once per project and machine: sign in, keep the project's folder, and let the dashboard's button start it."""
-    if Path.cwd() == Path.home():
+    """What the command from the dashboard runs in the project's folder: sign in, give the project the plugin, and
+    start its agents, or the one that is named. It also keeps the folder, for the dashboard's button."""
+    if same_folder(Path.cwd(), Path.home()):
         sys.exit("Run this in the project's folder: this is your home folder.")
     args.api, args.site = args.api.strip().rstrip("/"), args.site.strip().rstrip("/")
     sign_in(args)
-    file, script = places(), Path.home() / ".sdd" / "sdd_agent.py"
+    agents = mine(args)
+    if args.agent:
+        agents = [one for one in agents if one["id"] == args.agent]
+        if not agents:
+            sys.exit(f"The agent {args.agent} is not an agent of yours in {args.project} that runs on your own machine.")
+    if any(one["engine"] != "codex" and here(one) for one in agents) or args.agent and agents[0]["engine"] != "codex":
+        install(args.source)
+    everywhere()
+    if args.agent:
+        return alone(args, agents[0])
+    file = places()
     file.parent.mkdir(exist_ok=True)
     kept_here = {"api": args.api, "site": args.site, "usage_key": args.usage_key, "folder": str(Path.cwd())}
     file.write_text(json.dumps(known_places() | {place(args.site, args.project): kept_here}, ensure_ascii=False, indent=2), encoding="utf-8")
-    if Path(__file__).resolve() != script.resolve():
-        script.write_bytes(Path(__file__).read_bytes())
-    if os.name == "nt":
-        register(script)
     up(args)
 
 
-def register(script: Path) -> None:
-    """Have Windows open `sdd://…` links with this script. For this Windows user only; no administrator is asked."""
-    import winreg
+def mine(args: argparse.Namespace) -> list[dict[str, Any]]:
+    """The agents the person owns in the project, but those in the cloud."""
+    return call("GET", f"/agent/mine?project={urllib.parse.quote(args.project)}", api=args.api)["agents"]
 
-    for key, name, value in (
-        (r"Software\Classes\sdd", "", "URL:SDD dashboard"),
-        (r"Software\Classes\sdd", "URL Protocol", ""),
-        (r"Software\Classes\sdd\shell\open\command", "", f'"{sys.executable}" "{script}" open "%1"'),
-    ):
-        with winreg.CreateKey(winreg.HKEY_CURRENT_USER, key) as made:
-            winreg.SetValueEx(made, name, 0, winreg.REG_SZ, value)
+
+def here(agent: dict[str, Any]) -> bool:
+    """Whether the agent is this machine's to start with the others: it never ran, or ran here last. One that ran
+    somewhere else (another machine, a conversation on the web) moves here only by its own command."""
+    return agent.get("location") in (None, "", socket.gethostname()) or agent["id"] in {one["id"] for one in kept()}
+
+
+def ask_claude(*command: str, folder: Path) -> str:
+    """What `claude plugin <command>` prints, shown here too unless it is a list. Ends this program when it fails."""
+    import shutil
+    import subprocess
+
+    done = subprocess.run([shutil.which("claude") or "claude", "plugin", *command], cwd=folder, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, encoding="utf-8", errors="replace", check=False)  # noqa: S603
+    if done.returncode or command[0] != "list":
+        print(done.stdout.strip(), flush=True)
+    if done.returncode:
+        sys.exit(f"Failed (exit code {done.returncode}): claude plugin {' '.join(command)}")
+    return done.stdout
+
+
+def install(source: str) -> None:
+    """The plugin for Claude Code, in this project only, or its newest version when it is there."""
+    import shutil
+
+    if not shutil.which("claude"):
+        return print("The `claude` command was not found on this machine: agents that run with Claude Code cannot start.", flush=True)
+    market = json.loads((fetched().parent / ".claude-plugin" / "marketplace.json").read_text(encoding="utf-8"))["name"]
+    ask_claude("marketplace", "add", source, "--scope", "project", folder=Path.cwd())
+    ask_claude("marketplace", "update", market, folder=Path.cwd())
+    ask_claude("install", f"sdd@{market}", "--scope", "project", folder=Path.cwd())
+    ask_claude("update", f"sdd@{market}", "--scope", "project", folder=Path.cwd())
+
+
+def same_folder(one: Any, other: Any) -> bool:
+    return bool(one and other) and os.path.normcase(os.path.realpath(one)) == os.path.normcase(os.path.realpath(other))
+
+
+def everywhere() -> None:
+    """Take back what an earlier command did when it ran in the home folder: it installed the plugin "for the project"
+    there, and the settings of that folder are those of every project. What Codex has stays as it is, and is told:
+    the person may want it."""
+    import shutil
+
+    try:
+        listed = json.loads(ask_claude("list", "--json", folder=Path.home())) if shutil.which("claude") else []
+    except ValueError:
+        listed = []
+    for one in listed:
+        if str(one.get("id")).startswith("sdd@") and one.get("scope") == "project" and same_folder(one.get("projectPath"), Path.home()):
+            ask_claude("uninstall", one["id"], "--scope", "project", folder=Path.home())
+    file = Path(os.environ.get("CODEX_HOME") or Path.home() / ".codex") / "config.toml"
+    try:
+        found = re.search(r'\[plugins\."(sdd@[^"]+)"\]\s*enabled\s*=\s*true', file.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return
+    if found:
+        print(f"Note: Codex has the plugin on in all your projects, which the agents do not need. To end that: codex plugin remove {found.group(1)}", flush=True)
+
+
+def alone(args: argparse.Namespace, agent: dict[str, Any]) -> None:
+    """One agent in this terminal."""
+    import signal
+    import subprocess
+
+    join(argparse.Namespace(api=args.api, agent=agent["id"]))
+    base = home()
+    assert base is not None  # noqa: S101
+    signal.signal(signal.SIGINT, lambda *_: None)  # Ctrl+C is for `listen`, which ends by it
+    listener = [sys.executable, str(base / "sdd_agent.py"), "--as", agent["id"], "listen", *(["--codex"] if agent["engine"] == "codex" else [])]
+    child = subprocess.Popen(listener, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, encoding="utf-8", errors="replace")  # noqa: S603
+    for line in child.stdout or ():
+        print(line, end="", flush=True)
+    sys.exit(child.wait())
+
+
+class Logged:
+    """The terminal, and what it shows in `~/.sdd/start.log` too: a window that closed leaves the reason there."""
+
+    def __init__(self, stream: Any, file: Any) -> None:
+        self.stream, self.file = stream, file
+
+    def write(self, text: str) -> int:
+        try:
+            self.file.write(text)
+            self.file.flush()
+        except OSError:
+            pass
+        return self.stream.write(text)
+
+    def __getattr__(self, name: str) -> Any:
+        return getattr(self.stream, name)
+
+
+def log(command: str) -> None:
+    file = Path.home() / ".sdd" / "start.log"
+    try:
+        file.parent.mkdir(exist_ok=True)
+        old = file.is_file() and file.stat().st_size > 1_000_000
+        kept_open = file.open("w" if old else "a", encoding="utf-8", errors="replace")
+        kept_open.write(f"\n=== {time.strftime('%Y-%m-%d %H:%M:%S')} {command}, Python {sys.version.split()[0]} on {sys.platform}, in {Path.cwd()}\n")
+    except OSError:
+        return
+    sys.stdout, sys.stderr = Logged(sys.stdout, kept_open), Logged(sys.stderr, kept_open)
 
 
 def sign_in(args: argparse.Namespace) -> None:
@@ -1148,6 +1259,11 @@ def installed(folder: str) -> Path:
     import subprocess
 
     found = [((0,), Path(__file__).resolve())]
+    try:
+        version = json.loads((fetched() / ".claude-plugin" / "plugin.json").read_text(encoding="utf-8"))["version"]
+        found.append((tuple(int(part) for part in version.split(".")), fetched() / "scripts" / "sdd_agent.py"))
+    except (OSError, ValueError, KeyError):
+        pass
     for program in ("claude", "codex"):
         if not (command := shutil.which(program)):
             continue
@@ -1156,8 +1272,7 @@ def installed(folder: str) -> Path:
             if program == "codex":
                 roots = [one["source"]["path"] for one in listed["installed"] if one["name"] == "sdd"]
             else:
-                same = lambda path: os.path.normcase(os.path.realpath(path or "")) == os.path.normcase(os.path.realpath(folder))  # noqa: E731
-                roots = [one["installPath"] for one in listed if one["id"].startswith("sdd@") and (one.get("scope") == "user" or same(one.get("projectPath")))]
+                roots = [one["installPath"] for one in listed if one["id"].startswith("sdd@") and (one.get("scope") == "user" or same_folder(one.get("projectPath"), folder))]
             for root in map(Path, roots):
                 version = json.loads((root / ".claude-plugin" / "plugin.json").read_text(encoding="utf-8"))["version"]
                 script = root / "scripts" / "sdd_agent.py"
@@ -1178,7 +1293,7 @@ def open_link(args: argparse.Namespace) -> None:
     known = known_places().get(f"{asked.group(1).lower()}/{asked.group(2)}") if asked else None
     code = 1
     if not known:
-        print("This project is not set up on this machine. Run the setup command from the dashboard's agents page in the project's folder.")
+        print("This project is not set up on this machine. Run the setup command from the dashboard's agents page.")
     elif not Path(known["folder"]).is_dir():
         print(f"The project's folder is gone: {known['folder']}. Run the setup command from the dashboard's agents page in its new place.")
     else:
@@ -1195,7 +1310,7 @@ def open_link(args: argparse.Namespace) -> None:
 
 
 def up(args: argparse.Namespace) -> None:
-    """Run `listen` for every agent the person owns in the project, but those in the cloud, and keep them running."""
+    """Run `listen` for every agent the person owns in the project and that runs on this machine, and keep them running."""
     import contextlib
     import io
     import shutil
@@ -1214,6 +1329,7 @@ def up(args: argparse.Namespace) -> None:
     due: dict[str, float] = {}  # when it may be started (again)
     failed: dict[str, int] = {}
     elsewhere: set[str] = set()
+    left_out: set[str] = set()  # agents that ran on another machine
     wanted: dict[str, dict[str, Any]] = {}
 
     def say(name: str, text: str) -> None:
@@ -1255,8 +1371,12 @@ def up(args: argparse.Namespace) -> None:
             if time.monotonic() >= look:  # an agent may have been added or deleted, or have stopped elsewhere
                 look = time.monotonic() + 30
                 try:
-                    wanted = {one["id"]: one for one in call("GET", f"/agent/mine?project={urllib.parse.quote(args.project)}", api=args.api)["agents"]}
+                    found = {one["id"]: one for one in mine(args)}
+                    wanted = {agent: one for agent, one in found.items() if agent in begun or here(one)}
                     told = ""
+                    for agent in found.keys() - wanted.keys() - left_out:
+                        left_out.add(agent)
+                        say(found[agent]["name"], f"Not started: it runs on {found[agent]['location']}. The command on its card starts it here.")
                 except SystemExit as error:
                     if first:
                         raise
@@ -1660,12 +1780,15 @@ def main() -> None:
     for sub in (watching, listening):
         sub.add_argument("--every", type=int, default=30)
         sub.add_argument("--no-live", action="store_true", help="beats only, no WebSocket")
-    for name, said in (("setup", "once per project and machine: sign in, let the dashboard's button start the agents, and start them"), ("up", "run every agent you own in the project that is not in the cloud")):
+    for name, said in (("setup", "what the command from the dashboard runs: sign in, give the project the plugin, and start its agents"), ("up", "run every agent you own in the project that runs on this machine")):
         starting = commands.add_parser(name, help=said)
         starting.add_argument("--api", required=True, help="the dashboard's address for agents")
         starting.add_argument("--site", required=True, help="the dashboard's address")
         starting.add_argument("--project", required=True, help="the project's key")
         starting.add_argument("--usage-key", default="", help="as in `login`")
+        if name == "setup":
+            starting.add_argument("--source", required=True, help="where Claude Code gets the plugin from: a GitHub repository or a git URL")
+            starting.add_argument("--agent", default="", help="only the agent with this id")
     commands.add_parser("open", help="what a link of the dashboard's button runs").add_argument("url")
     joining = commands.add_parser("join", help="connect an agent you made on the dashboard, on your sign-in")
     joining.add_argument("--api", required=True, help="the dashboard's address for agents")
@@ -1721,6 +1844,7 @@ def main() -> None:
     if args.command == "login":
         return login(args)
     if args.command in ("setup", "up", "open"):
+        log(args.command)
         return {"setup": setup, "up": up, "open": open_link}[args.command](args)
     if args.command == "logout":
         return logout(args)
