@@ -91,12 +91,19 @@ class Up(unittest.TestCase):
         return [str(CLIENT), command, "--api", self.api, "--site", "https://sdd.example.com", "--project", "SDD", *more]
 
     def set_up(self, *more: str) -> list[str]:
-        """The setup, with the plugin's repository where the command from the dashboard puts it."""
-        fetched = self.top / ".sdd" / "plugin"
+        """The setup, from a clone of the plugin's repository where the command from the dashboard puts it."""
+        self.source, fetched = self.top / "some" / "plugin", self.top / ".sdd" / "plugin"
         if not fetched.exists():
-            fetched.parent.mkdir(exist_ok=True)
-            fetched.symlink_to(CLIENT.parents[2])
-        return self.asked("setup", "--source", "some/plugin", *more)
+            for folder in (".claude-plugin", "plugin/.claude-plugin", "plugin/agents", "plugin/scripts"):
+                shutil.copytree(CLIENT.parents[2] / folder, self.source / folder)
+            subprocess.run(["git", "init", "-q", str(self.source)], check=True)
+            self.publish()
+            subprocess.run(["git", "clone", "-q", str(self.source), str(fetched)], check=True)
+        return [str(fetched / "plugin" / "scripts" / "sdd_agent.py"), *self.asked("setup", "--source", str(self.source), *more)[1:]]
+
+    def publish(self) -> None:
+        subprocess.run(["git", "-C", str(self.source), "add", "-A"], check=True)
+        subprocess.run(["git", "-C", str(self.source), "-c", "user.name=t", "-c", "user.email=t@example.com", "commit", "-qm", "new"], check=True)
 
     def called(self) -> list[str]:
         file = self.top / "called"
@@ -190,7 +197,7 @@ class Up(unittest.TestCase):
         self.until(lambda: {("one", "waiting"), ("two", "waiting")} <= set(Dashboard.beats))
         self.stop(window)
         self.assertEqual(self.called(), [
-            "claude plugin marketplace add some/plugin --scope project", "claude plugin marketplace update ai-sdd-plugin",
+            f"claude plugin marketplace add {self.source} --scope project", "claude plugin marketplace update ai-sdd-plugin",
             "claude plugin install sdd@ai-sdd-plugin --scope project", "claude plugin update sdd@ai-sdd-plugin --scope project",
         ])  # fmt: skip
 
@@ -228,6 +235,72 @@ class Up(unittest.TestCase):
         window = self.begin(script, "open", "sdd://start/sdd.example.com/SDD", cwd=self.top)
         self.until(lambda: {("one", "waiting"), ("two", "waiting")} <= set(Dashboard.beats))
         self.stop(window)
+
+    def older(self) -> str:
+        """The client in another version."""
+        script = self.top / "older" / "sdd_agent.py"
+        script.parent.mkdir()
+        script.write_text(CLIENT.read_text(encoding="utf-8") + "\n# older\n", encoding="utf-8")
+        return str(script)
+
+    def test_the_button_starts_the_newest_version(self) -> None:
+        Dashboard.agents = [agent("one")]
+        window = self.begin(*self.set_up())
+        self.until(lambda: ("one", "waiting") in Dashboard.beats)
+        self.stop(window)
+        kept_path = (self.top / ".sdd" / "path.json").read_text(encoding="utf-8")
+        script = self.source / "plugin" / "scripts" / "sdd_agent.py"
+        script.write_text(script.read_text(encoding="utf-8").replace("Leave it open; Ctrl+C stops them all.", "This is the newest."), encoding="utf-8")
+        self.publish()
+        for reachable in (True, False):
+            if not reachable:
+                self.source.rename(self.top / "moved")
+            Dashboard.beats = []
+            self.env["PATH"] += os.pathsep + str(self.top)
+            window = self.begin(str(self.top / ".sdd" / "plugin" / "plugin" / "scripts" / "sdd_agent.py"), "open", "sdd://start/sdd.example.com/SDD", cwd=self.top)
+            self.until(lambda: ("one", "waiting") in Dashboard.beats)
+            self.stop(window)
+            self.assertIn("This is the newest.", self.out())
+            self.assertEqual("could not be updated" in self.out(), not reachable)
+        self.assertEqual((self.top / ".sdd" / "path.json").read_text(encoding="utf-8"), kept_path)
+
+    def test_a_window_of_an_older_version_makes_room(self) -> None:
+        Dashboard.agents = [agent("one")]
+        old = self.begin(self.older(), *self.asked("up")[1:])
+        self.until(lambda: ("one", "waiting") in Dashboard.beats)
+        Dashboard.beats = []
+        window = self.begin(*self.asked("up"))
+        self.until(lambda: ("one", "waiting") in Dashboard.beats, 40)
+        self.assertIsNotNone(old.poll())
+        self.assertIn("older version", self.out())
+        self.stop(window)
+
+    def test_an_older_listener_that_was_left_behind_is_replaced(self) -> None:
+        here = agent("one", running=True, location=socket.gethostname())
+        Dashboard.agents = [agent("one")]
+        script = self.older()
+        subprocess.run([sys.executable, script, "join", "--api", self.api, "--agent", "one"], cwd=self.project, env=self.env, check=True, capture_output=True)
+        left = self.begin(script, "--as", "one", "listen")
+        self.until(lambda: ("one", "waiting") in Dashboard.beats)
+        Dashboard.agents, Dashboard.beats = [here], []
+        window = self.begin(*self.asked("up"))
+        self.until(lambda: "[one] Ready." in self.out(), 40)
+        left.wait(5)
+        self.stop(window)
+        # One of this version in another window stays.
+        alone = self.begin(*self.asked("up")[:1], "--as", "one", "listen")
+        time.sleep(2)
+        window = self.begin(*self.asked("up"))
+        self.until(lambda: "[one] Runs already." in self.out())
+        self.assertIsNone(alone.poll())
+        self.stop(window)
+
+    def test_the_agents_end_with_their_window(self) -> None:
+        Dashboard.agents = [agent("one")]
+        window = self.begin(*self.asked("up"))
+        self.until(lambda: ("one", "waiting") in Dashboard.beats)
+        os.kill(window.pid, signal.SIGKILL)
+        self.until(lambda: Dashboard.beats[-1] == ("one", "stopped"), 40)
 
     def test_a_program_that_is_not_signed_in_is_signed_in_once_and_the_others_do_not_wait(self) -> None:
         Dashboard.agents = [agent("one"), agent("also"), agent("two", "codex")]
@@ -325,6 +398,13 @@ class SignedOut(unittest.TestCase):
             posted, count = self.comment(False, **options)
             self.assertEqual((len(posted), count), (1, begun))
             self.assertIn("Could not answer: Claude Code is not signed in on ", posted[0])
+
+    def test_a_sign_in_error_is_told_from_an_answer_about_one(self) -> None:
+        said = loaded().SAID_SIGNED_OUT.fullmatch
+        for error in ("Not logged in · Please run /login", "OAuth token has expired · Please run /login\n", "Invalid API key · Fix external API key"):
+            self.assertTrue(said(error), error)
+        for text in ("Hello", "The page shows: Not logged in", "Not logged in users see the form.\n\nI changed two files."):
+            self.assertFalse(said(text), text)
 
 
 class Paths(unittest.TestCase):
