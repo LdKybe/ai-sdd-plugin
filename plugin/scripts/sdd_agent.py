@@ -1074,8 +1074,9 @@ def join(args: argparse.Namespace) -> None:
     (folder / "agent.json").write_text(json.dumps(access | who), encoding="utf-8")
     here = Path(__file__).resolve()
     copy = base / "sdd_agent.py"  # so that every later command is the same line on every machine
-    if here != copy.resolve():
-        copy.write_bytes(here.read_bytes())
+    text = here.read_bytes()
+    if not copy.is_file() or copy.read_bytes() != text:  # not again for each agent: one that starts reads it now
+        copy.write_bytes(text)
     print(f"Joined as {who['name']} (agent {who['id']}, {who['role']}) of project {who['project']}. Kept in {folder}.")
     print(f"From now on: python {copy.relative_to(base.parent)} --as {who['id']} <command>")
 

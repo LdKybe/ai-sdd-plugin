@@ -287,9 +287,11 @@ class Paths(unittest.TestCase):
             asked = {"machine": f"{top}/machine{os.pathsep}{top}/old", "user": f"$TOP/user{os.pathsep}{top}/gone"}
             opened = lambda root, key: mock.MagicMock(__enter__=lambda _: root)  # noqa: E731
             winreg = mock.MagicMock(HKEY_LOCAL_MACHINE="machine", HKEY_CURRENT_USER="user", OpenKey=opened, QueryValueEx=lambda root, name: (asked[root], 2))
+            windows = mock.MagicMock(wraps=os, environ=os.environ, path=os.path, pathsep=os.pathsep)
+            windows.name = "nt"
             settings = {"PATH": f"{top}/old", "TOP": top, "HOME": top, "APPDATA": f"{top}/Roaming"}
             with mock.patch.dict(sys.modules, {"winreg": winreg}), mock.patch.dict(os.environ, settings, clear=True):
-                with mock.patch.object(client.os, "name", "nt"), mock.patch.object(client.Path, "home", return_value=Path(top)):
+                with mock.patch.object(client, "os", windows), mock.patch.object(client.Path, "home", return_value=Path(top)):
                     client.widen_path()
                 found = os.environ["PATH"].split(os.pathsep)
         self.assertEqual(found, [f"{top}/{name}" for name in ("old", "machine", "user", "Roaming/npm")])
