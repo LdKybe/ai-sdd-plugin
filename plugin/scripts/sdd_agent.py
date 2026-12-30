@@ -1116,13 +1116,14 @@ def known_places() -> dict[str, dict[str, str]]:
 
 
 def setup(args: argparse.Namespace) -> None:
-    """What the command from the dashboard runs in the project's folder: sign in, give the project the plugin, and
-    start its agents, or the one that is named. It also keeps the folder, for the dashboard's button."""
-    if same_folder(Path.cwd(), Path.home()):
-        sys.exit("Run this in the project's folder: this is your home folder.")
+    """What the command from the dashboard runs, in any folder: sign in, find the project's folder, give the project
+    the plugin, and start its agents, or the one that is named. It also keeps the folder, for the dashboard's button."""
     args.api, args.site = args.api.strip().rstrip("/"), args.site.strip().rstrip("/")
     sign_in(args)
-    agents = mine(args)
+    page = my_page(args)
+    agents = page["agents"]
+    os.chdir(folder_of(args, {one["id"] for one in agents}, page.get("repos") or []))
+    print(f"Folder: {Path.cwd()}", flush=True)
     if args.agent:
         agents = [one for one in agents if one["id"] == args.agent]
         if not agents:
@@ -1139,9 +1140,75 @@ def setup(args: argparse.Namespace) -> None:
     up(args)
 
 
-def mine(args: argparse.Namespace) -> list[dict[str, Any]]:
-    """The agents the person owns in the project, but those in the cloud."""
-    return call("GET", f"/agent/mine?project={urllib.parse.quote(args.project)}", api=args.api)["agents"]
+def my_page(args: argparse.Namespace) -> dict[str, Any]:
+    """The agents the person owns in the project, but those in the cloud, and the project's repositories."""
+    return call("GET", f"/agent/mine?project={urllib.parse.quote(args.project)}", api=args.api)
+
+
+def folder_of(args: argparse.Namespace, agents: set[str], repos: list[str]) -> Path:
+    """The project's folder on this machine, without asking: this one when it is a repository or holds agents, else
+    the one of the last start, else what is found below the home folder, else a new one."""
+    here = Path.cwd()
+    if not same_folder(here, Path.home()):
+        base = home()
+        if base and base.is_dir():
+            return base.parent
+        if main_checkout():
+            return here
+    last = known_places().get(place(args.site, args.project), {}).get("folder")
+    if last and Path(last).is_dir() and not same_folder(last, Path.home()):
+        return Path(last)
+    return found_below_home(agents, repos) or new_folder(args.project, repos)
+
+
+def found_below_home(agents: set[str], repos: list[str]) -> Path | None:
+    """The folder where one of the agents was joined last, else the nearest clone of one of the repositories."""
+    names = {repo.lower() for repo in repos}
+    joined: list[tuple[float, Path]] = []
+    clone = None
+    until, level = time.monotonic() + 15, [Path.home()]
+    for _ in range(6):  # level by level, and not into repositories: the rest of a disk is not searched
+        below: list[Path] = []
+        for folder in level:
+            if time.monotonic() > until:
+                break
+            is_home = folder == Path.home()
+            for agent in agents if not is_home else ():
+                try:
+                    joined.append(((folder / ".sdd" / "agents" / agent / "agent.json").stat().st_mtime, folder))
+                except OSError:
+                    pass
+            try:
+                config = folder / ".git" / "config"
+                if not is_home and config.is_file():
+                    urls = re.findall(r"github\.com[:/]([^/\s]+/[^/\s]+?)(?:\.git)?/?\s*$", config.read_text(encoding="utf-8", errors="replace"), re.MULTILINE)
+                    if not clone and names & {url.lower() for url in urls}:
+                        clone = folder
+                    continue
+                with os.scandir(folder) as entries:
+                    below += [Path(one.path) for one in entries if one.name[0] not in ".$" and one.name.lower() not in ("appdata", "library", "node_modules") and one.is_dir(follow_symlinks=False)]
+            except OSError:
+                continue
+        level = below
+    return max(joined)[1] if joined else clone
+
+
+def new_folder(project: str, repos: list[str]) -> Path:
+    """A folder for a project this machine has nothing of: a clone when it has one repository, else an empty one."""
+    import subprocess
+
+    folder = Path.home() / "sdd" / re.sub("[^A-Za-z0-9-]", "_", project)
+    if folder.is_dir():
+        return folder
+    folder.parent.mkdir(exist_ok=True)
+    if len(repos) == 1:
+        quiet = os.environ | {"GIT_TERMINAL_PROMPT": "0", "GCM_INTERACTIVE": "never"}  # nothing is asked here
+        done = subprocess.run(["git", "clone", "-q", f"https://github.com/{repos[0]}.git", str(folder)], env=quiet, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, encoding="utf-8", errors="replace", check=False)  # noqa: S603, S607
+        if done.returncode == 0:
+            return folder
+        print(f"{repos[0]} could not be cloned, so the folder starts empty: {done.stdout.strip()}", flush=True)
+    folder.mkdir(exist_ok=True)
+    return folder
 
 
 def here(agent: dict[str, Any]) -> bool:
@@ -1371,7 +1438,7 @@ def up(args: argparse.Namespace) -> None:
             if time.monotonic() >= look:  # an agent may have been added or deleted, or have stopped elsewhere
                 look = time.monotonic() + 30
                 try:
-                    found = {one["id"]: one for one in mine(args)}
+                    found = {one["id"]: one for one in my_page(args)["agents"]}
                     wanted = {agent: one for agent, one in found.items() if agent in begun or here(one)}
                     told = ""
                     for agent in found.keys() - wanted.keys() - left_out:
