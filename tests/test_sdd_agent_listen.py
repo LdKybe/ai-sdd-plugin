@@ -18,6 +18,8 @@ CLAUDE = f"""#!{sys.executable}
 import json, os, sys
 if "status" in sys.argv[1:3]:
     sys.exit(0)  # signed in
+if sys.argv[1:3] == ["plugin", "list"]:
+    sys.exit(print(os.environ.get("PLUGINS", "[]")))
 with open(os.environ["CALLS"], "a", encoding="utf-8") as file:
     file.write(json.dumps([*sys.argv[1:], sys.stdin.read()]) + "\\n")
 print(os.environ.get("EVENTS") or "-")
@@ -100,6 +102,32 @@ class Models(unittest.TestCase):
             self.assertNotIn("--effort", argv)
         Dashboard.effort = ""
         self.assertNotIn("effort", " ".join([*self.call("", 0, "--codex")[:-1], *self.call("")[:-1]]))
+
+    def with_plugin(self, version: str) -> Path:
+        root = self.top / "cache" / "sdd" / version
+        (root / ".claude-plugin").mkdir(parents=True)
+        (root / ".claude-plugin" / "plugin.json").write_text(json.dumps({"version": version}), encoding="utf-8")
+        os.environ["PLUGINS"] = json.dumps([{"id": "sdd@x", "scope": "project", "projectPath": str(self.top), "installPath": str(root)}])
+        self.addCleanup(os.environ.pop, "PLUGINS", "")
+        return root
+
+    def test_the_same_commands_are_allowed_in_bash_and_in_powershell_and_the_plugin_can_be_read(self) -> None:
+        root = self.with_plugin("1.0")
+        argv = self.call("")
+        rules = [one for one in argv if one.startswith(("Bash(", "PowerShell(", "Read("))]
+        client = f"python3 {self.top}/.sdd/sdd_agent.py --as sdd-one"
+        self.assertEqual(rules, [f"{tool}({client} {name} *)" for tool in ("Bash", "PowerShell") for name in ("ticket", "agents", "committed")]
+                         + [f"Read(/{self.folder}/images/**)", f"Read(/{root.parent}/**)"])  # fmt: skip
+
+    def test_a_resumed_session_is_told_once_of_a_newer_plugin(self) -> None:
+        said = "The plugin was updated to "
+        self.with_plugin("1.0")
+        self.assertNotIn(said, self.call("")[-1])
+        self.assertNotIn(said, self.call("")[-1])
+        root = self.with_plugin("1.1")
+        self.assertIn(said, self.call("", code=1)[-1])  # it failed: said again
+        self.assertIn(f"read `{root}/agents/kiro-validator.md`", self.call("")[-1])
+        self.assertNotIn(said, self.call("")[-1])
 
     def test_a_choice_taken_back_does_not_stay_with_the_session(self) -> None:
         self.called("sonnet")

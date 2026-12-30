@@ -96,8 +96,8 @@ class Permission(unittest.TestCase):
             def resolve(self, strict: bool = False) -> "Drive":
                 return self
 
-        self.assertEqual(sdd_agent.may_see(Path("/")), "Read(//images/**)")
-        self.assertEqual(sdd_agent.may_see(Drive("C:/a")), "Read(//c/a/images/**)")
+        self.assertEqual(sdd_agent.may_read(Path("/images")), "Read(//images/**)")
+        self.assertEqual(sdd_agent.may_read(Drive("C:/a/images")), "Read(//c/a/images/**)")
 
 
 PIXEL = b"\x89PNG\r\n\x1a\n" + b"x" * 20

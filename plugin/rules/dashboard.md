@@ -1,6 +1,6 @@
 # Working as an Agent of the SDD Dashboard
 
-The dashboard is a web app where the user sees every agent, what it is doing, the specs, and the issues (tickets), and where the user answers questions, approves requirements, and talks to agents in the comments of issues. An agent reaches it with the client `scripts/sdd_agent.py` (Python's standard library only), run with Bash. Once a project is connected, a copy of the client is at `.sdd/sdd_agent.py` in the project's main folder; use that one.
+The dashboard is a web app where the user sees every agent, what it is doing, the specs, and the issues (tickets), and where the user answers questions, approves requirements, and talks to agents in the comments of issues. An agent reaches it with the client `scripts/sdd_agent.py` (Python's standard library only), run with Bash or PowerShell. Once a project is connected, a copy of the client is at `.sdd/sdd_agent.py` in the project's main folder; use that one.
 
 **This rule applies only when you are an agent of a dashboard: your instructions say which agent you are (its id), and `sdd_agent.py --as <id> joined` exits 0.** In every other conversation, skip everything here without a word: the process works without a dashboard, and roles are then started as `rules/sessions.md` says.
 
