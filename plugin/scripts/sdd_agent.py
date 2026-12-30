@@ -1074,8 +1074,9 @@ def join(args: argparse.Namespace) -> None:
     (folder / "agent.json").write_text(json.dumps(access | who), encoding="utf-8")
     here = Path(__file__).resolve()
     copy = base / "sdd_agent.py"  # so that every later command is the same line on every machine
-    if here != copy.resolve():
-        copy.write_bytes(here.read_bytes())
+    text = here.read_bytes()
+    if not copy.is_file() or copy.read_bytes() != text:  # not again for each agent: one that starts reads it now
+        copy.write_bytes(text)
     print(f"Joined as {who['name']} (agent {who['id']}, {who['role']}) of project {who['project']}. Kept in {folder}.")
     print(f"From now on: python {copy.relative_to(base.parent)} --as {who['id']} <command>")
 
@@ -1102,6 +1103,55 @@ def hold(file: Path) -> Any:
 def places() -> Path:
     """Where this machine keeps which folder a project of a dashboard is in, for the dashboard's button."""
     return Path.home() / ".sdd" / "projects.json"
+
+
+def keep_path() -> None:
+    """Keep where the terminal of `setup` finds programs, for the dashboard's button: a window that a browser opens
+    has neither what a shell's profile adds nor what was installed since the browser started. A folder that stands
+    for another one is kept as both: fnm makes one for each terminal."""
+    folders = [folder for folder in os.environ.get("PATH", "").split(os.pathsep) if folder and os.path.isabs(folder) and os.path.isdir(folder)]
+    both = dict.fromkeys(way for folder in folders for way in (folder, os.path.realpath(folder)))
+    try:
+        (Path.home() / ".sdd").mkdir(exist_ok=True)
+        (Path.home() / ".sdd" / "path.json").write_text(json.dumps(list(both), ensure_ascii=False, indent=2), encoding="utf-8")
+    except OSError:
+        pass
+
+
+def widen_path() -> None:
+    """Look for programs also where Windows says now, where `setup` found them, and where installers put them."""
+    more: list[str] = []
+    if os.name == "nt":
+        import winreg
+
+        for root, key in ((winreg.HKEY_LOCAL_MACHINE, r"SYSTEM\CurrentControlSet\Control\Session Manager\Environment"), (winreg.HKEY_CURRENT_USER, "Environment")):
+            try:
+                with winreg.OpenKey(root, key) as opened:
+                    more += os.path.expandvars(winreg.QueryValueEx(opened, "Path")[0]).split(os.pathsep)
+            except OSError:
+                pass
+    try:
+        more += json.loads((Path.home() / ".sdd" / "path.json").read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        pass
+    more.append(str(Path.home() / ".local" / "bin"))
+    if os.name == "nt":
+        for name, folders in (
+            ("APPDATA", (r"npm", r"fnm\aliases\default")),
+            ("LOCALAPPDATA", (r"Programs\OpenAI\Codex\bin", r"Volta\bin", r"pnpm", r"Microsoft\WinGet\Links")),
+            ("USERPROFILE", (r"scoop\shims", r".bun\bin")),
+            ("ProgramFiles", (r"nodejs",)),
+        ):
+            if top := os.environ.get(name):
+                more += [os.path.join(top, folder) for folder in folders]
+    had = os.environ.get("PATH", "").split(os.pathsep)
+    known = {os.path.normcase(folder.rstrip("\\/")) for folder in had}
+    for folder in more:
+        plain = os.path.normcase(folder.rstrip("\\/"))
+        if plain and plain not in known and os.path.isdir(folder):
+            known.add(plain)
+            had.append(folder)
+    os.environ["PATH"] = os.pathsep.join(had)
 
 
 def place(site: str, project: str) -> str:
@@ -1376,6 +1426,9 @@ def open_link(args: argparse.Namespace) -> None:
     sys.exit(code)
 
 
+INSTALLERS = {"claude": "https://code.claude.com/docs/en/setup", "codex": "https://developers.openai.com/codex/cli"}
+
+
 def up(args: argparse.Namespace) -> None:
     """Run `listen` for every agent the person owns in the project and that runs on this machine, and keep them running."""
     import contextlib
@@ -1397,6 +1450,7 @@ def up(args: argparse.Namespace) -> None:
     failed: dict[str, int] = {}
     elsewhere: set[str] = set()
     left_out: set[str] = set()  # agents that ran on another machine
+    missing: set[str] = set()  # agents whose program is not here
     wanted: dict[str, dict[str, Any]] = {}
 
     def say(name: str, text: str) -> None:
@@ -1415,8 +1469,14 @@ def up(args: argparse.Namespace) -> None:
     def start(one: dict[str, Any]) -> None:
         program = "codex" if one["engine"] == "codex" else "claude"
         if not shutil.which(program):
-            say(one["name"], f"The `{program}` command was not found on this machine.")
-            return again(one["id"])
+            widen_path()  # it may have been installed since
+        if not shutil.which(program):
+            due[one["id"]] = time.monotonic() + 30
+            if one["id"] not in missing:
+                missing.add(one["id"])
+                say(one["name"], f"Not started: the `{program}` command was not found on this machine. Install it, and the agent starts here within 30 seconds: {INSTALLERS[program]}")
+            return
+        missing.discard(one["id"])
         if one["id"] not in begun:
             try:
                 with contextlib.redirect_stdout(io.StringIO()):
@@ -1912,6 +1972,9 @@ def main() -> None:
         return login(args)
     if args.command in ("setup", "up", "open"):
         log(args.command)
+        if args.command == "setup":
+            keep_path()
+        widen_path()
         return {"setup": setup, "up": up, "open": open_link}[args.command](args)
     if args.command == "logout":
         return logout(args)
