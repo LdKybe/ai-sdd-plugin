@@ -1029,16 +1029,18 @@ def answer(args: argparse.Namespace, message: dict[str, Any]) -> None:
         command += [] if args.codex else ["--resume" if resumed else "--session-id", session.read_text(encoding="utf-8").strip()]
         # The model its owner chose on the dashboard. A resumed session keeps the model it had, so a choice that was
         # taken back is said once more, until a call with it went well.
-        model, used = told(state="working", activity=where).get("model") or "", agent["folder"] / "model"
+        chosen, used = told(state="working", activity=where), agent["folder"] / "model"
+        model, effort = chosen.get("model") or "", chosen.get("effort") or ""  # the effort is said at every call: no session keeps it
         if model:
             used.write_text(model, encoding="utf-8")
         if model or (resumed and used.exists()):
             command += ["--model", model or "default"]
+        command += ["--effort", effort] if effort else []
         if args.codex:  # it writes in the project's folder only, and its own reviewer decides on what goes beyond
             command = [found, "exec", *(["resume", "--approvals-reviewer", "auto-review"] if resumed else ["--approve-for-me"]), "--json", "--skip-git-repo-check"]
             command += ["--config", "sandbox_mode=workspace-write", "--config", "sandbox_workspace_write.network_access=true"]  # said again: a resumed session forgets the network
             command += codex_folders()
-            command += (["--model", model] if model else []) + ([session.read_text(encoding="utf-8").strip()] if resumed else []) + ["-"]
+            command += (["--model", model] if model else []) + (["--config", f"model_reasoning_effort={effort}"] if effort else []) + ([session.read_text(encoding="utf-8").strip()] if resumed else []) + ["-"]
         busy = threading.Event()
 
         def keep() -> None:  # stay alive on the dashboard, and keep what arrives, while the session works
