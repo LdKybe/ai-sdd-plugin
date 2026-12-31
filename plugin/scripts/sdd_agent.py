@@ -163,7 +163,7 @@ def me() -> dict[str, Any]:
 def secret_file(folder: Path, name: str, text: str) -> None:
     # Written beside the file and moved over it, so that another agent of the same person never reads
     # half a file (and takes the sign-in for gone).
-    file, draft = folder / name, folder / f"{name}.{os.getpid()}.tmp"
+    file, draft = folder / name, folder / f"{name}.{os.getpid()}-{threading.get_ident()}.tmp"
     draft.touch(mode=0o600, exist_ok=True)
     draft.chmod(0o600)
     draft.write_text(text, encoding="utf-8")
@@ -501,9 +501,16 @@ def call(method: str, path: str, body: dict[str, Any] | None = None, api: str = 
     return None
 
 
-def saved() -> dict[str, Any]:
+def kept_in(talk: str) -> Path:
+    """The folder of one conversation of the agent. The one it has without a name is the agent's own folder."""
+    folder = me()["folder"] / "talks" / re.sub(r"[^A-Za-z0-9._-]", "_", talk) if talk else me()["folder"]
+    folder.mkdir(parents=True, exist_ok=True)
+    return folder
+
+
+def saved(talk: str | None = None) -> dict[str, Any]:
     try:
-        return json.loads((me()["folder"] / "state.json").read_text(encoding="utf-8"))
+        return json.loads((kept_in(os.environ.get("SDD_TALK", "") if talk is None else talk) / "state.json").read_text(encoding="utf-8"))
     except (OSError, ValueError):
         return {}
 
@@ -600,7 +607,11 @@ def may_call(client: str, *commands: str) -> list[str]:
 
 
 def beat(args: argparse.Namespace) -> dict[str, Any]:
-    """Send what the agent is doing. Options left out keep the value of the last beat."""
+    """Send what the agent is doing. Options left out keep the value of the last beat.
+
+    In a conversation that `listen` started for one spec, it is what that conversation is doing (`SDD_TALK`)."""
+    talk = getattr(args, "talk", None)
+    talk = os.environ.get("SDD_TALK", "") if talk is None else talk
     mine = {
         name: value
         for name in ("repo", "spec", "location", "state", "activity", "stage", "interval")
@@ -608,21 +619,21 @@ def beat(args: argparse.Namespace) -> dict[str, Any]:
     }
     if getattr(args, "step", None) is not None:
         mine["steps"] = [{"state": s.split(":", 1)[0], "text": s.split(":", 1)[1]} for s in args.step]
-    before = saved()
+    before = saved(talk)
     if mine.get("spec", before.get("spec")) != before.get("spec"):
         before.pop("stage", None)  # another spec: its stage is not known yet
     now = before | mine
     now.setdefault("location", socket.gethostname())
     if "repo" not in now and (repo := origin()):
         now["repo"] = repo
-    result = call("POST", "/agent/heartbeat", now)
+    result = call("POST", "/agent/heartbeat", now | ({"talk": talk} if talk else {}))
     early = me()["folder"] / "early.json"  # what waited when the agent was joined: a message comes only once
     if early.exists():
         result["messages"] = json.loads(early.read_text(encoding="utf-8")) + result["messages"]
         early.unlink()
     for message in result["messages"]:
         message["text"] = with_pictures(message["text"], message.get("ticket"))
-    (me()["folder"] / "state.json").write_text(json.dumps(now, ensure_ascii=False, indent=2), encoding="utf-8")
+    (kept_in(talk) / "state.json").write_text(json.dumps(now, ensure_ascii=False, indent=2), encoding="utf-8")
     return result
 
 
@@ -763,17 +774,15 @@ class Line:
             pass
 
 
-def watch(args: argparse.Namespace, handle: Any = None) -> None:
-    """Beat and listen. What arrives is printed, or given to `handle` when there is one."""
+def watch(args: argparse.Namespace, talks: "Talks | None" = None) -> None:
+    """Beat and listen. What arrives is printed, or handed to the agent's conversations when there are."""
     args.interval = args.every
     line: Line | None = None
     told = False
     try:
         while True:
-            result = beat(args)
-            for item in arrived(result) if handle else []:
-                handle(args, item)
-            for kind in () if handle else ("messages", "answers"):
+            result = talks.look() if talks else beat(args)
+            for kind in () if talks else ("messages", "answers"):
                 for item in result[kind]:
                     print(json.dumps({"kind": kind[:-1], **item}, ensure_ascii=False), flush=True)
             if args.once and (result["messages"] or result["answers"]):
@@ -782,7 +791,7 @@ def watch(args: argparse.Namespace, handle: Any = None) -> None:
             try:
                 if line is None and result.get("live") and not args.no_live:
                     line = Line(result["live"])
-                    if not handle:
+                    if not talks:
                         print(json.dumps({"kind": "live", "listening": True}), file=sys.stderr, flush=True)
                 if line is not None and line.wait(until):
                     continue
@@ -795,6 +804,8 @@ def watch(args: argparse.Namespace, handle: Any = None) -> None:
                     told = True
             time.sleep(max(0.0, until - time.monotonic()))
     except KeyboardInterrupt:
+        if talks:
+            talks.stop()
         args.state, args.activity = "stopped", ""
         beat(args)
 
@@ -804,9 +815,9 @@ CALLED = """You are the agent "{name}" (role: {role}) of project {project} on th
 
 Rules:
 - You talk with people and with the other agents only through the comments of the dashboard's issues. The last text you print is posted as it is, as your comment on {where}. Write it in the language of the comment you answer. {pictures}
-- To hand work to another role, look first, each time, for an agent that has it: `{client} agents --role <spec-manager|implementer|validator|reflector>` lists the running ones of your owner. To ask one, write @<its name> in that text: the comment calls it, and you do not start a session or a subagent for that role. When none is listed, start the role as `rules/sessions.md` says. Ask an agent of somebody else only when a person named it in a comment.
+- To hand work to another role, look first, each time, for an agent that has it: `{client} agents --role <spec-manager|designer|implementer|validator|reflector>` lists the running ones of your owner. To ask one, write @<its name> in that text: the comment calls it, and you do not start a session or a subagent for that role. When none is listed, start the role as `rules/sessions.md` says. Ask an agent of somebody else only when a person named it in a comment.
 - When you need a person's answer or approval, or another agent's result, say what you wait for and end. You are called again, in this same session, when the comment arrives. So never run `watch` or `listen`: what called you is listening.
-- This session goes on from call to call, so what was said before is with you. {fresh}Read older comments only when you need them (`{client} ticket {where} --last <n>`, `--range <i>-<j>`, `--all`).
+- This session goes on from call to call, so what was said before is with you. {alone}{fresh}Read older comments only when you need them (`{client} ticket {where} --last <n>`, `--range <i>-<j>`, `--all`).
 - At a point where the work could be picked up by another session, keep a short note on the issue: `{client} ticket {where} --note "<where it stands, what was decided, what comes next>"`. It replaces the note before; keep it under 20 lines.
 - Run each of these commands on its own and begin it exactly as written here (no `&`, `cd`, or variable in front, the path quoted as here), with texts in single quotes: in another form it needs a permission that nobody can give here.
 - A comment that needs no answer ("thanks", "understood") gets none: print only `-` and nothing is posted.
@@ -819,7 +830,7 @@ ANSWERED = """The user answered on the dashboard. The answers, one on each line,
 {answers}
 
 Handle all of them as `rules/dashboard.md` says of `answers`: write them into the repository, commit, push, and report each with `{client} committed`. Then go on with the work that waited for them. One that is in the repository already is only reported."""
-LATER: list[dict[str, Any]] = []
+ALONE = "It is for the spec of {where} alone; you work on other specs in sessions of their own, maybe at this moment. "
 
 
 def client_of(agent: dict[str, Any]) -> str:
@@ -840,7 +851,7 @@ def arrived(result: dict[str, Any]) -> list[dict[str, Any]]:
     The answers of one spec that arrive together are one piece of work.
     """
     agent = me()
-    if not result["answers"] or agent["role"] in ("implementer", "validator", "reflector"):
+    if not result["answers"] or agent["role"] in ("designer", "implementer", "validator", "reflector"):
         return result["messages"]
     given = agent["folder"] / "answers.json"  # on disk: `--until-done` is a new process each time
     try:
@@ -860,6 +871,7 @@ def arrived(result: dict[str, Any]) -> list[dict[str, Any]]:
     return result["messages"] + [
         {
             "what": "answer",
+            "spec": of[0]["spec"],
             "ticket": of[0].get("ticket"),
             "by": of[0].get("by"),
             "text": ANSWERED.format(
@@ -874,11 +886,92 @@ def arrived(result: dict[str, Any]) -> list[dict[str, Any]]:
     ]
 
 
-def told(**state: str) -> dict[str, Any]:
-    """Beat in the middle of an answer. A beat hands over what arrived meanwhile: keep it for after."""
-    result = beat(argparse.Namespace(step=None, **state))
-    LATER.extend(result["messages"])
-    return result
+def talk_of(message: dict[str, Any]) -> str:
+    """Which of the agent's conversations a message belongs to. The orchestrator has one for the whole project. The
+    others have one for each spec, named after its issue, so that it is the same one before the spec exists."""
+    if me()["role"] == "orchestrator":
+        return ""
+    return message.get("talk") or message.get("ticket") or message.get("spec") or "general"
+
+
+class Talks:
+    """The conversations of an agent that listens. Each answers one message after the other; they run side by side."""
+
+    def __init__(self, args: argparse.Namespace) -> None:
+        self.args = args
+        self.until = time.monotonic() + args.timeout if args.until_done else None  # when a container has to be done
+        self.queues: dict[str, list[dict[str, Any]]] = {}  # of the conversations that work now
+        self.running: dict[str, Any] = {}  # their Claude Code or Codex
+        self.changed = threading.Condition(threading.RLock())
+        self.beating = threading.Lock()
+        self.ended = threading.Event()  # the person stopped the agent
+
+    def look(self) -> dict[str, Any]:
+        """Beat for the agent as a whole, and hand out what waits for it."""
+        with self.changed:
+            busy = bool(self.queues)
+        # The orchestrator's own session says what the agent does; the sessions of the others say it for their spec.
+        state = {} if busy and me()["role"] == "orchestrator" else {"state": "working" if busy else "waiting", "activity": ""}
+        return self.tell("", **state)
+
+    def tell(self, talk: str, **state: Any) -> dict[str, Any]:
+        """Beat for one conversation, or with "" for the agent. Any beat may hand over what arrived meanwhile."""
+        if not talk and me()["role"] != "orchestrator":
+            state |= {"spec": "", "stage": "", "step": []}
+        with self.beating:
+            result = beat(argparse.Namespace(**({"step": None, "location": self.args.location, "interval": self.args.every, "talk": talk} | state)))
+            waiting = arrived(result) if not talk else result["messages"]
+        for message in waiting:
+            self.hand(message)
+        return result | {"handed": len(waiting)}
+
+    def hand(self, message: dict[str, Any]) -> None:
+        talk = talk_of(message)
+        with self.changed:
+            if talk in self.queues:
+                self.queues[talk].append(message)
+                return
+            self.queues[talk] = [message]
+        threading.Thread(target=self.work, args=(talk,), daemon=True).start()
+
+    def work(self, talk: str) -> None:
+        while True:
+            with self.changed:
+                if not self.queues[talk] or self.ended.is_set():
+                    del self.queues[talk]
+                    self.changed.notify_all()
+                    break
+                message = self.queues[talk].pop(0)
+            try:
+                answer(self, talk, message)
+            except SystemExit as error:  # the dashboard could not be reached: the next message is tried again
+                print(error, flush=True)
+            except Exception as error:  # noqa: BLE001 - one conversation does not end the others
+                print(f"{type(error).__name__}: {error}", flush=True)
+        if self.until is None and not self.ended.is_set():  # else `until_done` looks, and nothing may arrive here once it has ended
+            try:
+                self.look()  # the agent may have nothing to do now
+            except SystemExit:
+                pass  # the next beat says it
+
+    def seconds(self) -> int:
+        """How long a call that starts now may take."""
+        return self.args.timeout if self.until is None else max(1, int(self.until - time.monotonic()))
+
+    def until_done(self) -> None:
+        """Answer what waits, and what comes while something is being answered, then end."""
+        while True:
+            handed = self.look()["handed"]
+            with self.changed:
+                if not handed and not self.queues:
+                    return
+                self.changed.wait_for(lambda: not self.queues, self.args.every)
+
+    def stop(self) -> None:
+        self.ended.set()
+        with self.changed:
+            for child in self.running.values():
+                child.terminate()
 
 
 # What a Codex session is told once, beside the rules above: Codex does not load the plugin's roles.
@@ -1019,16 +1112,16 @@ def in_short(text: str) -> str:
     return line if len(line) <= 100 else f"{line[:100]}…"
 
 
-def answer(args: argparse.Namespace, message: dict[str, Any]) -> None:
-    """Give one message to this agent's own Claude Code (or Codex) session, and post what it prints where the message came from."""
+def answer(talks: Talks, talk: str, message: dict[str, Any]) -> None:
+    """Give one message to the Claude Code (or Codex) session of its conversation, and post what it prints where the message came from."""
     import shutil
     import subprocess
     import uuid
 
-    agent = me()
+    args, agent, folder = talks.args, me(), kept_in(talk)
     where = message.get("ticket") or ""
     print(f"<- {where} ({message.get('by', '')}): {in_short(message['text'])}", flush=True)
-    counted = agent["folder"] / "runs.json"  # on disk: `--until-done` is a new process each time
+    counted = folder / "runs.json"  # on disk: `--until-done` is a new process each time
     try:
         recent = [at for at in json.loads(counted.read_text(encoding="utf-8")) if at > time.time() - 3600]
     except (OSError, ValueError):
@@ -1043,13 +1136,13 @@ def answer(args: argparse.Namespace, message: dict[str, Any]) -> None:
     else:
         role = agent["role"] or ""
         client = client_of(agent)
-        session = agent["folder"] / "session"
+        session = folder / "session"
         resumed = session.exists()
         # The orchestrator's role is a skill; the other roles are what `--agent` starts below.
         skill = "Before anything else, load the skill of the plugin `sdd` that makes a session the orchestrator, and follow it. " if role == "orchestrator" and not resumed else ""
         work = "skills/orchestration/SKILL.md" if role == "orchestrator" else f"agents/{role}.md"
         # A resumed session keeps the text of its role from when it began, also after an update of the plugin.
-        root, version, began = None, "", agent["folder"] / "plugin"
+        root, version, began = None, "", folder / "plugin"
         try:
             root = Path(plugin_root(found)) if args.codex else next(iter(claude_roots(found, Path.cwd())), None)
             version = version_of(root) if root else ""
@@ -1063,8 +1156,8 @@ def answer(args: argparse.Namespace, message: dict[str, Any]) -> None:
             skill = "" if resumed else IN_CODEX.format(root=root.as_posix() if root else "", work=work)
         if newer:
             skill = UPDATED.format(root=root.as_posix(), work=work, version=version)
-        fresh = "" if resumed or not where else f"This session is new: first run `{client} ticket {where}`, which prints the notes kept on the issue and the comments you have not read. "
-        prompt = CALLED.format(name=agent["name"], role=role, project=agent["project"], fresh=skill + fresh, client=client,
+        fresh = "" if resumed or not where else f"This session is new: first run `{client} ticket {where} --all`, which prints the notes kept on the issue and its comments. "
+        prompt = CALLED.format(name=agent["name"], role=role, project=agent["project"], fresh=skill + fresh, client=client, alone=ALONE.format(where=where) if talk and where else "",
                                where=where or "(a message)", pictures=TO_SHOW, by=message.get("by") or "a user", text=message["text"], what=message.get("what") or "comment")  # fmt: skip
         if not resumed and not args.codex:  # Codex names its session itself
             session.write_text(str(uuid.uuid4()), encoding="utf-8")
@@ -1077,7 +1170,9 @@ def answer(args: argparse.Namespace, message: dict[str, Any]) -> None:
         command += [] if args.codex else ["--resume" if resumed else "--session-id", session.read_text(encoding="utf-8").strip()]
         # The model its owner chose on the dashboard. A resumed session keeps the model it had, so a choice that was
         # taken back is said once more, until a call with it went well.
-        chosen, used = told(state="working", activity=where), agent["folder"] / "model"
+        chosen, used = talks.tell(talk, state="working", activity=where, **({"spec": message["spec"]} if talk and message.get("spec") else {})), folder / "model"
+        if talk:
+            talks.look()  # the agent works
         model, effort = chosen.get("model") or "", chosen.get("effort") or ""  # the effort is said at every call: no session keeps it
         if model:
             used.write_text(model, encoding="utf-8")
@@ -1094,14 +1189,14 @@ def answer(args: argparse.Namespace, message: dict[str, Any]) -> None:
         def keep() -> None:  # stay alive on the dashboard, and keep what arrives, while the session works
             while not busy.wait(args.every):
                 try:
-                    told()
+                    talks.tell(talk)
                 except SystemExit:
                     pass
 
         threading.Thread(target=keep, daemon=True).start()
         signed_out = signed_in = False
         try:
-            done = subprocess.run(command, input=prompt, capture_output=True, text=True, encoding="utf-8", timeout=args.timeout, check=False)  # noqa: S603
+            done = ran(talks, talk, command, prompt)
             said = done.stdout.strip()
             if args.codex:
                 name, said = codex_said(said)
@@ -1124,13 +1219,13 @@ def answer(args: argparse.Namespace, message: dict[str, Any]) -> None:
                 if not model:
                     used.unlink(missing_ok=True)
         except subprocess.TimeoutExpired:
-            text = f"Stopped: the work reached its limit of {args.timeout // 60} minutes. What was done so far is still there; call again to go on."
+            text = f"Stopped: the work reached its limit of time. What was done so far is still there; call again to go on."
         except OSError as error:
             text = f"No answer could be made ({error})."
         busy.set()
         if signed_in:
-            return answer(args, message | {"again": True})
-        told(state="waiting", activity="")
+            return answer(talks, talk, message | {"again": True})
+        talks.tell(talk, state="waiting", activity="")
     if text.strip() in ("-", ""):
         print("-> (no answer needed)", flush=True)
     elif where:
@@ -1138,8 +1233,25 @@ def answer(args: argparse.Namespace, message: dict[str, Any]) -> None:
     else:
         call("POST", "/agent/messages", {"text": text})
     print(f"-> {in_short(text)}", flush=True)
-    if LATER:
-        answer(args, LATER.pop(0))
+
+
+def ran(talks: Talks, talk: str, command: list[str], prompt: str) -> Any:
+    """Run the conversation's program to its end. What it runs in turn knows from `SDD_TALK` which conversation it is."""
+    import subprocess
+
+    limit, around = talks.seconds(), os.environ | {"SDD_TALK": talk}
+    with subprocess.Popen(command, env=around, stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, encoding="utf-8") as child:  # noqa: S603
+        talks.running[talk] = child
+        try:
+            out, err = child.communicate(prompt, timeout=limit)
+        except BaseException:
+            child.kill()
+            raise
+        finally:
+            talks.running.pop(talk, None)
+    if child.returncode and talks.ended.wait(1):  # Ctrl+C reaches it before this script: that is no answer
+        raise SystemExit("Stopped.")
+    return subprocess.CompletedProcess(command, child.returncode, out, err)
 
 
 def this_script() -> str:
@@ -1161,21 +1273,19 @@ def end_with_window() -> None:
 
 
 def listen(args: argparse.Namespace) -> None:
-    """Be the agent without a conversation: each message and each answer goes to the agent's own Claude Code (`claude -p`) or Codex session."""
-    args.state, args.activity, args.once = "waiting", "", False
+    """Be the agent without a conversation: each message and each answer goes to a Claude Code (`claude -p`) or Codex session
+    of the agent, the orchestrator's one or the one of its spec."""
+    os.environ.pop("SDD_TALK", None)
+    args.once, talks = False, Talks(args)
     if args.until_done:  # where something else starts the agent when a message has come
-        args.interval = args.every
-        while waiting := arrived(beat(args)):
-            for message in waiting:
-                answer(args, message)
-        return
+        return talks.until_done()
     if args.codex:
         codex_ready()
     (me()["folder"] / "listening.json").write_text(json.dumps({"pid": os.getpid(), "script": this_script()}), encoding="utf-8")
     if os.environ.pop("SDD_WINDOW", ""):
         threading.Thread(target=end_with_window, daemon=True).start()
     print(f"Listening as {me()['name']}. Leave this window open; Ctrl+C stops.", flush=True)
-    watch(args, answer)
+    watch(args, talks)
 
 
 def join(args: argparse.Namespace) -> None:
@@ -2161,7 +2271,7 @@ def main() -> None:
     listening = describing("listen", help="answer each message, and handle each answer, with this agent's own `claude -p` session")
     listening.add_argument("--permission-mode", default="acceptEdits", help="passed to `claude -p` (default acceptEdits)")
     listening.add_argument("--timeout", type=int, default=3600, help="seconds one call may take")
-    listening.add_argument("--limit", type=int, default=20, help="calls the agent takes per hour")
+    listening.add_argument("--limit", type=int, default=20, help="calls one conversation takes per hour")
     listening.add_argument("--until-done", action="store_true", help="answer what waits now, then end")
     listening.add_argument("--codex", action="store_true", help="with Codex (`codex exec`) instead of Claude Code")
     for sub in (watching, listening):
@@ -2316,7 +2426,7 @@ def main() -> None:
     elif args.command == "agents":
         found = call("GET", "/agent/agents" + (f"?role={urllib.parse.quote(args.role)}" if args.role else ""))["agents"]
         for one in found:
-            print(f"@{one['name']} ({one['role']})" + (f", working: {one['activity']}" if one["state"] == "working" else ""))
+            print(f"@{one['name']} ({one['role']})" + (f", working: {one['activity']}" if one["state"] == "working" and one["activity"] else ""))
         return None if found else print("(none is running)")
     else:
         out = call("GET", "/agent/tickets" + (f"?project={args.project}" if args.project else ""))

@@ -4,24 +4,32 @@ import http.server
 import hashlib
 import json
 import os
+import signal
 import stat
 import subprocess
 import sys
 import tempfile
 import threading
+import time
 import unittest
 from pathlib import Path
 
 CLIENT = Path(__file__).resolve().parent.parent / "plugin" / "scripts" / "sdd_agent.py"
 # Stands in for `claude`: keeps its arguments, and answers, or fails as asked.
 CLAUDE = f"""#!{sys.executable}
-import json, os, sys
+import json, os, sys, time
 if "status" in sys.argv[1:3]:
     sys.exit(0)  # signed in
 if sys.argv[1:3] == ["plugin", "list"]:
     sys.exit(print(os.environ.get("PLUGINS", "[]")))
 with open(os.environ["CALLS"], "a", encoding="utf-8") as file:
     file.write(json.dumps([*sys.argv[1:], sys.stdin.read()]) + "\\n")
+began = time.monotonic()
+time.sleep(float(os.environ.get("TAKES", 0)))
+with open(os.environ["CALLS"] + ".talks", "a", encoding="utf-8") as file:
+    argv = sys.argv
+    session = next((argv[argv.index(name) + 1] for name in ("--resume", "--session-id") if name in argv), "")
+    file.write(json.dumps([os.environ.get("SDD_TALK"), session, "--resume" in argv, began, time.monotonic()]) + "\\n")
 print(os.environ.get("EVENTS") or "-")
 sys.exit(int(os.environ["CODE"]))
 """
@@ -31,12 +39,19 @@ class Dashboard(http.server.BaseHTTPRequestHandler):
     waiting: list[dict[str, str]] = []
     model: str | None = ""  # None: a dashboard that knows no models
     effort = ""
+    beats: list[dict[str, object]] = []
 
     def do_POST(self) -> None:  # noqa: N802
-        self.rfile.read(int(self.headers["content-length"]))
+        sent = json.loads(self.rfile.read(int(self.headers["content-length"])))
         cls = type(self)
+        cls.beats.append(sent)
+        if sent.get("talk"):  # nothing is handed to one conversation: the agent hands it out
+            return self.give({"messages": [], "answers": [], "model": cls.model or "", "effort": cls.effort})
         result = {"messages": cls.waiting, "answers": []} | ({} if cls.model is None else {"model": cls.model, "effort": cls.effort})
         cls.waiting = []
+        self.give(result)
+
+    def give(self, result: dict[str, object]) -> None:
         data = json.dumps(result).encode()
         self.send_response(200)
         self.send_header("content-length", str(len(data)))
@@ -74,14 +89,67 @@ class Models(unittest.TestCase):
 
     def call(self, model: str | None, code: int = 0, *more: str) -> list[str]:
         """What one call of the agent starts Claude Code with; the prompt is the last."""
-        Dashboard.model, Dashboard.waiting = model, [{"ticket": "SDD-1", "by": "dana", "text": "@one Go"}]
+        return self.calls(model, code, [{"ticket": "SDD-1", "by": "dana", "text": "@one Go"}], *more)[-1]
+
+    def calls(self, model: str | None, code: int, waiting: list[dict[str, str]], *more: str) -> list[list[str]]:
+        Dashboard.model, Dashboard.waiting, Dashboard.beats = model, waiting, []
         calls = self.top / "calls"
         env = {name: value for name, value in os.environ.items() if name != "SDD_HOME"}
         env |= {"HOME": str(self.top), "CALLS": str(calls), "CODE": str(code), "PATH": f"{self.top / 'bin'}{os.pathsep}{os.environ['PATH']}"}
         listen = [sys.executable, str(CLIENT), "listen", "--until-done", *more]
         done = subprocess.run(listen, cwd=self.top, env=env, capture_output=True, text=True, timeout=60)
         self.assertEqual(done.returncode, 0, done.stderr)
-        return json.loads(calls.read_text(encoding="utf-8").splitlines()[-1])
+        self.assertTrue(calls.exists(), done.stdout)
+        return [json.loads(line) for line in calls.read_text(encoding="utf-8").splitlines()]
+
+    def talks(self, *waiting: tuple[str, str]) -> list[list[object]]:
+        """What the messages, each with its issue and the conversation the dashboard names, were answered by: the
+        conversation, its session, whether that was resumed, when it began and ended."""
+        os.environ["TAKES"] = "0.6"
+        self.addCleanup(os.environ.pop, "TAKES", None)
+        file = self.top / "calls.talks"
+        file.unlink(missing_ok=True)
+        self.calls("", 0, [{"ticket": ticket, "by": "dana", "text": "@one Go"} | ({"talk": talk} if talk else {}) for ticket, talk in waiting])
+        return [json.loads(line) for line in file.read_text(encoding="utf-8").splitlines()]
+
+    def test_each_spec_has_a_session_of_its_own_and_they_run_side_by_side(self) -> None:
+        said = self.talks(("SDD-1", "SDD-1"), ("SDD-2", "SDD-2"), ("SDD-1", "SDD-1"))
+        one, two = [a for a in said if a[0] == "SDD-1"], [a for a in said if a[0] == "SDD-2"]
+        self.assertEqual((len(one), len(two)), (2, 1))
+        self.assertLess(two[0][3], one[0][4])  # began before the other ended
+        self.assertGreaterEqual(one[1][3], one[0][4])  # the same spec: one after the other
+        self.assertEqual((one[0][1], one[0][2], one[1][2]), (one[1][1], False, True))
+        self.assertNotEqual(one[0][1], two[0][1])
+        states = {(beat.get("talk", ""), beat["state"]) for beat in Dashboard.beats if "state" in beat}
+        self.assertEqual(states, {(talk, state) for talk in ("", "SDD-1", "SDD-2") for state in ("working", "waiting")})
+
+    def test_another_issue_of_the_same_spec_goes_on_in_its_session(self) -> None:
+        said = self.talks(("SDD-1", "")) + self.talks(("SDD-3", "SDD-1"))
+        self.assertEqual([(a[0], a[1]) for a in said], [("SDD-1", said[0][1])] * 2)
+
+    def test_what_was_stopped_with_the_agent_is_no_answer(self) -> None:
+        os.environ["TAKES"] = "20"
+        self.addCleanup(os.environ.pop, "TAKES", None)
+        Dashboard.model, Dashboard.beats = "", []
+        Dashboard.waiting = [{"ticket": "SDD-1", "by": "dana", "text": "@one Go"}]
+        env = os.environ | {"HOME": str(self.top), "CALLS": str(self.top / "calls"), "CODE": "0", "PATH": f"{self.top / 'bin'}{os.pathsep}{os.environ['PATH']}"}
+        listener = subprocess.Popen([sys.executable, str(CLIENT), "listen", "--no-live", "--every", "5"], cwd=self.top, env=env, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, text=True)
+        for _ in range(100):
+            if (self.top / "calls").exists():
+                break
+            time.sleep(0.1)
+        listener.send_signal(signal.SIGINT)
+        said = listener.communicate(timeout=15)[0]
+        self.assertNotIn("->", said)
+        self.assertNotIn("comment", {name for beat in Dashboard.beats for name in beat})
+        self.assertEqual(Dashboard.beats[-1]["state"], "stopped")
+
+    def test_the_orchestrator_has_one_session_for_the_project(self) -> None:
+        file = self.folder / "agent.json"
+        file.write_text(json.dumps(json.loads(file.read_text(encoding="utf-8")) | {"role": "orchestrator"}), encoding="utf-8")
+        said = self.talks(("SDD-1", "SDD-1"), ("SDD-2", "SDD-2"))
+        self.assertEqual([(a[0], a[1], a[2]) for a in said], [("", said[0][1], False), ("", said[0][1], True)])
+        self.assertTrue((self.folder / "session").exists())
 
     def test_the_choice_is_passed_at_every_call(self) -> None:
         self.assertEqual([self.called(model) for model in ("opus", "opus", "sonnet")], ["opus", "opus", "sonnet"])
@@ -95,7 +163,7 @@ class Models(unittest.TestCase):
         for _ in range(2):  # a new session, and a resumed one
             argv = self.call("")
             self.assertEqual(argv[argv.index("--effort") + 1], "high")
-        (self.folder / "session").unlink()
+        (self.folder / "talks" / "SDD-1" / "session").unlink()
         for _ in range(2):
             argv = self.call("gpt-6-luna", 0, "--codex")
             self.assertEqual(argv[argv.index("model_reasoning_effort=high") - 1], "--config")
@@ -161,7 +229,7 @@ class Models(unittest.TestCase):
         file = self.folder / "agent.json"
         said = "load the skill of the plugin `sdd` that makes a session the orchestrator"
         self.assertNotIn(said, self.call("")[-1])
-        (self.folder / "session").unlink()
+        (self.folder / "talks" / "SDD-1" / "session").unlink()
         file.write_text(json.dumps(json.loads(file.read_text(encoding="utf-8")) | {"role": "orchestrator"}), encoding="utf-8")
         first, second = self.call("")[-1], self.call("")[-1]
         self.assertTrue(first.startswith("You are the agent"))
