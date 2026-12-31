@@ -17,7 +17,13 @@ Then, in your project:
 /sdd:orchestration <what you want done>
 ```
 
-The conversation becomes the orchestrator. It stops only to ask you questions and to have you approve the requirements. Answer in the same conversation, or on the dashboard.
+The conversation becomes the orchestrator. It stops only to ask you questions and to have you approve the requirements. Answer in the same conversation, on the dashboard, or in your browser without one:
+
+```
+/sdd:view
+```
+
+It prints an address of your own machine. There you read the specs, answer questions, and approve requirements; everything is written into the files of the project, and the orchestrator goes on by itself. The conversation stays in Claude Code. Nothing leaves the machine, and no other device reaches it.
 
 With Codex, in a terminal:
 
@@ -53,7 +59,7 @@ Sessions are started with `claude --agent <role> --bg`. See them with `claude ag
 
 - Run `claude` once in the folder and accept the trust prompt first; background sessions need it.
 - A session asks for permissions like any other. To be asked less, set `permissions.defaultMode` in your Claude Code settings.
-- The spec manager starts the implementer by itself, with the same command. When it waits for the permission, `claude agents` shows it as needing input; to allow it beforehand, add `Bash(claude --agent *)` to `permissions.allow`.
+- The orchestrator starts one spec manager per spec, and the spec manager starts the designer, the implementer, the validator, and the reflector for its spec, with the same command. When it waits for the permission, `claude agents` shows it as needing input; to allow it beforehand, add `Bash(claude --agent *)` to `permissions.allow`.
 - No subagent starts another one, so nested subagents may be turned off (`CLAUDE_CODE_MAX_SUBAGENT_SPAWN_DEPTH=1`).
 - Where sessions cannot be started, the orchestrator says so and does the spec manager's part itself, with the other roles as subagents.
 
@@ -71,6 +77,7 @@ Sessions are started with `claude --agent <role> --bg`. See them with `claude ag
 | Final check | `/sdd:validate-impl` |
 | Update the current requirements | `/sdd:reflect` |
 | See progress | `/sdd:spec-status` |
+| Read, answer, and approve in the browser of your machine | `/sdd:view` |
 | Project knowledge | `/sdd:steering`, `/sdd:steering-custom` |
 
 ## Where things are

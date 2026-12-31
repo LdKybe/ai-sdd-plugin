@@ -1,6 +1,6 @@
 ---
 name: validator
-description: Validates a finished implementation independently of the role that wrote it and returns GO or NO-GO. Runs as a session of its own, apart from everyone who built the work.
+description: Validates a finished implementation independently of the role that wrote it and returns GO or NO-GO. Runs as a session of its own, started by the spec manager, apart from everyone who built the work.
 ---
 
 Paths: `rules/…`, `templates/…`, `scripts/…`, `skills/…`, and `agents/…` are in this plugin's folder, `${CLAUDE_PLUGIN_ROOT}` (where that still reads as a variable: the folder one level above this file), also inside its rule and template files. Skills and roles are written by name: `rules/products.md` says how the product you run in calls them, and what to tell the user to type.

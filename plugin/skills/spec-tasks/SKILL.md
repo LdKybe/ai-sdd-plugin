@@ -40,7 +40,7 @@ The documents and the rules can be read in parallel; bring the findings together
 - **Requirement IDs** are listed as numbers only, separated by commas. If a requirement has no numeric ID, stop and have `requirements.md` fixed.
 - **Dependencies** across boundaries that the order does not show are declared with `_Depends: X.X_`. `(P)` marks the tasks that meet the parallel criteria; say what prevents it where a task only looks parallel. With `--sequential`, use no `(P)`.
 - **Coverage without a components section** (a `standard` design): check it against every file of the File Structure Plan, every decision that constrains the implementation, and every item of the Testing Strategy. `_Boundary:_` then names a file or a directory of the File Structure Plan. Do not send a design back for a section its size leaves out.
-- **`## Release`**: when a requirement is met only by publishing, or by a check on a real device, put the steps in this section after the tasks, with who does each one and a line for its result. The implementer does not carry them out; the orchestrator and the user do, after the last review. A README the design names belongs to the task whose work it describes.
+- **`## Release`**: when a requirement is met only by publishing, or by a check on a real device, put the steps in this section after the tasks, with who does each one and a line for its result. The implementer does not carry them out; the spec manager and the user do, after the last review. A README the design names belongs to the task whose work it describes.
 - **Lean**: for a target, add the tasks of `rules/lean.md`, "Tasks".
 
 ### Step 3: Review the plan
