@@ -56,13 +56,11 @@ As an agent of a dashboard, show and ask what this table says on the dashboard, 
 | `DONE` with `## Plugin improvements proposed` | Show the user every draft in full, and say that filing it at the plugin's repository is theirs (`rules/process-review.md`). Do not file it, and do not wait for an answer. |
 | `STUCK` | Tell the user what happened and what has to be decided. Stop. |
 
-A spec that waits for answers or for the approval of its requirements: before you stop, wait for its files as `rules/view.md` says.
-
 ## When the user answers
 
 Start the spec's spec manager again, which is the session it already has (`rules/sessions.md`), and quote the reply word for word. Do not interpret it, fill it in, decide for the user, or add that it may not be enough: the spec manager reads it (`rules/qa-record.md`, "Receiving answers"). When it says how it read an answer, tell the user in one line. If the conversation does not show which spec or question a reply belongs to, ask. Only an explicit yes to the requirements is an approval.
 
-"Continue" with nothing else means that the user answered in the files or to the spec manager: read the spec's documents, then start the spec manager with the spec's name and "continue".
+"Continue" with nothing else means that the user answered in the files (also on their screen, `rules/view.md`) or to the spec manager: read the spec's documents, then start the spec manager with the spec's name and "continue".
 
 ## End
 

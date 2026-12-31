@@ -2,14 +2,11 @@
 """The specs of a project in the browser of this machine. Standard library only.
 
     sdd_view.py serve [<project folder>]    # prints the address, and serves until it is stopped
-    sdd_view.py wait <spec folder> ...      # ends when nothing in these specs waits for the user any more
 
 `serve` shows the spec folders of the main checkout and of each spec's own worktree (`rules/workspace.md`)
 and writes what the user answers, approves, and sets straight into their files: the `answer` of
 `qa/Q-<number>.yaml`, the approval of the requirements and the settings of one spec in `spec.json`, and
 `.sdd/settings/settings.yaml` of the main checkout. It commits nothing. Only this machine reaches it. The screens are in `view/`, built from the repository of the dashboard.
-
-`wait` is for an agent that asked the user something: it reads the same files every two seconds.
 """
 
 import json
@@ -337,33 +334,12 @@ def serve(folder: Path) -> None:
         pass
 
 
-def wait(specs: list[Path], every: float = 2) -> None:
-    """Until no question of these specs is without an answer and no requirements wait."""
-    if missing := [str(spec) for spec in specs if not (spec / "spec.json").is_file() and not questions(spec)]:
-        sys.exit(f"No such spec folder: {', '.join(missing)}")
-    while any(waiting(spec) for spec in specs):
-        time.sleep(every)
-    print("Nothing waits for the user any more: " + ", ".join(spec.name for spec in specs))
-
-
-def waiting(spec: Path) -> bool:
-    if not spec.is_dir():
-        return False
-    try:
-        state = json.loads(read(spec / "spec.json")) if (spec / "spec.json").exists() else {}
-        return waits_approval(state) or bool(unanswered(spec))
-    except (OSError, ValueError):
-        return True  # a file is being written: look again
-
-
 def main() -> None:
     command, given = "".join(sys.argv[1:2]), [Path(folder) for folder in sys.argv[2:]]
     if command == "serve" and len(given) < 2:
         serve(given[0] if given else Path.cwd())
-    elif command == "wait" and given:
-        wait(given)
     else:
-        sys.exit("usage: sdd_view.py serve [<project folder>] | wait <spec folder> ...")
+        sys.exit("usage: sdd_view.py serve [<project folder>]")
 
 
 if __name__ == "__main__":
