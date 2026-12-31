@@ -17,7 +17,10 @@
 ## Claude Code のセッション
 
 - 開始: `claude --agent sdd:<role> --bg --name <session> "<words>"`
+- デスクトップアプリでも、開始には必ずこのコマンドを使う。アプリ自体のセッション開始ツールは、ユーザーがそこで入力したターンでしか使えず、ほとんどの役割はほかのターンで開始するためである。
 - 一覧: `claude agents --json --all`
 - ユーザーを待っているセッションを開く: `claude attach <id>`
 - ログ: `claude logs <id>`
+- コマンドが許可待ちになるか、拒否された場合: ユーザーが、自分の設定の `permissions.allow` に `Bash(claude --agent *)` を追加できる。Windows では `PowerShell(claude --agent *)` も追加する。エージェントは追加しない。
+- `claude` が見つからない場合: ユーザーが Claude Code の CLI をインストールし、サインインする。デスクトップアプリだけでは、このコマンドは使えない。
 - `Workspace not trusted`: このフォルダでユーザーが一度 `claude` を実行して確認を受け入れれば、次からセッションを使える。
