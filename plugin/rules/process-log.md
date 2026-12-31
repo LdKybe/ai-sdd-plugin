@@ -1,6 +1,6 @@
 # The Process Log of a Spec
 
-`.kiro/specs/<name>/process-log.md` keeps, one line each, the points where the work on a spec did not go straight. Its lines are the material for improving the process later; the reflector reads them after the reflection (`rules/process-review.md`), and no other step of a spec does. Only the spec manager writes it, at the moment the event reaches it.
+`.sdd/specs/<name>/process-log.md` keeps, one line each, the points where the work on a spec did not go straight. Its lines are the material for improving the process later; the reflector reads them after the reflection (`rules/process-review.md`), and no other step of a spec does. Only the spec manager writes it, at the moment the event reaches it.
 
 ## What gets a line
 
@@ -23,7 +23,7 @@ Nothing else gets a line. What another record already holds is not written again
 ```
 
 - `<role>`: the role whose work the event is about (`designer`, `implementer`, `validator`, `spec-manager`).
-- `<skill and step>`: the skill and the step that role was following, as its report says (`kiro-impl 3`). Write `-` when the report does not say; do not guess.
+- `<skill and step>`: the skill and the step that role was following, as its report says (`impl 3`). Write `-` when the report does not say; do not guess.
 - `<what happened>`: one sentence in the spec's language (`rules/spec-language.md`), or a pointer: a task id, a short SHA, a finding's id in the validation report. For `USER-CHANGE`, the user's words, quoted and shortened to one sentence.
 - No key, password, or other secret, and no judgement about the cause: the line says what happened.
 

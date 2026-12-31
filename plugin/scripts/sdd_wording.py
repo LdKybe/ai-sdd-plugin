@@ -5,8 +5,8 @@
     sdd_wording.py <file> [...]        # these documents (.md) and question files (Q-<number>.yaml)
 
 It lists candidates, each with its line, the text around it, and what to write instead:
-- in documents and questions: each place with a word of `words` in `.kiro/settings/wording.yaml`;
-- in questions also: each word, heading, and length of `.kiro/settings/rules/qa-style.yaml`.
+- in documents and questions: each place with a word of `words` in `.sdd/settings/wording.yaml`;
+- in questions also: each word, heading, and length of `.sdd/settings/rules/qa-style.yaml`.
 
 It finds words by their letters and cannot tell in which sense one is used. So a candidate is no error:
 whoever wrote the text reads each one and decides. It changes no file.
@@ -313,12 +313,12 @@ def on_origin(root: Path, name: str) -> str:
             return ""
 
     branch = git("rev-parse", "--abbrev-ref", "origin/HEAD").strip() or "origin/main"
-    return git("show", f"{branch}:./.kiro/settings/{name}")
+    return git("show", f"{branch}:./.sdd/settings/{name}")
 
 
 def settings_file(root: Path, name: str) -> tuple[dict[str, Any], list[Word]]:
     """The project's file, or the one on origin, or the template; and the words of the first two together."""
-    path, shown = root / ".kiro" / "settings" / name, f".kiro/settings/{name}"
+    path, shown = root / ".sdd" / "settings" / name, f".sdd/settings/{name}"
     data = mapping_in(read_file(path), shown) if path.exists() else None
     words = words_in(data, shown) if data is not None else []
     try:
@@ -350,12 +350,12 @@ def settings_of(root: Path) -> Settings:
     limits = {}
     for key, value in section(style, style_template, "limits").items():
         if not isinstance(value, str) or not value.isdecimal():
-            raise Problem(f".kiro/settings/{STYLE}: `limits.{key}` is not a number")
+            raise Problem(f".sdd/settings/{STYLE}: `limits.{key}` is not a number")
         limits[key] = int(value)
     headings = section(style, style_template, "headings")
     for language, named in headings.items():
         if not isinstance(named, dict) or not all(isinstance(named.get(key), str) for key in HEADINGS):
-            raise Problem(f".kiro/settings/{STYLE}: `headings.{language}` needs {', '.join(HEADINGS)}")
+            raise Problem(f".sdd/settings/{STYLE}: `headings.{language}` needs {', '.join(HEADINGS)}")
     allowed = {entry.word: entry.allow for entry in words}
     listed = {entry.word for entry in words}
     style_words = [entry._replace(allow=entry.allow + allowed.get(entry.word, [])) for entry in style_words if entry.word not in listed]
@@ -493,9 +493,9 @@ def check_document(path: Path, settings: Settings) -> list[str]:
 
 def project_of(path: Path) -> Path:
     for folder in (path.resolve(), *path.resolve().parents):
-        if folder.name == ".kiro":
+        if folder.name == ".sdd":
             return folder.parent
-    raise Problem(f"{path}: not inside the .kiro folder of a project")
+    raise Problem(f"{path}: not inside the .sdd folder of a project")
 
 
 def files_of(spec: Path, settings: Settings) -> list[Path]:

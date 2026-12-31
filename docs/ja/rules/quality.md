@@ -1,6 +1,6 @@
 # 品質ゲート: カバレッジ、ミューテーションテスト、関数のサイズ
 
-測る範囲と上限は `.kiro/settings/settings.yaml` で、測り方は `tech.md` のコマンドの `targets` で決める(`settings.md`)。`kiro-review` は `task` の範囲で、`kiro-validate-impl` は `final` の範囲で測る。関数のサイズと除外コメントは、どちらでも確認する。
+測る範囲と上限は `.sdd/settings/settings.yaml` で、測り方は `tech.md` のコマンドの `targets` で決める(`settings.md`)。`review` は `task` の範囲で、`validate-impl` は `final` の範囲で測る。関数のサイズと除外コメントは、どちらでも確認する。
 
 結果は、印象ではなく、実行したコマンドから出す。測った者が、失敗を「許せる」と決めてはならない。測れなかったものは、決して合格にしない。理由と、何があれば測れるかを書いて、不合格にする。
 

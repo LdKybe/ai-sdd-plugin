@@ -1,5 +1,5 @@
 # 文書と質問の、文章レビュー(rules/wording-review.md)。
-# .kiro/settings/wording.yaml に写して使う。ファイルやキーがなければ、ここに書いた値になる。
+# .sdd/settings/wording.yaml に写して使う。ファイルやキーがなければ、ここに書いた値になる。
 version: 1
 
 review:

@@ -1,5 +1,5 @@
 # How this project is worked on (rules/settings.md).
-# Copy to .kiro/settings/settings.yaml. A missing file or key means the value shown here.
+# Copy to .sdd/settings/settings.yaml. A missing file or key means the value shown here.
 version: 1
 
 design:
@@ -9,7 +9,7 @@ design:
 implementation:
   # When an independent reviewer reviews: task (each sub-task), major (each major task), none.
   review: major
-  # Who implements each sub-task: main (the agent that runs kiro-impl) or subagent (a fresh one per sub-task).
+  # Who implements each sub-task: main (the agent that runs the skill impl) or subagent (a fresh one per sub-task).
   implementer: main
 
 lean:

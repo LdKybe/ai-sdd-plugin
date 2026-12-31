@@ -33,7 +33,7 @@ The code is on `prototype/<name>`, made from `spec/<name>`, in the worktree `<MA
 
 ## Record
 
-`.kiro/specs/<name>/prototype/`:
+`.sdd/specs/<name>/prototype/`:
 
 - `index.md`, from `templates/specs/prototype.md`: what the agents read
 - one picture per screen, state, and width: `<screen>-<state>-<width>.png`

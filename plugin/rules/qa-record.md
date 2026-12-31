@@ -15,7 +15,7 @@ A **judgment question** is one whose answer changes the spec's documents or the 
 
 ## Where it lives
 
-`.kiro/specs/<name>/qa/`, one record per spec, for all its phases:
+`.sdd/specs/<name>/qa/`, one record per spec, for all its phases:
 
 | File | Content |
 |---|---|
@@ -26,7 +26,7 @@ A **judgment question** is one whose answer changes the spec's documents or the 
 Templates: `templates/specs/qa/`. Keep the field names, their order, and the fixed values in English; write the text in the spec's `language`.
 
 - Create `interview.yaml` before the first question.
-- If the spec's name is not decided, use the folder of the name you recommend. A record never moves: if the name changes, add a line `QA: .kiro/specs/<old-name>/qa/` to the Project Description in the new spec's `requirements.md`.
+- If the spec's name is not decided, use the folder of the name you recommend. A record never moves: if the name changes, add a line `QA: .sdd/specs/<old-name>/qa/` to the Project Description in the new spec's `requirements.md`.
 - When discovery splits the work into several specs, the interview stays in one folder. Every brief points to it, and later questions go into each spec's own `qa/`, with the interview's path under `findings`.
 - Number questions through the whole record. Never renumber, reuse a number, or delete a question file.
 
@@ -35,11 +35,11 @@ Templates: `templates/specs/qa/`. Keep the field names, their order, and the fix
 `index.md` is how a decision is found without reading every question. It is made from the question files and never written by hand:
 
 ```
-python <plugin>/scripts/sdd_qa.py index .kiro/specs/<name>
+python <plugin>/scripts/sdd_qa.py index .sdd/specs/<name>
 ```
 
 - Run it after every change to a question file (a new question, an answer recorded, a status or a conclusion changed), and commit `index.md` in the same commit as the question files.
-- `python <plugin>/scripts/sdd_qa.py check .kiro/specs/<name>` exits 0 only when the index is what the files give. Run it before you tell the user about a round, and before a phase's document is marked generated; a non-zero exit is fixed by running `index`, never by editing `index.md`.
+- `python <plugin>/scripts/sdd_qa.py check .sdd/specs/<name>` exits 0 only when the index is what the files give. Run it before you tell the user about a round, and before a phase's document is marked generated; a non-zero exit is fixed by running `index`, never by editing `index.md`.
 - A record with `interview.yaml` and no question has an index with no rows.
 
 **Reading the record.** Read `interview.yaml` and `index.md`. That is the whole record for ordinary work: every decision is a line of the index. Open a question's file only when it is `open` or `answered`, when you are about to change what it decided, or when you need its reasons or choices. Do not read all question files to learn the decisions.
@@ -49,7 +49,7 @@ python <plugin>/scripts/sdd_qa.py index .kiro/specs/<name>
 Write for a reader who has not seen the code, your research, or this conversation. One file must be enough to answer from.
 
 - `title`: what is being decided, in the user's words.
-- `background`: under the headings of `qa-style.yaml` (`.kiro/settings/rules/`, or the template in `templates/settings/rules/`): `decide` with one sentence on its line; `now` with what is true now, as bullets; `open` only when something besides this question is undecided. Explain every term the user has not used. Leave out file paths, function names, and requirement numbers.
+- `background`: under the headings of `qa-style.yaml` (`.sdd/settings/rules/`, or the template in `templates/settings/rules/`): `decide` with one sentence on its line; `now` with what is true now, as bullets; `open` only when something besides this question is undecided. Explain every term the user has not used. Leave out file paths, function names, and requirement numbers.
 - `question`: one interrogative sentence about one thing.
 - `why`: what changes depending on the answer. If you cannot fill this in, do not ask.
 - `choices`: 2 to 4, each saying what the user gets and its main cost, in terms of what they will see. `select` is `single` when the choices exclude each other, otherwise `multiple`.
@@ -94,9 +94,9 @@ Only the user's own words are an answer. Another agent's summary or opinion is n
 ## Who writes and who asks
 
 - **A conversation with the user** writes the questions and asks them.
-- **`kiro-designer`** writes the questions of its own work, has them reviewed, and returns their numbers to its caller.
-- **`kiro-implementer`, `kiro-validator`, `kiro-reflector`** and every reviewer, debugger, or research subagent do not write to the record. They return the point under `QUESTION:` with the facts and a recommendation.
-- **`kiro-spec-manager`** writes the questions other roles raise, and records the answers. When the user talks to it directly, it asks them itself.
+- **`designer`** writes the questions of its own work, has them reviewed, and returns their numbers to its caller.
+- **`implementer`, `validator`, `reflector`** and every reviewer, debugger, or research subagent do not write to the record. They return the point under `QUESTION:` with the facts and a recommendation.
+- **`spec-manager`** writes the questions other roles raise, and records the answers. When the user talks to it directly, it asks them itself.
 - **The orchestrator** shows the open questions to the user and passes the answers on word for word.
 
 ## Resuming

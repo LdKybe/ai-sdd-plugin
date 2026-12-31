@@ -48,7 +48,7 @@ names the agent) and the answers nobody has committed yet. `watch` also listens 
 dashboard's event service): when something arrives it beats at once instead of at the next turn of
 --every. Where the WebSocket cannot get out, it goes on with the beats alone; --no-live turns it off.
 
-What to do with an answer: write it into `.kiro/specs/<spec>/qa/<subject>.yaml` as the user's own
+What to do with an answer: write it into `.sdd/specs/<spec>/qa/<subject>.yaml` as the user's own
 words (`answer.selected`, `answer.text`), commit, push, and report with `committed`. The subject
 `approval:requirements` is the approval of the requirements (`selected` is `approve`, `revise`, or `prototype`).
 The subject `settings` holds the settings of that spec alone, which go into its `spec.json`, or, when
@@ -101,6 +101,10 @@ def origin() -> str | None:
         return None
     found = re.search(r"github\.com[:/]([^/\s]+)/([^/\s]+?)(?:\.git)?\s*$", url)
     return f"{found.group(1)}/{found.group(2)}" if found else None
+
+
+# What this machine keeps in `.sdd`, beside the specs: it never goes into the repository.
+LOCAL = "/.gitignore\n/agents/\n/handoff/\n/logins/\n/sdd_agent.py\n/up-*\n"
 
 
 def home(make: bool = False) -> Path | None:
@@ -1043,7 +1047,7 @@ def answer(args: argparse.Namespace, message: dict[str, Any]) -> None:
         resumed = session.exists()
         # The orchestrator's role is a skill; the other roles are what `--agent` starts below.
         skill = "Before anything else, load the skill of the plugin `sdd` that makes a session the orchestrator, and follow it. " if role == "orchestrator" and not resumed else ""
-        work = "skills/kiro-orchestration/SKILL.md" if role == "orchestrator" else f"agents/kiro-{role}.md"
+        work = "skills/orchestration/SKILL.md" if role == "orchestrator" else f"agents/{role}.md"
         # A resumed session keeps the text of its role from when it began, also after an update of the plugin.
         root, version, began = None, "", agent["folder"] / "plugin"
         try:
@@ -1069,7 +1073,7 @@ def answer(args: argparse.Namespace, message: dict[str, Any]) -> None:
         # Claude Code keeps each in a folder named after it, and a resumed session may still name the one before).
         command += ["--allowedTools", *may_call(client, "ticket", "agents", "committed"), may_read(agent["folder"] / "images")]
         command += [may_read(root.parent if root.name == version else root)] if root else []
-        command += ["--agent", f"sdd:kiro-{role}"] if role in ("spec-manager", "implementer", "validator", "reflector") else []
+        command += ["--agent", f"sdd:{role}"] if role in ("spec-manager", "implementer", "validator", "reflector") else []
         command += [] if args.codex else ["--resume" if resumed else "--session-id", session.read_text(encoding="utf-8").strip()]
         # The model its owner chose on the dashboard. A resumed session keeps the model it had, so a choice that was
         # taken back is said once more, until a call with it went well.
@@ -1192,7 +1196,7 @@ def join(args: argparse.Namespace) -> None:
     who = {name: out.get(name) for name in ("id", "name", "role", "project")}
     folder = base / "agents" / out["id"]  # joined before: what the agent knew stays
     folder.mkdir(parents=True, exist_ok=True)
-    (base / ".gitignore").write_text("*\n", encoding="utf-8")  # nothing in here goes into the repository
+    (base / ".gitignore").write_text(LOCAL, encoding="utf-8")
     if out["messages"]:  # nobody listens yet: the first beat of the joined agent hands them over
         (folder / "early.json").write_text(json.dumps(out["messages"], ensure_ascii=False), encoding="utf-8")
     (folder / "agent.json").write_text(json.dumps({"api": api} | who), encoding="utf-8")
@@ -1930,7 +1934,7 @@ def versions(name: str) -> list[str]:
     return [text for text in out if text]
 
 
-OLD_QUALITY = ".kiro/settings/quality.yaml"  # held the limits and the targets until 0.22; still read
+OLD_QUALITY = ".sdd/settings/quality.yaml"  # held the limits and the targets until 0.22; still read
 
 
 def commands_in(text: str) -> str:
@@ -1940,12 +1944,12 @@ def commands_in(text: str) -> str:
 
 
 def known_targets() -> list[dict[str, Any]]:
-    files = [commands_in(text) for text in versions(".kiro/steering/tech.md")] + versions(OLD_QUALITY)
+    files = [commands_in(text) for text in versions(".sdd/steering/tech.md")] + versions(OLD_QUALITY)
     return [target for text in files for target in targets_in(text)]
 
 
 def coverage_threshold() -> float:
-    for text in versions(".kiro/settings/settings.yaml") + versions(OLD_QUALITY):
+    for text in versions(".sdd/settings/settings.yaml") + versions(OLD_QUALITY):
         for _, line in section(text, "coverage"):
             if line.startswith("threshold:"):
                 try:
@@ -2075,7 +2079,7 @@ def run(args: argparse.Namespace) -> int:
     targets = known_targets()
     target = may_run(argv, targets)
     if target is None:
-        print("sdd: not run. `run` takes only the commands the `targets` in .kiro/steering/tech.md list, Lean, and the plugin's "
+        print("sdd: not run. `run` takes only the commands the `targets` in .sdd/steering/tech.md list, Lean, and the plugin's "
               "sdd_lean.py and sdd_mutate.py. Run this one directly, or list it there first.", file=sys.stderr)  # fmt: skip
         return 125
     program = shutil.which(argv[0])  # on Windows also finds npm.cmd and the like
@@ -2195,7 +2199,7 @@ def main() -> None:
     timing.add_argument("--kind", required=True, choices=["lean", "test", "coverage", "mutation", "other"])
     timing.add_argument("argv", nargs=argparse.REMAINDER, metavar="-- COMMAND", help="the command, as it is")
     covering = commands.add_parser("coverage", help="send a coverage you worked out from a report `run` cannot read")
-    covering.add_argument("--target", required=True, help="the target's name in .kiro/steering/tech.md")
+    covering.add_argument("--target", required=True, help="the target's name in .sdd/steering/tech.md")
     covering.add_argument("--percent", required=True, type=float)
     for sub in (timing, covering):
         for option in ("repo", "spec", "stage"):

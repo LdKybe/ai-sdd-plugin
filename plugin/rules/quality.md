@@ -1,6 +1,6 @@
 # Quality Gate: Coverage, Mutation Testing, Function Size
 
-`.kiro/settings/settings.yaml` sets the scopes and limits, and `targets` in the commands of `tech.md` how to measure (`settings.md`). `kiro-review` measures with the `task` scopes, `kiro-validate-impl` with the `final` ones. Function size and exclusion comments are checked at both.
+`.sdd/settings/settings.yaml` sets the scopes and limits, and `targets` in the commands of `tech.md` how to measure (`settings.md`). `review` measures with the `task` scopes, `validate-impl` with the `final` ones. Function size and exclusion comments are checked at both.
 
 The result comes from a command that ran, not from an impression. Whoever measures does not decide that a failure is acceptable. What could not be measured is never a pass: it fails, with the reason and what would make it measurable.
 

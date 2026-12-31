@@ -1,5 +1,5 @@
 # このプロジェクトの進め方(rules/settings.md)。
-# .kiro/settings/settings.yaml にコピーして使う。ファイルやキーがなければ、ここに書いた値になる。
+# .sdd/settings/settings.yaml にコピーして使う。ファイルやキーがなければ、ここに書いた値になる。
 version: 1
 
 design:
@@ -9,7 +9,7 @@ design:
 implementation:
   # 独立したレビュー担当がいつレビューするか: task(サブタスクごと)、major(メジャータスクごと)、none(しない)。
   review: major
-  # サブタスクを誰が実装するか: main(kiro-impl を実行しているエージェント)か subagent(サブタスクごとに新しいサブエージェント)。
+  # サブタスクを誰が実装するか: main(スキル impl を実行しているエージェント)か subagent(サブタスクごとに新しいサブエージェント)。
   implementer: main
 
 lean:
