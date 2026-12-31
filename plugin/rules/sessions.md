@@ -4,7 +4,7 @@ The orchestrator starts the spec manager of each spec, and the spec manager star
 
 A conversation that is an agent of an SDD dashboard does not start a session for a role that is an agent there too: it asks that agent by a comment, as `rules/dashboard.md` says ("Working with the other agents"). This rule is for every other case.
 
-Choose a short name, such as `login-1` for the spec manager of `login` and `login-impl-1` for its implementer, and use a new one for every start. `.sdd/handoff/` is in the main checkout (`rules/workspace.md`): from a spec's folder, write its absolute path in the prompt and in the commands below.
+Choose a short name, such as `login-1` for the spec manager of `login` and `login-impl-1` for its implementer, and use a new one for every new session. `.sdd/handoff/` is in the main checkout (`rules/workspace.md`): from a spec's folder, write its absolute path in the prompt and in the commands below.
 
 1. Write the prompt to `.sdd/handoff/<session>.prompt.md` with your means of writing files, not through the shell. Passing it as a file keeps the user's words free of shell quoting. Include:
    - the spec's name, and as the first line where it is worked on: "Work in `<folder>` (branch `spec/<name>`)." (`rules/workspace.md`; a spec manager that starts a new spec sets the folder up itself)
@@ -22,11 +22,13 @@ Choose a short name, such as `login-1` for the spec manager of `login` and `logi
    - `blocked`: it needs the user, usually for a permission. Tell the user what it waits for and how to open it (`rules/products.md`). Then wait again. A spec manager that the user is not talking to returns `WAITING` with that instead, and waits for the same session when it is started again.
    - `done`, `failed`, or `stopped`: read its log (`rules/products.md`), then the spec's documents, and start a new session that continues from them. After two such failures in a row, tell the user and stop.
 
+A spec has one spec manager. To start it again means to go on with the session it has: delete its old report, write its prompt file anew, send that session the words of step 2 (`rules/products.md`), and wait as in step 3. Start a new session only when the list no longer has that one, or shows it as failed or stopped.
+
 Run one session at a time for one spec: its roles share the spec's folder. A spec manager that waits for a role changes nothing there (except the spec's settings, `rules/dashboard.md`), so the two do not count as two. Never guess at a result before the report is there.
 
 ## When a session cannot be started
 
-For example, it is not signed in, background sessions are turned off, the command was refused, or nobody is there to allow it (a session without a conversation). Do not put a subagent in the session's place, and do not try another way to start it. Tell the user the reason and what they can do about it (`rules/products.md`), and stop until they answer; a spec manager that the user is not talking to returns `WAITING` with that instead. Then start the role again.
+For example, it is not signed in, background sessions are turned off, the command was refused, or nobody is there to allow it (a session without a conversation). Do not put a subagent in the session's place, and do not try another way to start it, nor have another session do it. Tell the user the reason and what they can do about it (`rules/products.md`), and stop until they answer; a spec manager that the user is not talking to returns `WAITING` with that instead. Then start the role again.
 
 Only in a product that has no sessions, or when the user, told the reason, says in their own words to go on without them:
 

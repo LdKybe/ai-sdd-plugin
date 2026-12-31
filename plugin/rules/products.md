@@ -18,6 +18,7 @@ Always give the user the form of your product, never the bare name: they type it
 
 - Start: `claude --agent sdd:<role> --bg --name <session> "<words>"`
 - Use this command for every start, also in the desktop app. The app's own tool for starting sessions takes only a turn that the user typed there, and most roles start in another one.
+- Write to one that is there: the `SendMessage` tool, with the session's name. When the message is held or refused, tell the user, and start no second session for it.
 - List: `claude agents --json --all`
 - Open one that waits for the user: `claude attach <id>`
 - Log: `claude logs <id>`
