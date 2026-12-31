@@ -12,7 +12,6 @@ Choose a short name, such as `login-1` for the spec manager of `login` and `logi
    - what the user said, quoted word for word and marked as the user's words
    - "When you finish, write what you return to `.sdd/handoff/<session>.md` as your last action."
 2. Start it from the project's top folder, as `rules/products.md` says for your product, with the words "Read .sdd/handoff/<session>.prompt.md and do what it says."
-   If this environment gives you a tool that starts sessions, use that tool instead, with the same prompt and the role's file `agents/<role>.md` as its instructions.
 3. Wait for the report with a command run in the background, so that you are notified when it ends:
    ```bash
    for i in $(seq 110); do [ -f .sdd/handoff/<session>.md ] && break; sleep 15; done; <list the sessions>
@@ -27,7 +26,9 @@ Run one session at a time for one spec: its roles share the spec's folder. A spe
 
 ## When a session cannot be started
 
-For example, the product has no way to start one, it is not signed in, background sessions are turned off, or nobody is there to allow the command (a session without a conversation). Tell the user the reason in one line (a spec manager that the user is not talking to: in its report). `rules/products.md` says what the user can do about it. Then:
+For example, it is not signed in, background sessions are turned off, the command was refused, or nobody is there to allow it (a session without a conversation). Do not put a subagent in the session's place, and do not try another way to start it. Tell the user the reason and what they can do about it (`rules/products.md`), and stop until they answer; a spec manager that the user is not talking to returns `WAITING` with that instead. Then start the role again.
+
+Only in a product that has no sessions, or when the user, told the reason, says in their own words to go on without them:
 
 - **`designer`, `implementer`, `validator`, `reflector`**: start them as subagents, with the same prompt without the report file.
 - **`spec-manager`**: as a subagent it could not call anyone where nested subagents are off. Do its work yourself, following `agents/spec-manager.md`.
