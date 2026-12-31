@@ -170,7 +170,7 @@ class Project:
             "name": name, "state": state_of(spec), "tasks": self.tasks(spec), "open_questions": len(unanswered(spec)),
             "docs": [{"path": f.relative_to(spec).as_posix(), "version": version(f), "size": f.stat().st_size} for f in sorted(files)],
             "questions": [
-                {"id": f.stem, "text": text, "answered": answered(text), "version": version(f), "at": when(f.stat().st_mtime)}
+                {"id": f.stem, "text": text, "answered": answered(text), "version": version(f)}
                 for f in questions(spec) for text in [read(f)]
             ],
         }  # fmt: skip
@@ -192,7 +192,7 @@ class Project:
         return file
 
     def answer(self, name: str, given: list[dict]) -> None:
-        """An answer for each question; one with nothing in it takes the answer back."""
+        """An answer for each question."""
         files = {question.stem: question for question in questions(self.spec(name))}
         for one in given:
             if one["id"] not in files:

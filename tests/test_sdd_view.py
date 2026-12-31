@@ -110,13 +110,12 @@ class Served(unittest.TestCase):
         self.assertEqual({spec["name"]: spec["state"] for spec in found["specs"]}, {"one": OPEN, "two": WAITING})
         self.assertEqual([spec["open_questions"] for spec in found["specs"]], [1, 0])
 
-    def test_an_answer_is_written_and_taken_back(self) -> None:
+    def test_an_answer_is_written_for_the_version_that_was_read(self) -> None:
         file = self.root / sdd_view.SPECS / "one" / "qa" / "Q-01.yaml"
-        for selected, said in ((["A"], "はい"), ([], "")):
-            question = self.call("GET", "/api/specs/one")[1]["questions"][0]
-            sent = {"answers": [{"id": "Q-01", "version": question["version"], "selected": selected, "text": said}]}
-            self.assertEqual(self.call("POST", "/api/specs/one/answers", sent)[0], 200)
-            self.assertEqual(file.read_text(encoding="utf-8"), sdd_view.with_answer(QUESTION, selected, said))
+        question = self.call("GET", "/api/specs/one")[1]["questions"][0]
+        sent = {"answers": [{"id": "Q-01", "version": question["version"], "selected": ["A"], "text": "はい"}]}
+        self.assertEqual(self.call("POST", "/api/specs/one/answers", sent)[0], 200)
+        self.assertEqual(file.read_text(encoding="utf-8"), sdd_view.with_answer(QUESTION, ["A"], "はい"))
         self.assertEqual(self.call("POST", "/api/specs/one/answers", sent)[0], 409)  # the file is another one by now
         file.write_text(QUESTION.replace("status: open", "status: settled"), encoding="utf-8")
         sent["answers"][0]["version"] = self.call("GET", "/api/specs/one")[1]["questions"][0]["version"]
