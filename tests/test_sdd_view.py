@@ -1,15 +1,13 @@
-"""Tests of plugin/scripts/sdd_view.py: the server and the wait, on small projects.
+"""Tests of plugin/scripts/sdd_view.py: the server, on small projects.
 
     python3 -m unittest tests/test_sdd_view.py
 """
 
 import http.client
 import json
-import os
 import subprocess
 import sys
 import tempfile
-import time
 import unittest
 from pathlib import Path
 
@@ -159,28 +157,6 @@ class Served(unittest.TestCase):
         self.assertEqual(self.call("GET", "/api/specs", host="example.com")[0], 403)
         self.assertEqual(self.call("GET", "/api/specs", origin="http://example.com")[0], 403)
         self.assertEqual(self.call("POST", "/api/specs/one/answers", {})[0], 400)
-
-
-class Waits(unittest.TestCase):
-    def test_it_ends_when_everything_is_answered_and_approved(self) -> None:
-        with tempfile.TemporaryDirectory() as folder:
-            asked, asks = make(Path(folder), "asked", OPEN, QUESTION), make(Path(folder), "asks", WAITING)
-            waiting = subprocess.Popen([sys.executable, str(SCRIPT), "wait", str(asked), str(asks)], stdout=subprocess.PIPE, text=True)
-            try:
-                (asked / "qa" / "Q-01.yaml").write_text(sdd_view.with_answer(QUESTION, ["A"], ""), encoding="utf-8")
-                (asks / "spec.json").write_text("{", encoding="utf-8")  # half written
-                time.sleep(2.5)
-                self.assertIsNone(waiting.poll())
-                WAITING_DONE = json.dumps(WAITING).replace('"approved": false', '"approved": true')
-                (asks / "spec.json").write_text(WAITING_DONE, encoding="utf-8")
-                self.assertIn("asked, asks", waiting.communicate(timeout=10)[0])
-                self.assertEqual(waiting.returncode, 0)
-            finally:
-                waiting.kill()
-
-    def test_it_refuses_a_folder_that_is_no_spec(self) -> None:
-        done = subprocess.run([sys.executable, str(SCRIPT), "wait", os.devnull], capture_output=True, text=True)
-        self.assertEqual(done.returncode, 1)
 
 
 if __name__ == "__main__":
