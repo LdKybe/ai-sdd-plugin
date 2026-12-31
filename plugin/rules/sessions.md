@@ -28,7 +28,7 @@ Run one session at a time for one spec: its roles share the spec's folder. A spe
 
 ## When a session cannot be started
 
-For example, it is not signed in, background sessions are turned off, the command was refused, or nobody is there to allow it (a session without a conversation). Do not put a subagent in the session's place, and do not try another way to start it, nor have another session do it. Tell the user the reason and what they can do about it (`rules/products.md`), and stop until they answer; a spec manager that the user is not talking to returns `WAITING` with that instead. Then start the role again.
+For example, it is not signed in, background sessions are turned off, the start was refused, or nobody is there to allow it (a session without a conversation). Do not put a subagent in the session's place, and do not try another way to start it, nor have another session do it. Tell the user the reason and what they can do about it (`rules/products.md`), and stop until they answer; a spec manager that the user is not talking to returns `WAITING` with that instead. Then start the role again.
 
 Only in a product that has no sessions, or when the user, told the reason, says in their own words to go on without them:
 
