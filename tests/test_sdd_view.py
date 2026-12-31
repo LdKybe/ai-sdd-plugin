@@ -134,6 +134,23 @@ class Served(unittest.TestCase):
         self.assertEqual(state["feature_name"], "色")
         self.assertEqual(self.call("POST", "/api/specs/two/approve", {"version": seen()})[0], 409)
 
+    def test_the_settings_are_written_for_the_version_that_was_read(self) -> None:
+        file = self.root / sdd_view.SETTINGS  # of the main checkout, though the server was started in a worktree
+        none = self.call("GET", "/api/settings")[1]
+        self.assertEqual(none, {"text": "", "version": "", "changed_at": None})
+        status, now = self.call("POST", "/api/settings", {"version": "", "text": "version: 1\n# 設定\n"})
+        self.assertEqual((status, now["text"], file.read_text(encoding="utf-8")), (200, "version: 1\n# 設定\n", "version: 1\n# 設定\n"))
+        self.assertEqual(self.call("POST", "/api/settings", {"version": "", "text": "x"})[0], 409)
+        self.assertEqual(self.call("POST", "/api/settings", {"version": now["version"], "text": "version: 1\n"})[0], 200)
+
+    def test_a_spec_gets_settings_of_its_own(self) -> None:
+        file = self.tree / sdd_view.SPECS / "two" / "spec.json"
+        sent = {"version": sdd_view.version(file), "settings": {"review": "task", "implementer": "project", "lean": "off"}}
+        self.assertEqual(self.call("POST", "/api/specs/two/settings", sent)[0], 200)
+        state = json.loads(file.read_text(encoding="utf-8"))
+        self.assertEqual((state["settings"], state["feature_name"]), ({"review": "task", "lean": "off"}, "色"))
+        self.assertEqual(self.call("POST", "/api/specs/two/settings", sent)[0], 409)
+
     def test_nothing_else_is_reached(self) -> None:
         self.assertEqual(self.call("GET", "/api/specs/two/files/requirements.md"), (200, "# 要件\n"))
         (self.root / "secret.md").write_text("x", encoding="utf-8")

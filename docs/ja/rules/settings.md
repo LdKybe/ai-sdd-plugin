@@ -27,7 +27,7 @@
 
 ユーザーがチャットかダッシュボード(`dashboard.md` の `answers`)で「これからはこうして」と依頼したら、ファイルを変える。1回だけの依頼なら、ファイルは変えない。プロジェクトの設定は、スペックのブランチにはコミットしない。そのスペックがマージされるまで使われないためである。
 
-1. `git fetch origin` の後、`git worktree add --detach <MAIN>.worktrees/.settings origin/<DEFAULT>`(`<MAIN>` と `<DEFAULT>` は `workspace.md` のとおり)を実行し、そこで作業する。メインのチェックアウトに、これらのファイルの `origin` にない変更があれば、それをどうするかを先にユーザーに質問する。リモートがなければ、メインのチェックアウトで作業する。
+1. `git fetch origin` の後、`git worktree add --detach <MAIN>.worktrees/.settings origin/<DEFAULT>`(`<MAIN>` と `<DEFAULT>` は `workspace.md` のとおり)を実行し、そこで作業する。メインのチェックアウトの `settings.yaml` に `origin` にない変更があれば、ユーザーが画面で変えたものなので、それもコミットする(`view.md`)。これらのうちほかのファイルに変更があれば、それをどうするかを先にユーザーに質問する。リモートがなければ、メインのチェックアウトで作業する。
 2. 古いファイルの設定があれば、先に移す(下を参照)。
 3. 指定された値だけを変える。コメントは残す。ファイルがなければ、`version: 1` と、設定するキーだけを書いて作る。
 4. パスを指定して `chore(settings): <key> <old> -> <new>` とコミットし、`git push origin HEAD:<DEFAULT>` を実行する。その間に他の人が push していたら、取得して `git reset --keep origin/<DEFAULT>` を実行し、その上で変更をやり直す。直接の push ができないブランチなら、コミットを `settings/<日時>` というブランチとして push し、プルリクエストを作り、マージされたら設定が有効になることをユーザーに伝える。

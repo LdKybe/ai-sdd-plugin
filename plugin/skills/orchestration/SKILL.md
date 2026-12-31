@@ -34,7 +34,7 @@ The user talks to you or to a spec manager. Both are fine: the documents hold th
 ## Start
 
 1. If the request is empty, ask what the user wants and stop.
-2. Read `rules/sessions.md`. Start spec managers the way it says, and no other role.
+2. Read `rules/sessions.md`. Start spec managers the way it says, and no other role. Before each start, commit the settings the user changed on their screen, if there are any (`rules/view.md`).
 3. For new work, start a spec manager with the user's words unchanged. For an existing spec, give its name.
 
 Existing behavior the user did not mention stays, even when you ask a role to go on without questions.

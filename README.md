@@ -23,7 +23,7 @@ The conversation becomes the orchestrator. It stops only to ask you questions an
 /sdd:view
 ```
 
-It prints an address of your own machine. There you read the specs, answer questions, and approve requirements; everything is written into the files of the project, and the orchestrator goes on by itself. The conversation stays in Claude Code. Nothing leaves the machine, and no other device reaches it.
+It prints an address of your own machine. There you read the specs, answer questions, approve requirements, and change the settings; everything is written into the files of the project, and the orchestrator goes on by itself. The conversation stays in Claude Code. Nothing leaves the machine, and no other device reaches it.
 
 With Codex, in a terminal:
 
@@ -77,7 +77,7 @@ Sessions are started with `claude --agent <role> --bg`. See them with `claude ag
 | Final check | `/sdd:validate-impl` |
 | Update the current requirements | `/sdd:reflect` |
 | See progress | `/sdd:spec-status` |
-| Read, answer, and approve in the browser of your machine | `/sdd:view` |
+| Read, answer, approve, and change settings in the browser of your machine | `/sdd:view` |
 | Project knowledge | `/sdd:steering`, `/sdd:steering-custom` |
 
 ## Where things are
@@ -91,7 +91,7 @@ Sessions are started with `claude --agent <role> --bg`. See them with `claude ag
 
 ## Settings
 
-Copy `settings.yaml` from `plugin/templates/settings/` to `.sdd/settings/`, or tell the orchestrator what you want, such as "review after every task from now on". With a dashboard, change the common ones on its settings page, or for one spec on the page of its issue; an agent commits the change. A project with the files of 0.22 or before keeps working, and the first change of a setting moves them (`plugin/rules/settings.md`).
+Copy `settings.yaml` from `plugin/templates/settings/` to `.sdd/settings/`, or tell the orchestrator what you want, such as "review after every task from now on". With a dashboard, change the common ones on its settings page, or for one spec on the page of its issue; an agent commits the change. `/sdd:view` has the same two places. A project with the files of 0.22 or before keeps working, and the first change of a setting moves them (`plugin/rules/settings.md`).
 
 | Place | Setting | Default |
 |---|---|---|

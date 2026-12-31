@@ -27,7 +27,7 @@ What the user decided about how this project is worked on, and the commands the 
 
 When the user asks for another way of working from now on, in the chat or on the dashboard (`dashboard.md`, `answers`), the file changes. For one run only, leave it alone. A setting of the project never goes onto a spec's branch: it would count only once the spec is merged.
 
-1. `git fetch origin`, then `git worktree add --detach <MAIN>.worktrees/.settings origin/<DEFAULT>` (`<MAIN>`, `<DEFAULT>` as in `workspace.md`), and work there. When the main checkout holds a change to these files that is not on `origin`, ask the user first what becomes of it. Without a remote, work in the main checkout.
+1. `git fetch origin`, then `git worktree add --detach <MAIN>.worktrees/.settings origin/<DEFAULT>` (`<MAIN>`, `<DEFAULT>` as in `workspace.md`), and work there. When the main checkout holds a change to `settings.yaml` that is not on `origin`, the user made it on their screen: commit it too (`view.md`). For another of these files, ask the user first what becomes of it. Without a remote, work in the main checkout.
 2. Move the settings of old files first, if there are any (below).
 3. Change the named values and nothing else; comments stay. A missing file gets `version: 1` and only the keys that are set.
 4. Commit by path as `chore(settings): <key> <old> -> <new>`, and `git push origin HEAD:<DEFAULT>`. When somebody else pushed meanwhile, fetch, `git reset --keep origin/<DEFAULT>`, and make the change again on top. When the branch takes no direct push, push the commit as the branch `settings/<date and time>`, open a pull request, and tell the user that the setting counts once it is merged.
