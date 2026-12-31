@@ -23,7 +23,7 @@ The conversation becomes the orchestrator. It stops only to ask you questions an
 /sdd:view
 ```
 
-It prints an address of your own machine. There you read the specs, answer questions, approve requirements, and change the settings; everything is written into the files of the project. To go on, tell the orchestrator "continue". The conversation stays in Claude Code. Nothing leaves the machine, and no other device reaches it.
+It prints an address of your own machine. There you read the specs, answer questions, approve requirements, and change the settings; everything is written into the files of the project, and the orchestrator goes on by itself. The conversation stays in Claude Code. Nothing leaves the machine, and no other device reaches it.
 
 With Codex, in a terminal:
 

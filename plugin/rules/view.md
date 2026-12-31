@@ -13,6 +13,12 @@ It writes into the files at once and commits nothing:
 
 Never write any of them for the user, and never undo one.
 
-## Going on after it
+## Waiting for it
 
-Nothing the user does on the screen starts or continues a conversation. The work goes on when the user says so in the conversation, such as "continue": then read the answers and approvals from the files.
+For the orchestrator, after it has asked for answers or for the approval of requirements and before it ends its turn:
+
+1. Run `python <plugin>/scripts/sdd_view.py wait <the spec's folder>` in the background, with the folder in the spec's own worktree. It ends when no question of the spec is without an answer and no approval is missing.
+2. When it ends, go on as if the user had said "continue".
+3. When the user answers in the conversation instead, stop the command and go on with what they said.
+
+Run it once per spec that waits. Where the end of a background command does not call you back, leave it out: the user says "continue".
