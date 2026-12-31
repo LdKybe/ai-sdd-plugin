@@ -411,8 +411,10 @@ class SignedOut(unittest.TestCase):
             begun = mock.Mock(side_effect=sign_in)
             with mock.patch.dict(os.environ, {"PATH": f"{top}{os.pathsep}{os.environ['PATH']}"}), mock.patch.multiple(
                 client, program_sign_in=begun, me=lambda: {"folder": folder, "id": "one", "name": "one", "role": "validator", "project": "SDD"},
-                told=lambda **state: {}, call=lambda method, path, body: posted.append(body["comment"]), client_of=lambda agent: "sdd"), mock.patch("builtins.print"):  # fmt: skip
-                client.answer(args, {"ticket": "SDD-1", "by": "dana", "text": "Hi"})
+                call=lambda method, path, body: posted.append(body["comment"]), client_of=lambda agent: "sdd"), mock.patch("builtins.print"):  # fmt: skip
+                talks = client.Talks(args)
+                talks.tell = lambda talk, **state: {}
+                client.answer(talks, "", {"ticket": "SDD-1", "by": "dana", "text": "Hi"})
         return posted, begun.call_count
 
     def test_the_call_is_answered_after_the_sign_in(self) -> None:
