@@ -5,9 +5,9 @@
     sdd_view.py wait <spec folder> ...      # ends when nothing in these specs waits for the user any more
 
 `serve` shows the spec folders of the main checkout and of each spec's own worktree (`rules/workspace.md`)
-and writes what the user answers and approves straight into their files: the `answer` of
-`qa/Q-<number>.yaml`, and the approval of the requirements in `spec.json`. It commits nothing. Only this
-machine reaches it. The screens are in `view/`, built from the repository of the dashboard.
+and writes what the user answers, approves, and sets straight into their files: the `answer` of
+`qa/Q-<number>.yaml`, the approval of the requirements and the settings of one spec in `spec.json`, and
+`.sdd/settings/settings.yaml` of the main checkout. It commits nothing. Only this machine reaches it. The screens are in `view/`, built from the repository of the dashboard.
 
 `wait` is for an agent that asked the user something: it reads the same files every two seconds.
 """
@@ -27,6 +27,7 @@ from urllib.parse import unquote, urlsplit
 from sdd_qa import NUMBER, fields
 
 SPECS = Path(".sdd/specs")
+SETTINGS = Path(".sdd/settings/settings.yaml")
 SCREENS = Path(__file__).resolve().parent.parent / "view"
 TYPES = {
     ".html": "text/html; charset=utf-8", ".js": "text/javascript", ".css": "text/css", ".svg": "image/svg+xml",
@@ -57,6 +58,9 @@ def write(file: Path, text: str) -> None:
 
 
 def version(file: Path) -> str:
+    """Another one after each change; empty while there is no such file."""
+    if not file.is_file():
+        return ""
     stat = file.stat()
     return f"{stat.st_mtime_ns}-{stat.st_size}"
 
@@ -182,14 +186,34 @@ class Project:
             raise Refused(404, "Not found")
         return file
 
+    def settings(self) -> dict:
+        file = self.main / SETTINGS
+        there = file.is_file()
+        return {"text": read(file) if there else "", "version": version(file), "changed_at": when(file.stat().st_mtime) if there else None}
+
     # ---- what the screens write ----
 
-    def unchanged(self, name: str, path: str, seen: str) -> Path:
+    @staticmethod
+    def unchanged(file: Path, seen: str) -> Path:
         """The file, when it still is what the user saw."""
-        file = self.document(name, path)
         if version(file) != seen:
             raise Refused(409, "内容の更新あり")
         return file
+
+    def set(self, text: str, seen: str) -> None:
+        file = self.unchanged(self.main / SETTINGS, seen)
+        file.parent.mkdir(parents=True, exist_ok=True)
+        write(file, text)
+
+    def set_spec(self, name: str, settings: dict, seen: str) -> None:
+        """The settings of one spec alone; what follows the project is not written."""
+        file = self.unchanged(self.spec(name) / "spec.json", seen)
+        self.save(file, state_of(file.parent) | {"settings": {key: value for key, value in settings.items() if value != "project"}})
+
+    @staticmethod
+    def save(file: Path, state: dict) -> None:
+        state["updated_at"] = when(time.time())
+        write(file, json.dumps(state, ensure_ascii=False, indent=2) + "\n")
 
     def answer(self, name: str, given: list[dict]) -> None:
         """An answer for each question."""
@@ -197,23 +221,22 @@ class Project:
         for one in given:
             if one["id"] not in files:
                 raise Refused(404, "Not found")
-            file = self.unchanged(name, f"qa/{files[one['id']].name}", one["version"])
+            file = self.unchanged(files[one["id"]], one["version"])
             text = read(file)
             if (fields(text).get("status") or "open") != "open":
                 raise Refused(409, "回答の受付終了")
             write(file, with_answer(text, [str(letter) for letter in one["selected"]], str(one["text"]).strip()))
 
     def approve(self, name: str, seen: str) -> None:
-        self.unchanged(name, "requirements.md", seen)
-        file = self.spec(name) / "spec.json"
-        state = state_of(file.parent)
+        spec = self.spec(name)
+        self.unchanged(spec / "requirements.md", seen)
+        state = state_of(spec)
         if not waits_approval(state):
             raise Refused(409, "承認の受付終了")
         state["approvals"]["requirements"]["approved"] = True
         if state.get("change_size") == "small":
             state["ready_for_implementation"] = True
-        state["updated_at"] = when(time.time())
-        write(file, json.dumps(state, ensure_ascii=False, indent=2) + "\n")
+        self.save(spec / "spec.json", state)
 
 
 def when(seconds: float) -> str:
@@ -258,6 +281,10 @@ class Handler(BaseHTTPRequestHandler):
 
     def call(self, path: list[str]) -> object:
         body = json.loads(self.rfile.read(int(self.headers.get("content-length") or 0))) if self.command == "POST" else None
+        if path == ["api", "settings"]:
+            if self.command == "POST":
+                self.project.set(body["text"], body["version"])
+            return self.project.settings()
         if self.command == "GET" and path[:2] == ["api", "specs"]:
             if len(path) == 2:
                 return self.project.overview()
@@ -271,6 +298,9 @@ class Handler(BaseHTTPRequestHandler):
                 return {}
             if path[3] == "approve":
                 self.project.approve(path[2], body["version"])
+                return {}
+            if path[3] == "settings":
+                self.project.set_spec(path[2], body["settings"], body["version"])
                 return {}
         elif self.command == "GET" and path[0] == "assets":
             file = SCREENS / "assets" / Path(path[-1]).name
