@@ -29,4 +29,4 @@ answer:
 conclusion: ''         # 確定したとき: 決まったこと。それだけで通じる1文(index.md の行になる)
 affects: ''            # この決定で変わった所: 'requirements 2.1'、'design: Data model'
 changed_by: ''         # この決定を置き換えた、後の質問の番号
-history: []
+history: []            # 無効になった回答。新しいものを最後に: at、selected、text、note

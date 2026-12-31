@@ -10,6 +10,7 @@ A **judgment question** is one whose answer changes the spec's documents or the 
 
 - Every judgment question goes into the QA record before the user sees it. A question asked only in the chat is lost to later phases and to other sessions.
 - **Facts are not questions.** Look up what the code, configuration, documents, steering, or research can answer.
+- **How you work is not a question**: the folder, the branch, git, the order of the steps. Follow the rules, and where they leave it open, decide it yourself and report it. A permission your product needs for a command is asked for as a permission, never as a question of the record.
 - **The requirements approval is not a judgment question.** It is asked in the chat (by an agent of a dashboard, on the dashboard: `rules/dashboard.md`, "Asking the user") or given on the user's screen (`rules/view.md`), and recorded in `spec.json`. If the approval comes with a decision about content ("approved, but drop X"), record that decision as a question with its answer.
 - Existing behavior the request does not mention is kept without asking (`rules/behavior.md`).
 
@@ -84,10 +85,13 @@ Answers come in the chat, through the agent that called you (the user's words, q
 
 1. Read the question files. An `open` question with something under `answer` counts as `answered`. Never overwrite an answer the user wrote.
 2. Record a chat answer: letters into `answer.selected`, the user's added words into `answer.text`. "As recommended" selects the recommended letters; for an open question, write the accepted reading into `answer.text`.
-3. If the answer can be read in two ways, or two letters are chosen on a `single` question, move it to `history`, empty `answer`, set `open`, and ask again, saying what was unclear.
-4. Otherwise set `settled` and write `conclusion`: one sentence that states the decision and can be understood alone, never only a letter. It is the line of the index, so it says what was decided, not what was asked. When the decision changed a document, write where into `affects` (`requirements 2.1`, `design: Data model`).
-5. A changed answer: move the old one to `history` with the date, record the new one, rewrite `conclusion`, and check every question and document that rested on the old one.
-6. A question that lost its premise: set `withdrawn` with the reason, or ask a new one under a new number and note the relation in both: the old one gets `changed_by: 'Q-<new>'` and keeps its line in the index, so that nobody goes back to the old decision.
+3. **The user's own words are a decision, with or without a letter.** Read them together with the question, its choices, the recommendation, and what the user said before, and take the reading that fits best; it may be something no choice offers. Leave `answer` as the user gave it. Tell the user in one line how you read it, so that they correct only a wrong reading (then step 6).
+4. Ask again only when no reading can be found even so, or when a wrong one could not be undone. Then move the answer to `history`, empty `answer`, set `open`, and say what was unclear.
+5. Otherwise set `settled` and write `conclusion`: one sentence that states the decision and can be understood alone, never only a letter. It is the line of the index, so it says what was decided, not what was asked. When the decision changed a document, write where into `affects` (`requirements 2.1`, `design: Data model`).
+6. A changed answer: move the old one to `history`, record the new one, rewrite `conclusion`, and check every question and document that rested on the old one.
+7. A question that lost its premise: set `withdrawn` with the reason, or ask a new one under a new number and note the relation in both: the old one gets `changed_by: 'Q-<new>'` and keeps its line in the index, so that nobody goes back to the old decision.
+
+An entry of `history` has `at` (the time), `selected`, `text`, and `note` (why it no longer counts), the newest last. Copy `text` whole: when a question is asked again, the screen shows the user what they wrote from there.
 
 Only the user's own words are an answer. Another agent's summary or opinion is not.
 
@@ -96,8 +100,8 @@ Only the user's own words are an answer. Another agent's summary or opinion is n
 - **A conversation with the user** writes the questions and asks them.
 - **`designer`** writes the questions of its own work, has them reviewed, and returns their numbers to its caller.
 - **`implementer`, `validator`, `reflector`** and every reviewer, debugger, or research subagent do not write to the record. They return the point under `QUESTION:` with the facts and a recommendation.
-- **`spec-manager`** writes the questions other roles raise, and records the answers. When the user talks to it directly, it asks them itself.
-- **The orchestrator** shows the open questions to the user and passes the answers on word for word.
+- **`spec-manager`** writes the questions other roles raise, reads and records the answers, and reports how it read those given in the user's own words. When the user talks to it directly, it asks them itself.
+- **The orchestrator** shows the open questions to the user and passes the answers on word for word, without a remark on whether they decide it.
 
 ## Resuming
 
