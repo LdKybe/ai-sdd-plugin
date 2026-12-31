@@ -59,7 +59,7 @@ In a terminal, sessions are started with `claude --agent <role> --bg`. See them 
 
 - Run `claude` once in the folder and accept the trust prompt first; background sessions need it.
 - A session asks for permissions like any other. To be asked less, set `permissions.defaultMode` in your Claude Code settings.
-- The orchestrator starts one spec manager per spec, and the spec manager starts the designer, the implementer, the validator, and the reflector for its spec, with the same command. When it waits for the permission, `claude agents` shows it as needing input; to allow it beforehand, add `Bash(claude --agent *)`, on Windows also `PowerShell(claude --agent *)`, to `permissions.allow`. In the desktop app, sessions are started with the app's own tool only.
+- The orchestrator starts one spec manager per spec, and the spec manager starts the designer, the implementer, the validator, and the reflector for its spec, with the same command. When it waits for the permission, `claude agents` shows it as needing input; to allow it beforehand, add `Bash(claude --agent *)`, on Windows also `PowerShell(claude --agent *)`, to `permissions.allow`. In the desktop app, sessions are started with the app's own tool only: where the app asks for it, you press the button it shows for each role, and the orchestrator tells you where that button is.
 - No subagent starts another one, so nested subagents may be turned off (`CLAUDE_CODE_MAX_SUBAGENT_SPAWN_DEPTH=1`).
 - When a session cannot be started, the work stops and you are told why. Roles run as subagents only if you say so then.
 
