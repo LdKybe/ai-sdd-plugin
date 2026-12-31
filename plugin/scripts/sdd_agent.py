@@ -170,6 +170,11 @@ def secret_file(folder: Path, name: str, text: str) -> None:
     os.replace(draft, file)
 
 
+def machine() -> str:
+    """Where an agent runs, for the dashboard. A WSL has the host name of its Windows: its own name comes behind."""
+    return " ".join([socket.gethostname(), *os.environ.get("WSL_DISTRO_NAME", "").split()])
+
+
 def own_folder() -> Path:
     """What this machine keeps for all projects. `start.ps1` and `start.sh` of the dashboard name the same one."""
     return Path(os.environ.get("LOCALAPPDATA") or Path.home() / ".local" / "share") / "ai-sdd-dashboard"
@@ -623,7 +628,7 @@ def beat(args: argparse.Namespace) -> dict[str, Any]:
     if mine.get("spec", before.get("spec")) != before.get("spec"):
         before.pop("stage", None)  # another spec: its stage is not known yet
     now = before | mine
-    now.setdefault("location", socket.gethostname())
+    now.setdefault("location", machine())
     if "repo" not in now and (repo := origin()):
         now["repo"] = repo
     result = call("POST", "/agent/heartbeat", now | ({"talk": talk} if talk else {}))
@@ -1210,7 +1215,7 @@ def answer(talks: Talks, talk: str, message: dict[str, Any]) -> None:
                 # Where nobody sits (a container), and after one sign-in for this message, no browser is opened.
                 if not args.until_done and not message.get("again"):
                     signed_in = program_sign_in(program, lambda line: print(line, flush=True), ended=program_signed_in(program))
-                text = f"Could not answer: {PRODUCTS[program]} is not signed in on {socket.gethostname()}. Sign in there, then call again."
+                text = f"Could not answer: {PRODUCTS[program]} is not signed in on {machine()}. Sign in there, then call again."
             elif done.returncode != 0 and not said:
                 session.unlink(missing_ok=True)  # the next call starts a new session
             elif done.returncode == 0:
@@ -1281,6 +1286,7 @@ def listen(args: argparse.Namespace) -> None:
         return talks.until_done()
     if args.codex:
         codex_ready()
+    args.location = args.location or machine()  # not what the last beat said: Windows and a WSL can share this folder
     (me()["folder"] / "listening.json").write_text(json.dumps({"pid": os.getpid(), "script": this_script()}), encoding="utf-8")
     if os.environ.pop("SDD_WINDOW", ""):
         threading.Thread(target=end_with_window, daemon=True).start()
@@ -1301,7 +1307,7 @@ def join(args: argparse.Namespace) -> None:
     assert base is not None  # noqa: S101
     for left in base.glob("agents/joining-*"):  # a `join` of an earlier version that was stopped halfway
         shutil.rmtree(left, ignore_errors=True)
-    first = {"state": "stopped", "activity": "", "location": socket.gethostname()}  # known, but nobody listens yet
+    first = {"state": "stopped", "activity": "", "location": machine()}  # known, but nobody listens yet
     out = call("POST", "/agent/heartbeat", first | ({"repo": repo} if (repo := origin()) else {}), api, args.agent)
     who = {name: out.get(name) for name in ("id", "name", "role", "project")}
     folder = base / "agents" / out["id"]  # joined before: what the agent knew stays
@@ -1508,8 +1514,9 @@ def new_folder(project: str, repos: list[str]) -> Path:
 
 def here(agent: dict[str, Any]) -> bool:
     """Whether the agent is this machine's to start with the others: it never ran, or ran here last. One that ran
-    somewhere else (another machine, a conversation on the web) moves here only by its own command."""
-    return agent.get("location") in (None, "", socket.gethostname()) or agent["id"] in {one["id"] for one in kept()}
+    somewhere else (another machine, a conversation on the web) moves here only by its own command. Windows and its
+    WSLs are one machine."""
+    return (agent.get("location") or machine()).split()[0] == socket.gethostname() or agent["id"] in {one["id"] for one in kept()}
 
 
 def ask_claude(*command: str, folder: Path) -> str:
@@ -1813,7 +1820,7 @@ def up(args: argparse.Namespace) -> None:
     def runs_elsewhere(one: dict[str, Any]) -> bool:
         """Whether an agent that the dashboard saw a moment ago runs in another place or window. A listener of an
         older version on this machine, which a closed window can leave behind, is stopped."""
-        if one.get("location") != socket.gethostname():
+        if one.get("location") != machine():
             return True
         mine = re.compile(rf"sdd_agent\.py\W+--as\W+{re.escape(one['id'])}\W+(\w+)")
         busy = False

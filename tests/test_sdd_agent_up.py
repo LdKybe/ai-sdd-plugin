@@ -364,6 +364,17 @@ class Up(unittest.TestCase):
         self.assertIn("[web] Not started: it runs on elsewhere.", self.out())
         self.assertNotIn("web", {name for name, _ in Dashboard.beats})
 
+    def test_windows_and_its_wsl_share_the_agents_but_not_at_the_same_time(self) -> None:
+        name = socket.gethostname()
+        self.env["WSL_DISTRO_NAME"] = "Ubuntu"
+        Dashboard.agents = [agent("one", location=name), agent("two", running=True, location=name)]  # Windows had both
+        window = self.begin(*self.asked("up"))
+        self.until(lambda: ("one", "waiting") in Dashboard.beats and "[two] Runs already." in self.out())
+        self.stop(window)
+        self.assertNotIn("two", {one for one, _ in Dashboard.beats})
+        state = json.loads((self.project / ".sdd" / "agents" / "one" / "state.json").read_text(encoding="utf-8"))
+        self.assertEqual(state["location"], f"{name} Ubuntu")
+
     def test_one_agent_alone_is_started_wherever_it_ran(self) -> None:
         Dashboard.agents = [agent("web", "codex", location="elsewhere"), agent("one")]
         window = self.begin(*self.set_up("--agent", "web"))
