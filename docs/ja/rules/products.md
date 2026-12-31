@@ -17,7 +17,7 @@
 ## Claude Code のセッション
 
 - 開始: `claude --agent sdd:<role> --bg --name <session> "<words>"`
-- デスクトップアプリでは、セッションの開始、一覧の表示、開く操作に、アプリ自体のツールだけを使う(開始は `start_session`)。アプリに拒否された場合も、`claude` コマンドは使わない。渡す言葉は "Your role is defined in `<plugin>/agents/<role>.md`: read it and follow it as your own instructions." で始める。アプリが開始を受け付けるのは、ユーザーがそのセッションに入力したターンだけである。拒否されたら、開始できないセッションとして扱う(`rules/sessions.md`)。
+- デスクトップアプリでは、セッションの開始、一覧の表示、開く操作に、アプリ自体のツールだけを使う。`claude` コマンドは使わない。渡す言葉は "Your role is defined in `<plugin>/agents/<role>.md`: read it and follow it as your own instructions." で始める。開始には `start_session` を使う。アプリがセッションをすぐに開始するのは、ユーザーがあなたのセッションに入力したターンだけである。このターンでは提案しかできないと返されたら、同じツールで1回だけ提案する。ユーザーには、セッションを開始するボタンが表示される。その後、どの役割が待機しているかと、ボタンがどのセッションにあるかをユーザーに伝え、`rules/sessions.md` の手順3のとおりに待つ。ユーザーと話していない進行管理担当は、その内容をアプリのメッセージ送信ツールで全体管理担当に送り、全体管理担当はすぐにユーザーに伝える。提案も拒否されたら、開始できないセッションとして扱う。
 - 既にあるセッションへの送信: `SendMessage` ツールに、セッションの名前を指定する。メッセージが保留されるか拒否されたら、ユーザーに伝える。そのための2つ目のセッションは開始しない。
 - 一覧: `claude agents --json --all`
 - ユーザーを待っているセッションを開く: `claude attach <id>`

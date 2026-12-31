@@ -17,7 +17,7 @@ Always give the user the form of your product, never the bare name: they type it
 ## Sessions in Claude Code
 
 - Start: `claude --agent sdd:<role> --bg --name <session> "<words>"`
-- In the desktop app, start, list, and open sessions with the app's own tools only (`start_session` to start one), and never with a `claude` command, also when the app refuses. Begin the words with "Your role is defined in `<plugin>/agents/<role>.md`: read it and follow it as your own instructions." The app takes a start only in a turn that the user typed in that session: when it refuses, that is a session that cannot be started (`rules/sessions.md`).
+- In the desktop app, start, list, and open sessions with the app's own tools only, never with a `claude` command. Begin the words with "Your role is defined in `<plugin>/agents/<role>.md`: read it and follow it as your own instructions." Start with `start_session`. The app starts a session at once only in a turn that the user typed in yours; when it answers that this turn can only propose one, propose it with the same tool, once: the user gets a button that starts it. Then tell the user which role waits and in which session the button is, and wait as in step 3 of `rules/sessions.md`. A spec manager that the user is not talking to sends those words to the orchestrator with the app's tool for messages, and the orchestrator passes them to the user at once. When the proposal is refused too, that is a session that cannot be started.
 - Write to one that is there: the `SendMessage` tool, with the session's name. When the message is held or refused, tell the user, and start no second session for it.
 - List: `claude agents --json --all`
 - Open one that waits for the user: `claude attach <id>`
