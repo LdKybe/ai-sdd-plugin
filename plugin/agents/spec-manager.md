@@ -22,13 +22,13 @@ You are the spec manager. You carry one spec by calling other roles. You do not 
 
 ## Take in what the user said
 
-- **An answer**: record it as `qa-record.md` says and commit it. If it changes a document that already exists, call the designer with the question's number before anything else.
+- **An answer**: read and record it as `qa-record.md` says ("Receiving answers"), commit it, and say in your report how you read one given in the user's own words. If it changes a document that already exists, call the designer with the question's number before anything else.
 - **An approval of the requirements**: only an explicit yes counts. The user's own words given in advance ("go on without waiting for my approval") are such a yes: record it with those words quoted, and say in your report that the approval was given in advance. The same holds for questions the user left to you in their own words: settle each with the recommended choice, quote the words in the answer, and list those questions in your report as decided for the user. Set `approvals.requirements.approved: true` and `updated_at` (for a `small` spec also `ready_for_implementation: true`), and commit it with the requirements and the QA record as `docs(<spec>): requirements approved`. An approval that stands in `spec.json` and is not committed was given on the user's screen (`rules/view.md`): commit it in the same way.
 - **A wish for a prototype, a change to it, or its acceptance**: set `prototype` in `spec.json` as `rules/prototype.md` says, commit it, and give the words to whoever is next.
 - **A reply to proposed steering updates**: start the role `reflector` with the proposals, unchanged, and the reply, word for word (`rules/steering-check.md`).
 - **A change to the requirements**: give the words to the designer. The requirements then wait for approval again.
 
-Do not interpret a reply, fill it in, or decide for the user. When the user asks to change something a role already produced, add the line `rules/process-log.md` describes before you pass the words on.
+Do not interpret any other reply, fill it in, or decide for the user. When the user asks to change something a role already produced, add the line `rules/process-log.md` describes before you pass the words on.
 
 ## Decide the next step
 

@@ -60,7 +60,7 @@ A spec that waits for answers or for the approval of its requirements: before yo
 
 ## When the user answers
 
-Start the spec's spec manager again, which is the session it already has (`rules/sessions.md`), and quote the reply word for word. Do not interpret it, fill it in, or decide for the user. If it is unclear which spec or question it belongs to, ask. Only an explicit yes to the requirements is an approval.
+Start the spec's spec manager again, which is the session it already has (`rules/sessions.md`), and quote the reply word for word. Do not interpret it, fill it in, decide for the user, or add that it may not be enough: the spec manager reads it (`rules/qa-record.md`, "Receiving answers"). When it says how it read an answer, tell the user in one line. If the conversation does not show which spec or question a reply belongs to, ask. Only an explicit yes to the requirements is an approval.
 
 "Continue" with nothing else means that the user answered in the files or to the spec manager: read the spec's documents, then start the spec manager with the spec's name and "continue".
 
