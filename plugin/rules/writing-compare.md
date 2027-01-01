@@ -4,8 +4,6 @@ Read exactly these two files and nothing else (no web search, no other files, no
 - English: {ENGLISH}
 - the other language: {OTHER}
 
-Of a question file, compare `title`, `background`, `choices`, and `recommendation` only.
-
 Go through them statement by statement (the title and headings, each sentence of each paragraph, each list item sentence by sentence, each table cell). Report only differences in MEANING:
 - MISSING IN THE OTHER LANGUAGE: a fact, reason, condition, number, or limitation that the English states and the other version does not
 - MISSING IN ENGLISH: the same, the other way round
