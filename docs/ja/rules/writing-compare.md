@@ -4,8 +4,6 @@
 - 英語: {ENGLISH}
 - 別の言語: {OTHER}
 
-質問のファイルでは、`title`、`background`、`choices`、`recommendation` だけを比較する。
-
 記載ごとに確認する(タイトルと見出し、各段落の 1 文ずつ、各リストの項目の 1 文ずつ、表の各セル)。報告するのは**意味**の差だけである:
 - MISSING IN THE OTHER LANGUAGE: 英語にあって、もう一方の版にない事実、理由、条件、数値、制限
 - MISSING IN ENGLISH: 同じものの逆方向
