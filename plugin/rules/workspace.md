@@ -39,7 +39,7 @@ The dashboard and other people see only what is pushed.
 
 ## Keeping up with the default branch
 
-Before the final validation, and again before the reflection: `git fetch origin`, then `git merge origin/<DEFAULT>` on the spec's branch. Resolve what conflicts, run the tests again, commit, push. When the merged changes touch what the requirements or the design assume, say so in your report before going on.
+Before the final validation, and again before the reflection: `git fetch origin`, then `git merge origin/<DEFAULT>` on the spec's branch. Resolve what conflicts, run the tests again, commit, push. When the merged changes touch what the requirements or the design assume, say so in your report before going on. Where roles do the work, the spec manager does this, right before it calls the validator and right before it calls the reflector; a conflict, or a test that fails after the merge, it leaves as it is and gives to the implementer with git's or the tests' output.
 
 ## Finishing
 

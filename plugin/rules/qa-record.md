@@ -53,7 +53,7 @@ A question has four parts, each said once:
 
 - `title`: the decision you ask for, in a few words, without listing the choices.
 - `background`: what is being built, the current stage, the problem that occurred, the cause of the problem, why that cause arose, and what the problem affects. This says what it covers, not its outline: it is plain prose in short paragraphs, without headings or labels, in this order: what is being built and how far it is, the problem, its cause. An item takes a clause when a clause says it.
-- `choices`: 2 to 4. The `text` of each is its name, what the user gets in one sentence, in terms of what they will see, `Cost:` with the time or money as a number (an estimate is marked as an estimate), and `Downside:` with what is given up in one sentence; the two labels are in the user's language. Nothing in it says again what its name or another sentence of it says. `select` is `single` when the choices exclude each other, otherwise `multiple`.
+- `choices`: 2 to 4. The `text` of each is its name, what the user gets in one sentence, in terms of what they will see, `Cost:` with the time or money as a number (an estimate is marked as an estimate), and `Downside:` with what is given up in one sentence; the two labels are in the user's language. Leave `Cost:` out of every choice when the costs are too close or too small to change the decision. Nothing in it says again what its name or another sentence of it says. `select` is `single` when the choices exclude each other, otherwise `multiple`.
 - `recommendation`: the letter(s) and the reason, without restating the choice. Every question has one.
 
 Write what the user needs in order to decide, not what you needed in order to find out:
