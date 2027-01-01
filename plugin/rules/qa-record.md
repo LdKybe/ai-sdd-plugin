@@ -47,24 +47,36 @@ python <plugin>/scripts/sdd_qa.py index .sdd/specs/<name>
 
 ## Writing a question
 
-Write for a reader who has not seen the code, your research, or this conversation. One file must be enough to answer from.
+The user reads a question without having followed the work, and answers from that one file alone. Write it the way you would write a question to a manager or a senior colleague who knows nothing about this project: not what is being built, not the current stage, and none of the names used in the work. That reader has little time: a question that is long is not read.
 
-- `title`: what is being decided, in the user's words.
-- `background`: under the headings of `qa-style.yaml` (`.sdd/settings/rules/`, or the template in `templates/settings/rules/`): `decide` with one sentence on its line; `now` with what is true now, as bullets; `open` only when something besides this question is undecided. Explain every term the user has not used. Leave out file paths, function names, and requirement numbers.
-- `question`: one interrogative sentence about one thing.
-- `why`: what changes depending on the answer. If you cannot fill this in, do not ask.
-- `choices`: 2 to 4, each saying what the user gets and its main cost, in terms of what they will see. `select` is `single` when the choices exclude each other, otherwise `multiple`.
-- `recommendation`: the letter(s) and the reason. Every question has one.
+A question has four parts, each said once:
+
+- `title`: the decision you ask for, in a few words, without listing the choices.
+- `background`: what is being built, the current stage, the problem that occurred, the cause of the problem, why that cause arose, and what the problem affects. This says what it covers, not its outline: it is plain prose in short paragraphs, without headings or labels, in this order: what is being built and how far it is, the problem, its cause. An item takes a clause when a clause says it.
+- `choices`: 2 to 4. The `text` of each is its name, what the user gets in one sentence, in terms of what they will see, `Cost:` with the time or money as a number (an estimate is marked as an estimate), and `Downside:` with what is given up in one sentence; the two labels are in the user's language. Nothing in it says again what its name or another sentence of it says. `select` is `single` when the choices exclude each other, otherwise `multiple`.
+- `recommendation`: the letter(s) and the reason, without restating the choice. Every question has one.
+
+Write what the user needs in order to decide, not what you needed in order to find out:
+
+- Say each thing directly and once.
+- Say what a thing is for the user, not its exact name and not its parts. Give an exact name only when the user will look it up or act on it. Leave out file paths, function names, and requirement numbers.
+- State a fact; do not say where you found it.
+- Do not describe your own work: which files, documents, or tasks change.
+- Tell an earlier event only as far as this decision needs it. An earlier decision is one clause, not its story.
+- No examples. No sentence that only announces another. Nothing said twice.
+
+When nothing changes with the answer, do not ask.
+
 - An open question (about the user's goal or pain itself) has `select: open` and `choices: []`; `recommendation` holds your current reading of the goal.
 - Use block style (`|`) for text that can run over a line, and quote values YAML could misread (dates, `yes`, `no`, text with `: ` or ` #`).
 
 **A question about removing existing behavior** says what the user will no longer be able to do, why it cannot be kept together with the request, and offers keeping it, with its cost.
 
-Keep to the lengths in `qa-style.yaml` and avoid its words. Before telling the user, have the round reviewed as `rules/qa-review.md` says.
+Before telling the user, take each question through the steps of `rules/writing.md`.
 
 ## A round
 
-1. Write every question that can be answered now. One that depends on another open question waits for the next round. Then have the round reviewed (`qa-review.md`).
+1. Write every question that can be answered now. One that depends on another open question waits for the next round. Then take each of them through the steps of `rules/writing.md`.
 2. Tell the user: the folder, and for each question its number, title, choices, and recommendation. Say that they can answer by number ("Q-04: A"), in their own words, or accept all recommendations at once. In a conversation with the user you may also show the choices as buttons (`rules/products.md`), but not as an agent of a dashboard (`rules/dashboard.md`, "Asking the user"); the file stays the record.
 3. Stop. Do not go on with work the answer affects.
 
@@ -98,7 +110,7 @@ Only the user's own words are an answer. Another agent's summary or opinion is n
 ## Who writes and who asks
 
 - **A conversation with the user** writes the questions and asks them.
-- **`designer`** writes the questions of its own work, has them reviewed, and returns their numbers to its caller.
+- **`designer`** writes the questions of its own work, takes them through the steps of `rules/writing.md`, and returns their numbers to its caller.
 - **`implementer`, `validator`, `reflector`** and every reviewer, debugger, or research subagent do not write to the record. They return the point under `QUESTION:` with the facts and a recommendation.
 - **`spec-manager`** writes the questions other roles raise, reads and records the answers, and reports how it read those given in the user's own words. When the user talks to it directly, it asks them itself.
 - **The orchestrator** shows the open questions to the user and passes the answers on word for word, without a remark on whether they decide it.

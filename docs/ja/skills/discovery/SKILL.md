@@ -57,7 +57,7 @@ Step 4 から Step 6 までが1つの聞き取りである。スキル `grilling
 
 ### Step 7: ファイルを書く
 
-次のコマンドを示す前に、ファイルに書き、読み直して確認する。会話の中にしかないものは、会話が終わると失われる。`rules/spec-language.md` のとおりに書く。
+次のコマンドを示す前に、ファイルに書き、読み直して確認する。会話の中にしかないものは、会話が終わると失われる。`rules/spec-language.md` のとおりに書く。brief は、最初に英語で `en/brief.md` として書く(`rules/writing.md`)。
 
 スペックごとに `.sdd/specs/<feature-name>/brief.md`:
 
@@ -136,7 +136,7 @@ Step 4 から Step 6 までが1つの聞き取りである。スキル `grilling
 - [聞き取りの記録のパス]
 ```
 
-それぞれの `brief.md` と `research.md` の点検を受け(`rules/wording-review.md`)、パスを指定してコミットし、ブランチを push する。
+それぞれの `brief.md` と `research.md` に `rules/writing.md` の手順を実行し、パスを指定してコミットし、ブランチを push する。
 
 ### Step 8: 引き渡す
 

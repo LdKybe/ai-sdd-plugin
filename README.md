@@ -102,10 +102,9 @@ Copy `settings.yaml` from `plugin/templates/settings/` to `.sdd/settings/`, or t
 | | coverage, at each review and at the end | `none`, `all` files, 90 % |
 | | mutation testing, at each review and at the end | `none`, `diff` |
 | | function size: complexity, statements, arguments, nesting | 10, 50, 5, 5 |
-| | rounds of the wording review | 2 |
+| | the most readers, and the most comparisons, of one document or question | 2 |
 | `.sdd/steering/tech.md` | the commands that test and measure, and that run old versions of rewritten tests | the project's own tools |
-| `.sdd/settings/wording.yaml` | wording review: documents, words to avoid | all documents |
-| `.sdd/settings/rules/qa-style.yaml` | headings, lengths, and words of questions | see the file |
+| `.sdd/settings/wording.yaml` | the documents that go through the writing steps, and the vocabulary checks (a regular expression and a message each) | all documents, the list of the template |
 
 ## Origin
 

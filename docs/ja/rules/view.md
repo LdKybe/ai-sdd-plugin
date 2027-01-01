@@ -9,7 +9,7 @@
 - **回答**: `qa/Q-<number>.yaml` の `answer`。エージェントが受け入れるまで、質問は `open` のままである(`rules/qa-record.md` の「回答を受け取る」)。
 - **要件の承認**: `spec.json` の `approvals.requirements.approved: true`。`small` のスペックでは `ready_for_implementation: true` も書き込む。`spec.json` がこの状態で、それがコミットされていない場合は、ユーザーが画面で承認している。これは明確な承認である。進行管理担当が、ほかの承認と同じようにコミットする。
 - **1つのスペックの設定**: そのスペックの `spec.json` の `settings`(`rules/settings.md`)。進行管理担当が、承認と同じようにコミットする。`settings.lean` と `lean_target` が一致しない場合は、先に `rules/lean.md` の「決める者」に従う。
-- **プロジェクトの設定**: メインのフォルダの `.sdd/settings/settings.yaml`。すぐに有効になる。このファイルに `origin` にない変更がある場合は、全体管理担当が、進行管理担当を開始または再開する前に、確認せずにコミットする(全体管理担当がいない場合は進行管理担当が行う)。`rules/settings.md` の「設定を変える」のとおりに同じ変更を行い、`origin` に入ったら、メインのフォルダの変更を破棄して、そこで `git pull --ff-only` を実行する。
+- **プロジェクトの設定**: メインのフォルダの `.sdd/settings/settings.yaml` と、語彙チェックの一覧(同じ場所の `.sdd/settings/wording.yaml` の `checks`。`rules/writing.md`)。すぐに有効になる。このどちらかのファイルに `origin` にない変更がある場合は、全体管理担当が、進行管理担当を開始または再開する前に、確認せずにコミットする(全体管理担当がいない場合は進行管理担当が行う)。`rules/settings.md` の「設定を変える」のとおりに同じ変更を行い、`origin` に入ったら、メインのフォルダの変更を破棄して、そこで `git pull --ff-only` を実行する。
 
 どれも、ユーザーの代わりに書き込まない。取り消しもしない。
 

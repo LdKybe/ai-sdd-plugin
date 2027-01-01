@@ -8,11 +8,10 @@ What the user decided about how this project is worked on, and the commands the 
 | | `implementation.review`, `.implementer` | when a reviewer reviews, who implements | `impl` |
 | | `lean.enabled` | whether Lean is used | `discovery`, `spec-design` (`lean.md`) |
 | | `coverage`, `mutation`, `function_size`, `rules` | the quality gate: scope and limits | `review`, `validate-impl` (`quality.md`) |
-| | `wording.max_reviews` | rounds of the wording review | everyone who writes documents (`wording-review.md`) |
+| | `wording.max_reviews` | the most readers, and the most comparisons, of one document or question | everyone who writes documents and questions (`writing.md`) |
 | `.sdd/steering/tech.md`, the commands | `targets` | how each group of source files is measured and tested | the same as the quality gate, and `dashboard.md` |
 | | `behavior` | how old versions of rewritten tests are run | `validate-impl` (`behavior.md`) |
-| `.sdd/settings/wording.yaml` | `review.documents`, `words` | the documents the wording review reads, words to avoid | everyone who writes documents (`wording-review.md`) |
-| `.sdd/settings/rules/qa-style.yaml` | | how questions are written: headings, lengths, words | everyone who writes questions (`qa-record.md`) |
+| `.sdd/settings/wording.yaml` | `review.documents`, `checks` | the documents that go through the steps, and what the vocabulary check searches for | everyone who writes documents and questions (`writing.md`) |
 
 - **The commands** are the `yaml` block of `tech.md` whose first line is `# sdd-commands`. A script reads it: keep that line and the form of the template.
 - **Order**: what the user says for this run, then the spec's own settings, then the file, then the default.
@@ -27,10 +26,10 @@ What the user decided about how this project is worked on, and the commands the 
 
 When the user asks for another way of working from now on, in the chat or on the dashboard (`dashboard.md`, `answers`), the file changes. For one run only, leave it alone. A setting of the project never goes onto a spec's branch: it would count only once the spec is merged.
 
-1. `git fetch origin`, then `git worktree add --detach <MAIN>.worktrees/.settings origin/<DEFAULT>` (`<MAIN>`, `<DEFAULT>` as in `workspace.md`), and work there. When the main checkout holds a change to `settings.yaml` that is not on `origin`, the user made it on their screen: commit it too (`view.md`). For another of these files, ask the user first what becomes of it. Without a remote, work in the main checkout.
+1. `git fetch origin`, then `git worktree add --detach <MAIN>.worktrees/.settings origin/<DEFAULT>` (`<MAIN>`, `<DEFAULT>` as in `workspace.md`), and work there. When the main checkout holds a change to `settings.yaml` or `wording.yaml` that is not on `origin`, the user made it on their screen: commit it too (`view.md`). For another of these files, ask the user first what becomes of it. Without a remote, work in the main checkout.
 2. Move the settings of old files first, if there are any (below).
-3. Change the named values and nothing else; comments stay. A missing file gets `version: 1` and only the keys that are set.
-4. Commit by path as `chore(settings): <key> <old> -> <new>`, and `git push origin HEAD:<DEFAULT>`. When somebody else pushed meanwhile, fetch, `git reset --keep origin/<DEFAULT>`, and make the change again on top. When the branch takes no direct push, push the commit as the branch `settings/<date and time>`, open a pull request, and tell the user that the setting counts once it is merged.
+3. Change the named values and nothing else; comments stay. A missing file gets `version: 1` and only the keys that are set. The vocabulary checks are a list that is written as a whole: `python <plugin>/scripts/sdd_wording.py set <that folder> <a file with the list as JSON>` replaces `checks` in `wording.yaml` and leaves the rest. To add one entry by hand to a file that has no `checks`, copy the list of the template into it first: a file's own list replaces the template's.
+4. Commit by path as `chore(settings): <key> <old> -> <new>` (`chore(settings): vocabulary checks` for the list), and `git push origin HEAD:<DEFAULT>`. When somebody else pushed meanwhile, fetch, `git reset --keep origin/<DEFAULT>`, and make the change again on top. When the branch takes no direct push, push the commit as the branch `settings/<date and time>`, open a pull request, and tell the user that the setting counts once it is merged.
 5. `git worktree remove <MAIN>.worktrees/.settings`, and say what changed.
 
 ## Old files

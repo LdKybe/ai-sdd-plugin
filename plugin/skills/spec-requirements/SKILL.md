@@ -17,7 +17,7 @@ Write `.sdd/specs/{feature}/requirements.md`: what the feature must do, as numbe
 - **Every acceptance criterion names its source, and nothing without a source enters `requirements.md`** (`rules/requirement-sources.md`). End each criterion with its mark: `(brief)`, `(request)`, `(Q-03)`, `(prototype)`, or several. What you find by research, in the code, or by your own judgment is not a source: it is a proposal, and the user is asked about it. This also holds where the review gate says to repair missing coverage: a journey, an error case, or an edge condition that no source covers is a proposal, not a repair.
 - **Existing behavior** the user did not ask to remove stays (`rules/behavior.md`). For each criterion you replace, ask what a user can do today that they could not do afterwards.
 - **Questions** go into the QA record (`rules/qa-record.md`). Ask the proposals and the questions of the draft in one round, as many as are needed; do not write your own assumption instead. Where the description can be read in several ways on scope, behavior, or a boundary condition, ask before you write that requirement. While one is not settled, do not carry out Step 5 or ask for the approval.
-- **Language**: headings, labels, and the EARS words stay in English; the content is written in the language of `spec.json` (English when it names none; `rules/spec-language.md`).
+- **Language**: headings, labels, and the EARS words stay in English; the content of `requirements.md` is in the language of `spec.json` (English when it names none; `rules/spec-language.md`). It is written in English first, as `en/requirements.md` (`rules/writing.md`).
 
 ## What belongs here
 
@@ -59,11 +59,12 @@ Keep the draft in the conversation until the review gate passes.
 ### Step 4: Review
 
 1. Run the Requirements Review Gate. Repair what is local to the draft and run it again, at most 2 repair passes. A real ambiguity or contradiction is a question to the user.
-2. Write the draft to `requirements.md` so that the reviewers can read it, and leave `approvals.requirements.generated` at `false`. A fresh subagent each does the source review (`requirement-sources.md`), the reading of existing behavior (`behavior.md`, "Before the requirements go to the user"; not for a project that has no app and no baseline yet), and, once the text is final, the wording review (`rules/wording-review.md`). If you cannot launch one, set `phase: "requirements-drafted"`, commit, and follow "Helpers" in `rules/roles.md`.
+2. Write the draft to `en/requirements.md` so that the reviewers can read it, and leave `approvals.requirements.generated` at `false`. A fresh subagent each does the source review (`requirement-sources.md`) and the reading of existing behavior (`behavior.md`, "Before the requirements go to the user"; not for a project that has no app and no baseline yet). If you cannot launch one, set `phase: "requirements-drafted"`, commit, and follow "Helpers" in `rules/roles.md`.
+3. Once the text is final, take it through the remaining steps of `rules/writing.md`, which write `requirements.md`.
 
 ### Step 5: Finish
 
-Write the final `requirements.md`. In `spec.json`, set `phase: "requirements-generated"`, `approvals.requirements` to `generated: true` and `approved: false`, a `recorded` `prototype` to `in-requirements`, and `updated_at`. Commit `requirements.md`, `spec.json`, and `qa/`, and push.
+In `spec.json`, set `phase: "requirements-generated"`, `approvals.requirements` to `generated: true` and `approved: false`, a `recorded` `prototype` to `in-requirements`, and `updated_at`. Commit `requirements.md`, `en/requirements.md`, `wording-review.yaml`, `spec.json`, and `qa/`, and push.
 
 ## Output
 

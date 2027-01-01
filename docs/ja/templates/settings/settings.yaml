@@ -41,5 +41,5 @@ rules:
   function_size_tool: true    # 関数のサイズは、目で読むのではなく、リンターかスクリプトで測る
 
 wording:
-  # 1つの文書を何回点検したら、書いた者が次の点検なしに確定してよいか(rules/wording-review.md)。
+  # 1 つの文書または質問の、読み手の最大の回数と、比較の最大の回数(rules/writing.md)。
   max_reviews: 2

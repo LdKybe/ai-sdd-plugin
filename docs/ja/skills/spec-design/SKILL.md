@@ -22,7 +22,7 @@ metadata:
 - **質問**: 要件の抜けと、ユーザーにしか決められないトレードオフは、QA の記録に入れる(`rules/qa-record.md`)。確定していない質問がある間は、`design.md` を書かない。要件の抜けは `requirements.md` で修正し、ここでごまかさない。
 - **設計は、ユーザーの承認を待たない。** 報告して、次のコマンドを示す。スキル `spec-tasks` が、設計を承認済みと記録する。
 - **要件の ID**: `requirements.md` の数字の ID(`1.1`)だけを使う。数字の ID がないか、"Requirement A" のような見出しなら、停止して修正してもらう。
-- **言語**: 見出し、表の見出し、項目名は英語のままにし、内容は `spec.json` の言語で書く(`rules/spec-language.md`)。
+- **言語**: `design.md` は英語で書く。`spec.json` の言語のコピーの書き方と、`research.md` の書き方は、`rules/writing.md` に書いてある。
 
 ## 手順
 
@@ -68,11 +68,11 @@ metadata:
 
 設計にあるセクションについて `./rules/design-review-gate.md` を実行する。サイズによって省略したセクションは、指摘にしない。設計を完成させる前に、要件を満たしていること、アーキテクチャの準備ができていること、そのとおりに実装できることを確認する。下書きだけの問題は修正し、もう一度レビューする。修正は最大2回とする。要件に実際の抜けがあれば、設計を停止する。抜けを示し、`requirements.md` を修正してからこのスキルをもう一度実行するように伝える。
 
-その後、`design.md` と `research.md` を書き、`spec.json` は変えずに、両方のファイルの言葉づかいを新しいサブエージェントに点検させる(`rules/wording-review.md`)。起動できないときは、コミットし、`rules/roles.md` の「補助サブエージェント」に従う。
+その後、`design.md` と `research.md` を書き、`spec.json` は変えずに、両方に `rules/writing.md` の手順を実行する。
 
 ### Step 6: 記録する
 
-言葉づかいが固まったら、`spec.json` に `phase: "design-generated"`、`approvals.design` の `generated: true` と `approved: false`、`approvals.requirements.approved: true`、`updated_at` を入れる。パスを指定してファイルをコミットし、push する。
+その手順の後、`spec.json` に `phase: "design-generated"`、`approvals.design` の `generated: true` と `approved: false`、`approvals.requirements.approved: true`、`updated_at` を入れる。パスを指定してファイルをコミットし、push する。
 
 ## 出力
 
