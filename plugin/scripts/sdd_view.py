@@ -7,7 +7,8 @@
 `serve` shows the spec folders of the main checkout and of each spec's own worktree (`rules/workspace.md`)
 and writes what the user answers, approves, and sets straight into their files: the `answer` of
 `qa/Q-<number>.yaml`, the approval of the requirements and the settings of one spec in `spec.json`, and
-`.sdd/settings/settings.yaml` of the main checkout. It commits nothing. Only this machine reaches it. The screens are in `view/`, built from the repository of the dashboard.
+`.sdd/settings/settings.yaml` and the vocabulary checks in `.sdd/settings/wording.yaml` of the main checkout.
+It commits nothing. Only this machine reaches it. The screens are in `view/`, built from the repository of the dashboard.
 
 `wait` is for an agent that asked the user something: it reads the same files every two seconds.
 """
@@ -25,6 +26,7 @@ from pathlib import Path
 from urllib.parse import unquote, urlsplit
 
 from sdd_qa import NUMBER, fields
+from sdd_wording import WORDING, Problem, listed, write_checks
 
 SPECS = Path(".sdd/specs")
 SETTINGS = Path(".sdd/settings/settings.yaml")
@@ -191,6 +193,15 @@ class Project:
         there = file.is_file()
         return {"text": read(file) if there else "", "version": version(file), "changed_at": when(file.stat().st_mtime) if there else None}
 
+    def checks(self) -> dict:
+        """The vocabulary checks (rules/writing.md). Without a list in the file they are the plugin's, and nothing was changed yet."""
+        file = self.main / WORDING
+        try:
+            found, own = listed(file)
+        except Problem as problem:
+            raise Refused(500, str(problem)) from None
+        return {"checks": found, "version": version(file), "changed_at": when(file.stat().st_mtime) if own else None}
+
     # ---- what the screens write ----
 
     @staticmethod
@@ -204,6 +215,18 @@ class Project:
         file = self.unchanged(self.main / SETTINGS, seen)
         file.parent.mkdir(parents=True, exist_ok=True)
         write(file, text)
+
+    def set_checks(self, checks: list[dict], seen: str) -> None:
+        file = self.unchanged(self.main / WORDING, seen)
+        for one in checks:
+            try:
+                re.compile(one["pattern"])
+            except (re.error, RecursionError, OverflowError):
+                raise Refused(400, f"正規表現エラー: {one['pattern']}") from None
+        try:
+            write_checks(file, checks)
+        except Problem as problem:
+            raise Refused(400, str(problem)) from None
 
     def set_spec(self, name: str, settings: dict, seen: str) -> None:
         """The settings of one spec alone; what follows the project is not written."""
@@ -285,6 +308,10 @@ class Handler(BaseHTTPRequestHandler):
             if self.command == "POST":
                 self.project.set(body["text"], body["version"])
             return self.project.settings()
+        if path == ["api", "checks"]:
+            if self.command == "POST":
+                self.project.set_checks(body["checks"], body["version"])
+            return self.project.checks()
         if self.command == "GET" and path[:2] == ["api", "specs"]:
             if len(path) == 2:
                 return self.project.overview()

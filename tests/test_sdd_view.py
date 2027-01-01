@@ -143,6 +143,21 @@ class Served(unittest.TestCase):
         self.assertEqual(self.call("POST", "/api/settings", {"version": "", "text": "x"})[0], 409)
         self.assertEqual(self.call("POST", "/api/settings", {"version": now["version"], "text": "version: 1\n"})[0], 200)
 
+    def test_the_vocabulary_checks_are_the_files_or_the_templates_and_are_written_for_the_version_that_was_read(self) -> None:
+        file = self.root / ".sdd/settings/wording.yaml"  # of the main checkout
+        none = self.call("GET", "/api/checks")[1]
+        self.assertEqual((none["version"], none["changed_at"]), ("", None))
+        self.assertGreater(len(none["checks"]), 10)  # the list of the plugin's template
+        wanted = [{"pattern": "青(?!空)", "message": "「部品 A」"}]
+        self.assertEqual(self.call("POST", "/api/checks", {"version": "", "checks": [{"pattern": "青(", "message": ""}]}), (400, {"message": "正規表現エラー: 青("}))
+        self.assertFalse(file.exists())
+        status, now = self.call("POST", "/api/checks", {"version": "", "checks": wanted})
+        self.assertEqual((status, now["checks"]), (200, wanted))
+        self.assertTrue(now["changed_at"])
+        self.assertIn("- pattern: '青(?!空)'", file.read_text(encoding="utf-8"))
+        self.assertEqual(self.call("POST", "/api/checks", {"version": "", "checks": []})[0], 409)
+        self.assertEqual(self.call("POST", "/api/checks", {"version": now["version"], "checks": []})[1]["checks"], [])
+
     def test_a_spec_gets_settings_of_its_own(self) -> None:
         file = self.tree / sdd_view.SPECS / "two" / "spec.json"
         sent = {"version": sdd_view.version(file), "settings": {"review": "task", "implementer": "project", "lean": "off"}}

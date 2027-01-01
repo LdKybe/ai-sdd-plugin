@@ -175,6 +175,24 @@ class Run(unittest.TestCase):
         [(path, body)] = self.sent
         self.assertEqual((path, body["spec"], body["subject"], body["repo"]), ("/agent/answers/committed", "", "settings", "me/calc"))
 
+    def test_the_vocabulary_checks_arrive_as_a_file(self) -> None:
+        self.connect()
+        folder = self.top / ".sdd" / "agents" / "team-one"
+        kept = json.loads((folder / "agent.json").read_text()) | {"role": "orchestrator"}
+        (folder / "agent.json").write_text(json.dumps(kept))
+        checks = json.dumps([{"pattern": "青(?!空)", "message": "「部品 A」"}], ensure_ascii=False)
+        code = (
+            f"import sys, json; sys.path.insert(0, {str(SCRIPTS)!r}); import sdd_agent as c\n"
+            "c.AGENT.update(c.choose(None))\n"
+            "c.call = lambda *_: {'agents': []}\n"
+            f"given = {{'spec': '', 'subject': 'checks', 'at': '1', 'selected': [], 'text': {checks!r}, 'by': 'x'}}\n"
+            "print(c.arrived({'messages': [], 'answers': [given]})[0]['text'])"
+        )
+        done = subprocess.run([sys.executable, "-c", code], cwd=self.top, capture_output=True, text=True, encoding="utf-8")
+        [said] = [json.loads(line) for line in done.stdout.splitlines() if line.startswith("{")]
+        self.assertEqual((said["subject"], said["text"]), ("checks", ""), done.stderr)
+        self.assertEqual(Path(said["file"]).read_text(encoding="utf-8"), checks)
+
     def test_the_answers_of_a_spec_that_arrive_together_are_handed_over_as_one(self) -> None:
         self.connect()
         folder = self.top / ".sdd" / "agents" / "team-one"
