@@ -1,24 +1,23 @@
 #!/usr/bin/env python3
-"""The mechanical part of the wording review (rules/wording-review.md). Standard library only.
+"""The vocabulary check of rules/writing.md. Standard library only.
 
-    sdd_wording.py <spec folder>       # its documents and its questions that are not settled
-    sdd_wording.py <file> [...]        # these documents (.md) and question files (Q-<number>.yaml)
+    sdd_wording.py <spec folder>                   # its documents, as the user reads them, and its questions that are not settled
+    sdd_wording.py <file> [...]                    # these documents (.md) and question files (Q-<number>.yaml)
+    sdd_wording.py set <project folder> <file>     # write the list: a JSON list of {"pattern": ..., "message": ...}
 
-It lists candidates, each with its line, the text around it, and what to write instead:
-- in documents and questions: each place with a word of `words` in `.sdd/settings/wording.yaml`;
-- in questions also: each word, heading, and length of `.sdd/settings/rules/qa-style.yaml`.
+It prints each place where a `pattern` of `checks` in `.sdd/settings/wording.yaml` matches, with its line, the
+`message` of the check, and the text around it. A pattern is a regular expression as Python's `re` reads it.
+What stands inside quotation marks or code is not searched. Of a question, the title, the background, the
+choices, and the recommendation are searched. Of a document written in English, the copy in the user's language
+is searched (`<language>/design.md`, by `language` in `spec.json`). The search changes no file.
 
-It finds words by their letters and cannot tell in which sense one is used. So a candidate is no error:
-whoever wrote the text reads each one and decides. It changes no file.
+The settings are read where rules/settings.md says ("Where to read"): the file of the main checkout while it
+holds a change that is not on `origin`, else the default branch's on `origin` as last fetched, else the main
+checkout's. Without a file, or without `checks` in it, the plugin's template counts.
 
-A word inside quotation marks or code, or inside a phrase of its `allow`, is not listed. An `allow` in
-wording.yaml also holds for the same word in qa-style.yaml. Of a question, only what the user is asked is
-read, not the answer, the conclusion, or the history.
+`set` replaces `checks` in the wording.yaml of the given folder and leaves the rest of the file as it is.
 
-The settings are those of the project the file is in; without one, the plugin's template counts. Words that
-only the default branch on `origin` has, as last fetched, count too.
-
-Exit code: 0 when everything was searched, with or without candidates; 2 when it could not be.
+Exit code: 0 when everything was searched or written; 2 when it could not be.
 """
 
 from __future__ import annotations
@@ -30,11 +29,10 @@ import sys
 from pathlib import Path
 from typing import Any, NamedTuple
 
-TEMPLATES = Path(__file__).resolve().parent.parent / "templates" / "settings"
-WORDING, STYLE = "wording.yaml", "rules/qa-style.yaml"
+TEMPLATE = Path(__file__).resolve().parent.parent / "templates" / "settings" / "wording.yaml"
+WORDING = ".sdd/settings/wording.yaml"
 QUESTION = re.compile(r"Q-\d+\.ya?ml")
-ASKED = ("title", "background", "question", "why", "choices", "recommendation")
-HEADINGS = ("decide", "now", "open")
+ASKED = ("title", "background", "choices", "recommendation")
 
 
 class Problem(Exception):
@@ -271,19 +269,14 @@ def read_file(path: Path) -> str:
 # --- The settings ---
 
 
-class Word(NamedTuple):
-    word: str
-    instead: str
-    why: str
-    allow: list[str]
+class Check(NamedTuple):
+    pattern: re.Pattern[str]
+    message: str
 
 
 class Settings(NamedTuple):
     documents: list[str]
-    words: list[Word]  # for documents and questions
-    style_words: list[Word]  # for questions
-    headings: dict[str, dict[str, str]]
-    limits: dict[str, int]
+    checks: list[Check]
 
 
 def list_in(data: dict[str, Any], key: str, name: str) -> list[Any]:
@@ -293,76 +286,102 @@ def list_in(data: dict[str, Any], key: str, name: str) -> list[Any]:
     return value or []
 
 
-def words_in(data: dict[str, Any], name: str) -> list[Word]:
+def checks_in(data: dict[str, Any], name: str) -> list[Check]:
     out = []
-    for number, entry in enumerate(list_in(data, "words", name), 1):
-        if not isinstance(entry, dict) or not isinstance(entry.get("word"), str) or not entry["word"]:
-            raise Problem(f"{name}: entry {number} of `words` has no `word`")
-        allow = [phrase for phrase in list_in(entry, "allow", f"{name}, `{entry['word']}`") if isinstance(phrase, str) and phrase]
-        out.append(Word(entry["word"], str(entry.get("instead") or ""), str(entry.get("why") or ""), allow))
+    for number, entry in enumerate(list_in(data, "checks", name), 1):
+        where = f"{name}: entry {number} of `checks`"
+        if not isinstance(entry, dict) or not isinstance(entry.get("pattern"), str) or not entry["pattern"]:
+            raise Problem(f"{where} has no `pattern`")
+        message = entry.get("message") or ""
+        if not isinstance(message, str) or "\n" in entry["pattern"] + message:
+            raise Problem(f"{where}: more than one line, or a `message` that is no text")
+        try:
+            out.append(Check(re.compile(entry["pattern"]), message))
+        except (re.error, RecursionError, OverflowError) as error:
+            raise Problem(f"{where}: `{entry['pattern']}` is no regular expression ({error})") from None
     return out
 
 
-def on_origin(root: Path, name: str) -> str:
-    """A settings file as the default branch on `origin` has it, or nothing."""
-
-    def git(*asked: str) -> str:
-        try:
-            return subprocess.run(["git", "-C", str(root), *asked], capture_output=True, text=True, encoding="utf-8", check=True).stdout  # noqa: S603, S607
-        except (OSError, UnicodeDecodeError, subprocess.CalledProcessError):
-            return ""
-
-    branch = git("rev-parse", "--abbrev-ref", "origin/HEAD").strip() or "origin/main"
-    return git("show", f"{branch}:./.sdd/settings/{name}")
-
-
-def settings_file(root: Path, name: str) -> tuple[dict[str, Any], list[Word]]:
-    """The project's file, or the one on origin, or the template; and the words of the first two together."""
-    path, shown = root / ".sdd" / "settings" / name, f".sdd/settings/{name}"
-    data = mapping_in(read_file(path), shown) if path.exists() else None
-    words = words_in(data, shown) if data is not None else []
+def git(folder: Path, *asked: str) -> str:
     try:
-        text = on_origin(root, name)
-        theirs = mapping_in(text, f"{shown} on origin") if text else None
-        known = {entry.word for entry in words}
-        words += [entry for entry in words_in(theirs or {}, f"{shown} on origin") if entry.word not in known]
-    except Problem as problem:
-        theirs = None
-        print(f"note: left out {problem}", file=sys.stderr)
-    if data is None and theirs is None:
-        data = mapping_in(read_file(TEMPLATES / name), f"template {name}")
-        words = words_in(data, f"template {name}")
-    return (data if data is not None else theirs or {}), words
+        return subprocess.run(["git", "-C", str(folder), *asked], capture_output=True, text=True, encoding="utf-8", check=True).stdout  # noqa: S603, S607
+    except (OSError, UnicodeDecodeError, subprocess.CalledProcessError):
+        return ""
+
+
+def wording_of(root: Path) -> tuple[str, str]:
+    """The project's wording.yaml, read where rules/settings.md says, and what to call it; no text when there is none."""
+    common, inside = (git(root, "rev-parse", *asked).strip() for asked in (("--path-format=absolute", "--git-common-dir"), ("--show-prefix",)))
+    main = Path(common).parent / inside if common else root
+    branch = git(root, "rev-parse", "--abbrev-ref", "origin/HEAD").strip() or "origin/main"
+    theirs = git(root, "show", f"{branch}:./{WORDING}")
+    changed = git(main, "status", "--porcelain", "--", WORDING) + git(main, "log", "--format=%h", f"{branch}..HEAD", "--", WORDING)
+    if theirs and not changed.strip():
+        return theirs, f"{WORDING} on origin"
+    return (read_file(main / WORDING) if (main / WORDING).is_file() else ""), WORDING
 
 
 def settings_of(root: Path) -> Settings:
-    wording, words = settings_file(root, WORDING)
-    style, style_words = settings_file(root, STYLE)
-    wording_template, style_template = (mapping_in(read_file(TEMPLATES / name), name) for name in (WORDING, STYLE))
-
-    def section(data: dict[str, Any], template: dict[str, Any], key: str) -> dict[str, Any]:
-        value = data.get(key)
-        if value is not None and not isinstance(value, dict):
-            raise Problem(f"`{key}` in the settings is not a mapping of keys to values")
-        return {**template[key], **{k: v for k, v in (value or {}).items() if v is not None}}
-
-    documents = list_in(section(wording, wording_template, "review"), "documents", WORDING)
-    limits = {}
-    for key, value in section(style, style_template, "limits").items():
-        if not isinstance(value, str) or not value.isdecimal():
-            raise Problem(f".sdd/settings/{STYLE}: `limits.{key}` is not a number")
-        limits[key] = int(value)
-    headings = section(style, style_template, "headings")
-    for language, named in headings.items():
-        if not isinstance(named, dict) or not all(isinstance(named.get(key), str) for key in HEADINGS):
-            raise Problem(f".sdd/settings/{STYLE}: `headings.{language}` needs {', '.join(HEADINGS)}")
-    allowed = {entry.word: entry.allow for entry in words}
-    listed = {entry.word for entry in words}
-    style_words = [entry._replace(allow=entry.allow + allowed.get(entry.word, [])) for entry in style_words if entry.word not in listed]
-    return Settings([str(name) for name in documents], words, style_words, headings, limits)
+    template = mapping_in(read_file(TEMPLATE), "the template wording.yaml")
+    text, name = wording_of(root)
+    data = mapping_in(text, name)
+    if data.get("words"):
+        raise Problem(f"{name}: `words` is no longer read. Write each word as an entry of `checks`, with `pattern` and `message` (rules/writing.md).")
+    review = data.get("review")
+    if review is not None and not isinstance(review, dict):
+        raise Problem(f"{name}: `review` is not a mapping of keys to values")
+    documents = list_in({**template["review"], **{key: value for key, value in (review or {}).items() if value is not None}}, "documents", name)
+    checks = checks_in(template, "the template wording.yaml") if data.get("checks") is None else checks_in(data, name)
+    return Settings([str(one) for one in documents], checks)
 
 
-# --- The candidates ---
+def listed(path: Path) -> tuple[list[dict[str, str]], bool]:
+    """The checks of the wording.yaml at `path` as a screen shows them, and whether the file holds them itself: without, they are the template's."""
+    data = mapping_in(read_file(path), str(path)) if path.is_file() else {}
+    own = data.get("checks") is not None
+    found = checks_in(data, str(path)) if own else checks_in(mapping_in(read_file(TEMPLATE), "the template wording.yaml"), "the template wording.yaml")
+    return [{"pattern": check.pattern.pattern, "message": check.message} for check in found], own
+
+
+# --- Writing the list ---
+
+
+def quoted(text: str) -> str:
+    return "'" + text.replace("'", "''") + "'"
+
+
+def with_checks(text: str, checks: list[dict[str, str]]) -> str:
+    """The text of a wording.yaml with `checks` replaced, or added at the end; everything else as it was."""
+    block = ["checks:" + ("" if checks else " []")]
+    for entry in checks:
+        block += [f"- pattern: {quoted(entry['pattern'])}", f"  message: {quoted(entry.get('message') or '')}"]
+    rows = text.rstrip("\n").split("\n") if text.strip() else ["version: 1"]
+    start = next((number for number, row in enumerate(rows) if re.match(r"checks\s*:", row)), None)
+    if start is None:
+        return "\n".join([*rows, "", *block]) + "\n"
+    end = start + 1
+    while end < len(rows) and (re.match(r"-(\s|$)", rows[end]) or not KEY.match(rows[end])):
+        end += 1  # up to the next key of the file
+    while end < len(rows) and end > start + 1 and (not rows[end - 1].strip() or rows[end - 1].startswith("#")):
+        end -= 1  # a comment above the next key belongs to that key
+    return "\n".join(rows[:start] + block + rows[end:]) + "\n"
+
+
+def write_checks(path: Path, checks: Any) -> None:
+    """Replaces `checks` in the wording.yaml at `path`. A list the search could not read is a Problem, and nothing is written."""
+    checks_in({"checks": checks}, "the list")
+    text = with_checks(read_file(path) if path.is_file() else "", checks)
+    written = mapping_in(text, str(path)).get("checks")
+    if [(str(entry["pattern"]), str(entry["message"] or "")) for entry in written or []] != [(entry["pattern"], entry.get("message") or "") for entry in checks]:
+        raise Problem(f"{path}: the list cannot be written into this file; write `checks` as a list of `- pattern:` and `message:` lines")
+    try:
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(text, encoding="utf-8", newline="\n")
+    except OSError as error:
+        raise Problem(f"{path}: cannot be written ({error})") from None
+
+
+# --- The places ---
 
 FENCE = re.compile(r"^[ \t>]*(`{3,}|~{3,})[^\n]*\n(?:.*?^[ \t>]*\1[`~]*[ \t]*$|.*\Z)", re.MULTILINE | re.DOTALL)
 CODE = re.compile(r"(?<!`)(`+)(?!`)[^\n]+?(?<!`)\1(?!`)")
@@ -387,104 +406,41 @@ def without_corner_quotes(text: str) -> str:
     return "".join(out)
 
 
-def pattern(word: str) -> re.Pattern[str]:
-    before = after = ""
-    if re.match(r"[A-Za-z0-9]", word):
-        before = r"(?<![A-Za-z0-9])"
-    if re.search(r"[A-Za-z0-9]$", word):
-        after = r"(?![A-Za-z0-9])"
-    return re.compile(before + re.escape(word) + after, re.IGNORECASE)
-
-
-def words_found(text: str, words: list[Word]) -> list[tuple[int, str]]:
-    """The line in `text`, from 0 on, and what to say, for each place where a word stands."""
+def places(text: str, checks: list[Check]) -> list[tuple[int, str]]:
+    """The line in `text`, from 0 on, and what to say, for each place where a pattern matches."""
     fenced = FENCE.sub(blank, text)
     plain = QUOTES.sub(blank, without_corner_quotes(CODE.sub(blank, fenced)))
     found = []
-    for entry in words:
-        # A word that itself holds code or a quotation can only be found where these are left in.
-        source = fenced if re.search(r"[`「『“\"]", entry.word) else plain
-        for phrase in entry.allow:
-            source = re.sub(re.escape(phrase), blank, source, flags=re.IGNORECASE)
-        for hit in pattern(entry.word).finditer(source):
+    for check in checks:
+        # A pattern that itself holds code or a quotation can only match where these are left in.
+        source = fenced if re.search(r"[`「『“\"]", check.pattern.pattern) else plain
+        for hit in check.pattern.finditer(source):
+            if not hit.group().strip("\0"):
+                continue
             start, end = text.rfind("\n", 0, hit.start()) + 1, text.find("\n", hit.end())
             around = text[max(start, hit.start() - 15) : min(end if end >= 0 else len(text), hit.end() + 15)].strip()
-            why = f" ({entry.why})" if entry.why else ""
-            found.append((text.count("\n", 0, hit.start()), f"word: {entry.word} -> {entry.instead or 'say it in other words'}{why} | {around}"))
+            found.append((text.count("\n", 0, hit.start()), f"{text[hit.start() : hit.end()]} -> {check.message or 'say it in other words'} | {around}"))
     return found
 
 
-def size(text: str) -> int:
-    return len("".join(text.split()))
-
-
-def sentences(line: str) -> list[str]:
-    return [part for part in re.split(r"(?<=[。．！？])|(?<=[.!?])(?=\s)", line) if part.strip()]
-
-
-def heading_problems(text: str, headings: dict[str, str]) -> list[tuple[int, str]]:
-    rows = [(number, line.strip()) for number, line in enumerate(text.split("\n")) if line.strip()]
-    found = [(place, number, key) for place, (number, line) in enumerate(rows) for key in HEADINGS if line.startswith(headings[key])]
-    out = []
-    if not rows or not rows[0][1].startswith(headings["decide"]) or rows[0][1] == headings["decide"]:
-        out.append((0, f"heading: the first line is `{headings['decide']}` with what to decide, in one sentence"))
-    keys = [key for _, _, key in found]
-    if "now" not in keys:
-        out.append((0, f"heading: `{headings['now']}` is missing"))
-    if keys != [key for key in HEADINGS if key in keys]:
-        out.append((found[0][1], "heading: each heading once, in the order " + ", ".join(f"`{headings[key]}`" for key in HEADINGS)))
-    for place, number, key in found:
-        if key == "now" and (rows[place][1] != headings["now"] or not re.match(r"[-*・]", rows[place + 1][1] if place + 1 < len(rows) else "")):
-            out.append((number, f"heading: `{headings['now']}` stands on a line of its own, with bullets below it"))
-    return out
-
-
-def language_of(path: Path, text: str) -> str:
-    """The spec's language; before there is a spec.json, what the question looks like."""
-    try:
-        said = json.loads((path.resolve().parent.parent / "spec.json").read_text(encoding="utf-8-sig")).get("language")
-    except (OSError, ValueError, AttributeError):
-        said = None
-    return said if isinstance(said, str) and said else "ja" if re.search(r"[ぁ-ヿ]", text) else "en"
-
-
 def check_question(path: Path, settings: Settings) -> list[str]:
-    text = read_file(path)
-    data = mapping_in(text, str(path))
-    language = language_of(path, text)
-    wider = 1 if language.startswith("ja") else 2  # the limits fit Japanese
-    asked: list[tuple[str, str, Text]] = []  # the field, its limit, its text
+    data = mapping_in(read_file(path), str(path))
+    asked: list[tuple[str, Text]] = []
     for name in ASKED:
         value = data.get(name)
         if name != "choices":
-            asked += [(name, name, value)] if isinstance(value, Text) else []
+            asked += [(name, value)] if isinstance(value, Text) else []
             continue
         for number, choice in enumerate(value if isinstance(value, list) else [], 1):
             said = choice.get("text") if isinstance(choice, dict) else choice
             if isinstance(said, Text):
-                asked.append((f"choice {choice.get('id') or number}" if isinstance(choice, dict) else f"choice {number}", "choice", said))
-    if not isinstance(data.get("question"), Text):
-        raise Problem(f"{path}: no `question`")
-    out: list[tuple[int, str, str]] = []
-    for field, limit, value in asked:
-        found = words_found(value, settings.words + settings.style_words)
-        most = settings.limits.get(limit, 0) * wider
-        if most and size(value) > most:
-            found.append((0, f"length: {size(value)} characters, at most {most}"))
-        longest = settings.limits["sentence"] * wider
-        for number, line in enumerate(value.split("\n")):
-            if field != "title":
-                found += [(number, f"length: a sentence of {size(s)} characters, at most {longest} | {s.strip()[:20]}…") for s in sentences(line) if size(s) > longest]
-        if field == "background" and language in settings.headings:
-            found += heading_problems(value, settings.headings[language])
-        out += [(value.lines[min(number, len(value.lines) - 1)] if value.lines else 1, field, said) for number, said in found]
-    if not isinstance(data.get("background"), Text):
-        out.append((1, "background", "heading: there is no background"))
+                asked.append((f"choice {choice.get('id') or number}" if isinstance(choice, dict) else f"choice {number}", said))
+    out = [(value.lines[min(number, len(value.lines) - 1)] if value.lines else 1, field, said) for field, value in asked for number, said in places(value, settings.checks)]
     return [f"{path}:{line}: {field}: {said}" for line, field, said in sorted(out, key=lambda one: one[0])]
 
 
 def check_document(path: Path, settings: Settings) -> list[str]:
-    found = sorted(words_found(read_file(path), settings.words), key=lambda one: one[0])
+    found = sorted(places(read_file(path), settings.checks), key=lambda one: one[0])
     return [f"{path}:{number + 1}: {said}" for number, said in found]
 
 
@@ -498,13 +454,46 @@ def project_of(path: Path) -> Path:
     raise Problem(f"{path}: not inside the .sdd folder of a project")
 
 
+def language_of(spec: Path) -> str:
+    try:
+        return str(json.loads(read_file(spec / "spec.json"))["language"])
+    except (Problem, ValueError, KeyError, TypeError):
+        return ""
+
+
 def files_of(spec: Path, settings: Settings) -> list[Path]:
-    files = [spec / name for name in settings.documents if (spec / name).is_file()]
+    """What the user reads of a spec: each document, as its copy in the user's language where it has one, and the questions that are not settled."""
+    copies = spec / language_of(spec)
+    files = [file for name in settings.documents for file in [copies / name if (copies / name).is_file() else spec / name] if file.is_file()]
     questions = [path for path in (spec / "qa").glob("Q-*") if QUESTION.fullmatch(path.name)]
     for path in sorted(questions, key=lambda one: int(re.findall(r"\d+", one.name)[0])):
         if mapping_in(read_file(path), str(path)).get("status") not in ("settled", "withdrawn"):
             files.append(path)
     return files
+
+
+def search(asked: list[str]) -> int:
+    known: dict[Path, Settings] = {}
+    checked, found = 0, 0
+    for path in map(Path, asked):
+        if not path.exists():
+            raise Problem(f"{path}: no such file or folder")
+        root = project_of(path)
+        settings = known.setdefault(root, known.get(root) or settings_of(root))
+        for file in files_of(path, settings) if path.is_dir() else [path]:
+            if file.suffix == ".md":
+                lines = check_document(file, settings)
+            elif QUESTION.fullmatch(file.name):
+                lines = check_question(file, settings)
+            else:
+                raise Problem(f"{file}: neither a document (.md) nor a question file (Q-<number>.yaml)")
+            checked, found = checked + 1, found + len(lines)
+            for number, line in enumerate(lines, found - len(lines) + 1):
+                print(f"[{number}] {line}")
+    if not checked:
+        raise Problem("there is no document and no unsettled question to search.")
+    print(f"{found} place{'s' * (found != 1)} in {checked} file{'s' * (checked != 1)}.")
+    return 0
 
 
 def main(asked: list[str]) -> int:
@@ -513,32 +502,21 @@ def main(asked: list[str]) -> int:
     if not asked or asked[0].startswith("-"):
         print(__doc__, file=sys.stderr if not asked else sys.stdout)
         return 0 if asked and asked[0] in ("-h", "--help") else 2
-    known: dict[Path, Settings] = {}
-    checked, found = 0, 0
     try:
-        for path in map(Path, asked):
-            if not path.exists():
-                raise Problem(f"{path}: no such file or folder")
-            root = project_of(path)
-            settings = known.setdefault(root, known.get(root) or settings_of(root))
-            for file in files_of(path, settings) if path.is_dir() else [path]:
-                if file.suffix == ".md":
-                    lines = check_document(file, settings)
-                elif QUESTION.fullmatch(file.name):
-                    lines = check_question(file, settings)
-                else:
-                    raise Problem(f"{file}: neither a document (.md) nor a question file (Q-<number>.yaml)")
-                checked, found = checked + 1, found + len(lines)
-                for number, line in enumerate(lines, found - len(lines) + 1):
-                    print(f"[{number}] {line}")
+        if asked[0] != "set":
+            return search(asked)
+        if len(asked) != 3:
+            raise Problem("`set` takes the project folder and the file with the list")
+        try:
+            checks = json.loads(read_file(Path(asked[2])))
+        except ValueError as error:
+            raise Problem(f"{asked[2]}: not JSON ({error})") from None
+        write_checks(Path(asked[1]) / WORDING, checks)
+        print(f"{len(checks)} check{'s' * (len(checks) != 1)} written to {Path(asked[1]) / WORDING}.")
+        return 0
     except Problem as problem:
-        print(f"sdd_wording: the search could not be done. {problem}", file=sys.stderr)
+        print(f"sdd_wording: it could not be done. {problem}", file=sys.stderr)
         return 2
-    if not checked:
-        print("sdd_wording: there is no document and no unsettled question to search.", file=sys.stderr)
-        return 2
-    print(f"{found} candidate{'s' * (found != 1)} in {checked} file{'s' * (checked != 1)}.")
-    return 0
 
 
 if __name__ == "__main__":

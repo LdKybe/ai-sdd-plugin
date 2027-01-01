@@ -22,7 +22,7 @@ Write `.sdd/specs/{feature}/design.md`: how the approved requirements are realiz
 - **Questions**: a gap in the requirements, or a trade-off only the user can decide, goes into the QA record (`rules/qa-record.md`). While one is not settled, do not write `design.md`. A gap in the requirements is fixed in `requirements.md`, never papered over here.
 - **The design does not wait for the user's approval.** Report it and name the next command; the skill `spec-tasks` records it as approved.
 - **Requirement IDs**: only the numeric ones of `requirements.md` (`1.1`). When it has none, or headings like "Requirement A", stop and have it fixed.
-- **Language**: headings, table headers, and labels stay in English; the content is written in the language of `spec.json` (`rules/spec-language.md`).
+- **Language**: `design.md` is written in English. `rules/writing.md` says how its copy in the language of `spec.json` is written, and `research.md`.
 
 ## Steps
 
@@ -68,11 +68,11 @@ Follow the structure and instructions of the template. Keep the draft in the con
 
 Run `./rules/design-review-gate.md` on the sections the design has; a section left out by its size is not a finding. Verify requirements coverage, architecture readiness, and implementation executability before you finalize the design. Repair what is local to the draft and review again, at most 2 repair passes. A real gap in the requirements stops the design: name it, and say to run this skill again once `requirements.md` is fixed.
 
-Then write `design.md` and `research.md`, leave `spec.json` as it is, and have both files reviewed for wording by a fresh subagent (`rules/wording-review.md`). If you cannot launch one, commit and follow "Helpers" in `rules/roles.md`.
+Then write `design.md` and `research.md`, leave `spec.json` as it is, and take both through the steps of `rules/writing.md`.
 
 ### Step 6: Record
 
-Once the wording is settled, in `spec.json`, set `phase: "design-generated"`, `approvals.design` to `generated: true` and `approved: false`, `approvals.requirements.approved: true`, and `updated_at`. Commit the files by path and push.
+After those steps, in `spec.json`, set `phase: "design-generated"`, `approvals.design` to `generated: true` and `approved: false`, `approvals.requirements.approved: true`, and `updated_at`. Commit the files by path and push.
 
 ## Output
 

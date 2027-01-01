@@ -53,6 +53,8 @@ words (`answer.selected`, `answer.text`), commit, push, and report with `committ
 `approval:requirements` is the approval of the requirements (`selected` is `approve`, `revise`, or `prototype`).
 The subject `settings` holds the settings of that spec alone, which go into its `spec.json`, or, when
 `spec` is empty, settings of the whole project, reported without `--spec` (rules/dashboard.md of the plugin).
+The subject `checks`, with an empty `spec`, holds the vocabulary checks of the project: the list is saved to
+a file, which the answer names as `file`.
 """
 
 import argparse
@@ -847,6 +849,17 @@ def client_of(agent: dict[str, Any]) -> str:
     return f"{python} {shlex.quote(script)} --as {agent['id']}"
 
 
+def answer_line(answer: dict[str, Any], folder: Path) -> str:
+    """An answer as the session reads it. The vocabulary checks are a long list that must arrive unchanged:
+    it is saved beside the agent's own files, and the line names the file (rules/dashboard.md of the plugin)."""
+    said = {name: answer.get(name) for name in ("spec", "subject", "selected", "text", "by", "at")}
+    if answer["subject"] == "checks" and not answer["spec"]:
+        file = folder / "checks.json"
+        file.write_text(answer.get("text") or "[]", encoding="utf-8")
+        said = said | {"text": "", "file": file.as_posix()}
+    return json.dumps(said, ensure_ascii=False)
+
+
 def arrived(result: dict[str, Any]) -> list[dict[str, Any]]:
     """What a beat brought for the agent's own session: the messages, and the answers it has not been given.
 
@@ -880,10 +893,7 @@ def arrived(result: dict[str, Any]) -> list[dict[str, Any]]:
             "ticket": of[0].get("ticket"),
             "by": of[0].get("by"),
             "text": ANSWERED.format(
-                answers="\n".join(
-                    json.dumps({name: a.get(name) for name in ("spec", "subject", "selected", "text", "by", "at")}, ensure_ascii=False)
-                    for a in of
-                ),
+                answers="\n".join(answer_line(a, agent["folder"]) for a in of),
                 client=client_of(agent),
             ),
         }

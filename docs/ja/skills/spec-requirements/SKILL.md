@@ -17,7 +17,7 @@ metadata:
 - **どの受け入れ条件にも出典を書く。出典のないものは `requirements.md` に入れない**(`rules/requirement-sources.md`)。受け入れ条件の終わりに、マーカー `(brief)`、`(request)`、`(Q-03)`、`(prototype)`、またはその複数を付ける。調査やコードで見つけたもの、あなた自身の判断は、出典ではない。それは提案であり、ユーザーに質問する。レビューゲートが、足りない所を修正するように言っている所でも同じである。どの出典にもない利用の流れ、エラーの場合、境界の条件は、修正ではなく提案として扱う。
 - ユーザーが削除してと依頼していない**既存の動作**は残す(`rules/behavior.md`)。置き換える受け入れ条件ごとに、今ユーザーにできて、変えた後にできなくなることは何かを考える。
 - **質問**は QA の記録に書く(`rules/qa-record.md`)。提案と、下書きについての質問は、必要な数だけ、1回にまとめて質問する。代わりに自分の思い込みを書かない。範囲、動作、境界の条件について、説明が何通りにも読める所は、その要件を書く前に質問する。確定していない質問がある間は、Step 5 を行わず、承認も求めない。
-- **言語**: 見出し、ラベル、EARS の定型句は英語のまま残す。内容は `spec.json` の言語で書く(指定がなければ英語。`rules/spec-language.md`)。
+- **言語**: 見出し、ラベル、EARS の定型句は英語のまま残す。`requirements.md` の内容は `spec.json` の言語で書く(指定がなければ英語。`rules/spec-language.md`)。最初に英語で `en/requirements.md` として書く(`rules/writing.md`)。
 
 ## ここに書くもの
 
@@ -59,11 +59,12 @@ metadata:
 ### Step 4: レビューする
 
 1. Requirements Review Gate を実行する。下書きだけの問題は修正し、もう一度実行する。修正は最大2回とする。実際のあいまいさや矛盾は、ユーザーへの質問にする。
-2. レビュー担当が読めるように、下書きを `requirements.md` に書く。`approvals.requirements.generated` は `false` のままにする。次の3つを、それぞれ新しいサブエージェントが行う。出典のレビュー(`requirement-sources.md`)、既存の動作の読み合わせ(`behavior.md` の「要件をユーザーに提示する前」。アプリも baseline も存在しないプロジェクトでは行わない)、文章が固まってからの文章レビュー(`rules/wording-review.md`)。起動できなければ、`phase: "requirements-drafted"` を入れてコミットし、`rules/roles.md` の「補助サブエージェント」に従う。
+2. レビュー担当が読めるように、下書きを `en/requirements.md` に書く。`approvals.requirements.generated` は `false` のままにする。次の2つを、それぞれ新しいサブエージェントが行う。出典のレビュー(`requirement-sources.md`)、既存の動作の読み合わせ(`behavior.md` の「要件をユーザーに提示する前」。アプリも baseline も存在しないプロジェクトでは行わない)。起動できなければ、`phase: "requirements-drafted"` を入れてコミットし、`rules/roles.md` の「補助サブエージェント」に従う。
+3. 文章が確定したら、`rules/writing.md` の残りの手順を実行する。この手順が `requirements.md` を書く。
 
 ### Step 5: 完了させる
 
-最終の `requirements.md` を書く。`spec.json` に `phase: "requirements-generated"`、`approvals.requirements` の `generated: true` と `approved: false`、`updated_at` を入れ、`prototype` が `recorded` なら `in-requirements` にする。`requirements.md`、`spec.json`、`qa/` をコミットして push する。
+`spec.json` に `phase: "requirements-generated"`、`approvals.requirements` の `generated: true` と `approved: false`、`updated_at` を入れ、`prototype` が `recorded` なら `in-requirements` にする。`requirements.md`、`en/requirements.md`、`wording-review.yaml`、`spec.json`、`qa/` をコミットして push する。
 
 ## 出力
 

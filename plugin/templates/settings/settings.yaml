@@ -41,5 +41,5 @@ rules:
   function_size_tool: true    # function size is measured by a linter or a script, not by reading
 
 wording:
-  # Reviews of one document before the writer may settle it without another (rules/wording-review.md).
+  # The most readers, and the most comparisons, of one document or question (rules/writing.md).
   max_reviews: 2

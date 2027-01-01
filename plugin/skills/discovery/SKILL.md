@@ -57,7 +57,7 @@ Narrow the scope if needed: prefer smaller increments that can be delivered, wit
 
 ### Step 7: Write the files
 
-Write them to their files before you name a next command, and read them back: what stays only in the conversation is lost when it ends. Write as `rules/spec-language.md` says.
+Write them to their files before you name a next command, and read them back: what stays only in the conversation is lost when it ends. Write as `rules/spec-language.md` says, a brief in English first, as `en/brief.md` (`rules/writing.md`).
 
 For each spec, `.sdd/specs/<feature-name>/brief.md`:
 
@@ -136,7 +136,7 @@ For several specs, or one spec with such small items beside it, write every brie
 - [path of the interview record]
 ```
 
-Have each `brief.md` and `research.md` reviewed (`rules/wording-review.md`), commit the files by path, and push the branch.
+Take each `brief.md` and `research.md` through the steps of `rules/writing.md`, commit the files by path, and push the branch.
 
 ### Step 8: Hand over
 

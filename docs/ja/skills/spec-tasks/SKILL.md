@@ -20,7 +20,7 @@ metadata:
 - **質問**は QA の記録に書く(`rules/qa-record.md`)。確定していない質問がある間は `tasks.md` を書かない。
 - **要件か設計に抜けや矛盾があれば**、計画を停止する。それを示してユーザーをその文書に戻す。埋め合わせのタスクを作らない。
 - **既存の動作**: `## Behavior Removals` にないものを削除するタスクは作らない。git に残っていないものを壊す作業は、それだけで1つのタスクにする(`rules/behavior.md` の「git で元に戻せない作業」)。
-- **言語**: 見出しと、`_` で始まる注釈の行は英語のまま残す。内容は `spec.json` の言語で書く(`rules/spec-language.md`)。
+- **言語**: `tasks.md` は英語で書く。`spec.json` の言語のコピーの書き方は、`rules/writing.md` に書いてある。
 
 ## 手順
 
@@ -60,11 +60,11 @@ metadata:
 - `NEEDS_FIXES`: 下書きを1回修正し、もう1回レビューさせる。2回目の判定が `PASS` でなければ、`tasks.md` を書かず、承認もせずに停止し、指摘を報告する。
 - `RETURN_TO_DESIGN`: `tasks.md` を書かずに停止し、正確な抜けを示す。
 
-`PASS` の後、`tasks.md` を書き、`spec.json` は変えずに、そのファイルの言葉づかいを、これも新しいサブエージェントに点検させる(`rules/wording-review.md`)。どちらかのレビューのサブエージェントを起動できなければ、下書きを `tasks.md` に書き、`spec.json` はそのままにしてコミットし、`rules/roles.md` の「補助サブエージェント」に従う。
+`PASS` の後、`tasks.md` を書き、`spec.json` は変えずに、そのファイルに `rules/writing.md` の手順を実行する。レビューのサブエージェントを起動できなければ、下書きを `tasks.md` に書き、`spec.json` はそのままにしてコミットし、`rules/roles.md` の「補助サブエージェント」に従う。
 
 ### Step 4: 記録する
 
-`PASS` の後、言葉づかいが固まってからだけ、`spec.json` に `phase: "tasks-generated"`、`approvals.requirements.approved: true`、`approvals.design.approved: true`、`approvals.tasks` の `generated: true` と `approved: true`、`ready_for_implementation: true`、`updated_at` を入れる。両方のファイルをコミットして push する。
+`PASS` とその手順の後にだけ、`spec.json` に `phase: "tasks-generated"`、`approvals.requirements.approved: true`、`approvals.design.approved: true`、`approvals.tasks` の `generated: true` と `approved: true`、`ready_for_implementation: true`、`updated_at` を入れる。パスを指定してファイルをコミットし、push する。
 
 ## 出力
 

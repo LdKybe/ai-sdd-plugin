@@ -20,7 +20,7 @@ Write `.sdd/specs/{feature}/tasks.md`: the requirements and the design as tasks 
 - **Questions** go into the QA record (`rules/qa-record.md`). While one is not settled, do not write `tasks.md`.
 - **A gap or a contradiction in the requirements or the design** stops the plan. Name it and send the user back to that document; do not invent filler tasks.
 - **Existing behavior**: no task removes what `## Behavior Removals` does not list. Work that destroys something git does not hold is a task of its own (`rules/behavior.md`, "Work git cannot undo").
-- **Language**: headings and the annotation lines that begin with `_` stay in English; the content is written in the language of `spec.json` (`rules/spec-language.md`).
+- **Language**: `tasks.md` is written in English. `rules/writing.md` says how its copy in the language of `spec.json` is written.
 
 ## Steps
 
@@ -60,11 +60,11 @@ It returns `PASS`, `NEEDS_FIXES`, or `RETURN_TO_DESIGN`.
 - `NEEDS_FIXES`: repair the draft once and have it reviewed once more. If the second verdict is not `PASS`, stop without writing `tasks.md` or approving it, and report the findings.
 - `RETURN_TO_DESIGN`: stop without writing `tasks.md`, and name the exact gap.
 
-After `PASS`, write `tasks.md`, leave `spec.json` as it is, and have the file reviewed for wording, by a fresh subagent as well (`rules/wording-review.md`). If you cannot launch a subagent for either review, write the draft to `tasks.md`, leave `spec.json` as it is, commit, and follow "Helpers" in `rules/roles.md`.
+After `PASS`, write `tasks.md`, leave `spec.json` as it is, and take the file through the steps of `rules/writing.md`. If you cannot launch a subagent for the review, write the draft to `tasks.md`, leave `spec.json` as it is, commit, and follow "Helpers" in `rules/roles.md`.
 
 ### Step 4: Record
 
-Only after `PASS` and once the wording is settled: in `spec.json`, set `phase: "tasks-generated"`, `approvals.requirements.approved: true`, `approvals.design.approved: true`, `approvals.tasks` to `generated: true` and `approved: true`, `ready_for_implementation: true`, and `updated_at`. Commit both files and push.
+Only after `PASS` and those steps: in `spec.json`, set `phase: "tasks-generated"`, `approvals.requirements.approved: true`, `approvals.design.approved: true`, `approvals.tasks` to `generated: true` and `approved: true`, `ready_for_implementation: true`, and `updated_at`. Commit the files by path and push.
 
 ## Output
 
