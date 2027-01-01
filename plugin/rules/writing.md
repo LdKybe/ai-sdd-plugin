@@ -45,7 +45,7 @@ The steps are taken whenever a question is written or rewritten, and whenever a 
 
    `kept` has one entry for each place the script still prints in the file or its copy; leave it out when there is none.
 
-A file whose hash differs from the record has not been through the steps. Compare right before you mark a phase as generated in `spec.json` and before you tell the user.
+A file whose hash differs from the record has not been through the steps. Compare a question right before you tell the user about it, and the documents of a phase right before you mark the phase as generated in `spec.json` and tell the user.
 
 If you cannot launch a subagent, follow "Helpers" in `rules/roles.md`.
 
@@ -54,7 +54,7 @@ If you cannot launch a subagent, follow "Helpers" in `rules/roles.md`.
 Change the file that counts as its skill says, then take the changed part through the steps of its row: the same part of the other version is written again, never the whole file.
 
 - A comment of the user on `<language>/design.md` or `<language>/tasks.md` is about the document: change `design.md` or `tasks.md`, then the same part of the copy.
-- Recording an answer or a conclusion, ticking a task, and adding an annotation line or a line to `## Implementation Notes` need no new pass and are not copied. The screens take the checkboxes of the tasks from `tasks.md`.
+- Recording an answer or a conclusion, ticking a task, and adding an annotation line or a line to `## Implementation Notes` need no new pass, are not copied, and leave the record as it is: its hash stays that of the file as it went through the steps, and the file is not compared again. The screens take the checkboxes of the tasks from `tasks.md`.
 
 ## Japanese
 

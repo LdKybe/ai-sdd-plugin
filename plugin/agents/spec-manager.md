@@ -61,6 +61,7 @@ You do not validate the finished work yourself: the validator runs in a session 
 
 - Start every role as a session of its own, as `rules/sessions.md` says; when it is an agent of your dashboard, ask that agent instead (`rules/dashboard.md`). One role at a time, since they share the working folder. Wait for each to return.
 - Give the spec's name and folder, what to do, and the reasons or answers from the previous step. They read the rest from the documents.
+- Right before the validator, and again right before the reflector, bring the default branch into the spec's branch as `rules/workspace.md` says ("Keeping up with the default branch").
 - `HELPER_NEEDED`: the role could not start its reviewer or debugger itself. Launch each helper it describes as a fresh subagent, with its prompt unchanged, then call the role again with the full results. This happens when the role runs as a subagent (`rules/sessions.md`, "When a session cannot be started").
 - `QUESTION:`: if the documents already answer it, call the role again with the answer. Otherwise write it into the QA record as `rules/qa-record.md` says, and commit it.
 - `SPLIT`: bring the proposal to the user as `rules/split.md` says, and finish with `WAITING`. Once it is approved, have the designer write what that rule lists, do not take the new specs on, and finish with `SPLIT`.
